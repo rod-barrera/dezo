@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
+import { calculateNutrition, emptyData, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, todayKey, type Food, type MealEntry } from "../src/model.ts";
+
+const yogurt: Food = {
+  id: "yogur",
+  name: "Yogur natural",
+  brand: "Marca A",
+  unit: "g",
+  nutrition: { calories: 85, protein: 10, fat: 2, carbs: 6, sugar: 4, sodium: 48, fiber: 0 },
+};
+
+const milk: Food = {
+  id: "leche",
+  name: "Leche",
+  unit: "ml",
+  nutrition: { calories: 52, protein: 3.2, fat: 1.9, carbs: 5.2, sugar: 5.2, sodium: 42 },
+};
+
+test("al cambiar los gramos se recalcula el aporte sin redondear las entradas", () => {
+  const entry: MealEntry = { id: "entrada", foodId: yogurt.id, quantity: 200, unit: "g" };
+  const first = calculateNutrition([entry], [yogurt]);
+  const changed = calculateNutrition([{ ...entry, quantity: 150 }], [yogurt]);
+  assert.equal(first.totals.calories, 170);
+  assert.equal(changed.totals.calories, 127.5);
+  assert.equal(changed.totals.protein, 15);
+  assert.equal(changed.totals.carbs, 9);
+});
+
+test("el diario suma porciones en gramos y mililitros usando la base de cada ficha", () => {
+  const solid: MealEntry = { id: "entrada-g", foodId: yogurt.id, quantity: 150, unit: "g" };
+  const liquid: MealEntry = { id: "entrada-ml", foodId: milk.id, quantity: 250, unit: "ml" };
+  const { totals } = calculateNutrition([solid, liquid], [yogurt, milk]);
+  assert.equal(totals.calories, 257.5);
+  assert.equal(totals.protein, 23);
+  assert.equal(totals.carbs, 22);
+
+  const invalid = calculateNutrition([{ ...liquid, unit: "g" }], [milk]);
+  assert.equal(invalid.totals.calories, 0);
+  assert.equal(invalid.missing.calories, 1);
+});
+
+test("las entradas copiadas se calculan con la ficha vigente, aun si se archivó", () => {
+  const first: MealEntry = { id: "original", foodId: yogurt.id, quantity: 150, unit: "g" };
+  const copy = { ...first, id: "copia" };
+  const corrected = { ...yogurt, archived: true, nutrition: { ...yogurt.nutrition, calories: 90 } };
+  assert.equal(calculateNutrition([first, copy], [corrected]).totals.calories, 270);
+});
+
+test("un cero declarado no cuenta como un valor faltante", () => {
+  const line: MealEntry = { id: "entrada", foodId: yogurt.id, quantity: 200, unit: "g" };
+  const { totals, missing } = calculateNutrition([line], [yogurt]);
+  assert.equal(totals.fiber, 0);
+  assert.equal(missing.fiber, 0);
+  assert.equal(missing.saturatedFat, 1);
+});
+
+test("las cantidades aceptan decimales locales y el diario usa una fecha civil", () => {
+  assert.equal(parseNumber("50,5"), 50.5);
+  assert.equal(parseNumber("50.5"), 50.5);
+  assert.equal(formatNumberInput(50.5), "50,5");
+  assert.equal(parseNumber("0"), 0);
+  assert.equal(parseNumber(""), null);
+  assert.equal(parseNumber("-4"), null);
+  assert.equal(parseNumber("Infinity"), null);
+  assert.equal(parseNumber(formatNumberInput(0.0000001)), 0.0000001);
+  assert.equal(todayKey(new Date(2026, 11, 6, 23, 59)), "2026-12-06");
+});
+
+test("los macros admiten hasta dos decimales en ambos formatos", () => {
+  assert.equal(parseMacroNumber("50"), 50);
+  assert.equal(parseMacroNumber("50,5"), 50.5);
+  assert.equal(parseMacroNumber("50.5"), 50.5);
+  assert.equal(parseMacroNumber("50,25"), 50.25);
+  assert.equal(parseMacroNumber("50.25"), 50.25);
+  assert.equal(parseMacroNumber("50,255"), null);
+  assert.equal(parseMacroNumber("50.255"), null);
+  assert.equal(parseMacroNumber("50,255", 50.255), 50.255);
+  assert.equal(formatNumber(50, 2), "50");
+  assert.equal(formatNumber(50.5, 2), "50,5");
+  assert.equal(formatNumber(50.25, 2), "50,25");
+});
+
+test("el respaldo conserva los vínculos y rechaza referencias, fechas o versiones inválidas", () => {
+  const data = emptyData();
+  data.foods = [yogurt, milk];
+  data.meals = [{
+    id: "once",
+    date: "2026-12-06",
+    name: "Once",
+    time: null,
+    entries: [{ id: "entrada", foodId: yogurt.id, quantity: 150, unit: "g" }],
+  }];
+  data.templates = [{
+    id: "plantilla",
+    name: "Vaso de leche",
+    time: null,
+    entries: [{ id: "bebida", foodId: milk.id, quantity: 250, unit: "ml" }],
+  }];
+  const backup = createBackup(data, new Date("2026-12-06T15:21:00Z"));
+
+  assert.equal(backup.version, 2);
+  assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 3 })), /incompatible/);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 1 })), /inválidos/);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, data: { ...data, foods: [] } })), /inválidos/);
+  const meals = [{ ...data.meals[0], date: "2026-02-29" }];
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, data: { ...data, meals } })), /inválidos/);
+
+  const template = data.templates[0];
+  const line = template.entries[0];
+  const withEntry = (item: unknown) => ({ ...data, templates: [{ ...template, entries: [item] }] });
+  assert.equal(appDataSchema.safeParse(withEntry({ ...line, unit: "g" })).success, false);
+  assert.equal(appDataSchema.safeParse(withEntry({ ...line, grams: line.quantity })).success, false);
+});
+
+test("los datos y respaldos antiguos conservan los gramos de cada comida y plantilla", () => {
+  const legacyEntry = { id: "entrada", foodId: yogurt.id, grams: 125.5 };
+  const legacyTemplate = { id: "base", name: "Colación", time: null, entries: [legacyEntry] };
+  const legacyData = {
+    ...emptyData(),
+    foods: [{ id: yogurt.id, name: yogurt.name, brand: yogurt.brand, nutrition: yogurt.nutrition }],
+    meals: [{ ...legacyTemplate, id: "colación", date: "2026-12-06" }],
+    templates: [legacyTemplate],
+  };
+  const legacyBackup = { app: "dezo", version: 1, exportedAt: "2026-12-06T15:21:00.000Z", data: legacyData };
+  const migrated = appDataSchema.parse(legacyData);
+  assert.deepEqual(migrated.foods, [yogurt]);
+  for (const item of [...migrated.meals, ...migrated.templates]) {
+    assert.deepEqual(item.entries, [{ id: legacyEntry.id, foodId: yogurt.id, quantity: 125.5, unit: "g" }]);
+  }
+  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 2, data: migrated });
+  assert.deepEqual(appDataSchema.parse(migrated), migrated);
+});

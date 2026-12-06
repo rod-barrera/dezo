@@ -1,0 +1,150 @@
+.goals-page .goals-panel {
+  gap: .75rem;
+  min-width: 0;
+}
+
+.goals-heading :is(h1, p),
+.goals-panel :is(h2, p) {
+  margin: 0;
+}
+
+.goals-heading p {
+  margin-top: .25rem;
+}
+
+.goals-panel h2,
+.goals-summary {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.goals-panel-heading,
+.goals-preview {
+  justify-content: space-between;
+}
+
+.goals-calories {
+  font-size: .94rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goals-note {
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.goals-edit {
+  align-self: flex-start;
+}
+
+.goals-fields,
+.goals-periods,
+.goals-weight {
+  display: grid;
+  gap: .6rem;
+}
+
+.goals-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.goals-periods {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.goals-periods .button {
+  padding-inline: .4rem;
+}
+
+.goals-periods .button[aria-pressed='true'] {
+  background: #333;
+  border-color: #646464;
+  color: #f5f5f5;
+}
+
+.goals-page .field {
+  min-width: 0;
+}
+
+.goals-page .field :is(input, select) {
+  min-width: 0;
+  width: 100%;
+}
+
+.goals-preview {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  font-size: .875rem;
+}
+
+.goals-preview span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goals-wide {
+  width: 100%;
+}
+
+.goals-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.goals-weight {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.goals-weight small {
+  color: #b3b3b3;
+  font-size: .75rem;
+  font-weight: 400;
+}
+
+.goals-summary {
+  min-height: 2.3rem;
+  padding-block: .4rem;
+  cursor: pointer;
+}
+
+.goals-indicators[open] > p {
+  margin-bottom: .5rem;
+}
+
+.goals-indicator-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: .6rem;
+}
+
+.goals-check {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.5rem;
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+.goals-check input {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: #eee;
+}
+
+.goals-backup {
+  justify-content: flex-start;
+}
+
+.goals-error {
+  color: #ffc5c5;
+  font-size: .875rem;
+}

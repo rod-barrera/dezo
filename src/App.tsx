@@ -1,0 +1,247 @@
+import { Apple, Bookmark, CalendarDays, Target } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRegisterSW } from "virtual:pwa-register/react";
+import { createBackup, readBackup, type Backup } from "./backup";
+import { Diary } from "./features/Diary";
+import { Foods } from "./features/Foods";
+import { Goals } from "./features/Goals";
+import { SavedMeals } from "./features/SavedMeals";
+import { todayKey, type AppData, type UpdateData } from "./model";
+import { loadData, saveData } from "./storage";
+
+const pages = [
+  { id: "diary", label: "Diario", icon: CalendarDays },
+  { id: "foods", label: "Alimentos", icon: Apple },
+  { id: "saved", label: "Guardadas", icon: Bookmark },
+  { id: "goals", label: "Metas", icon: Target },
+] as const;
+
+type Page = (typeof pages)[number]["id"];
+type Notice = { text: string; error?: boolean };
+
+const backupDate = new Intl.DateTimeFormat("es-CL", { dateStyle: "long", timeStyle: "short" });
+
+function RestoreDialog({ backup, onClose, onRestore }: {
+  backup: Backup;
+  onClose: () => void;
+  onRestore: () => Promise<void>;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+
+  async function confirm() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onRestore();
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <dialog ref={dialog} className="restore-dialog" aria-labelledby="restore-title" onCancel={(event) => {
+      event.preventDefault();
+      if (!busy) onClose();
+    }}>
+      <div className="stack">
+        <h2 id="restore-title">Restaurar respaldo</h2>
+        <p className="muted">{backupDate.format(new Date(backup.exportedAt))}</p>
+        <dl className="restore-summary">
+          <div><dt>Alimentos</dt><dd>{backup.data.foods.length}</dd></div>
+          <div><dt>Comidas</dt><dd>{backup.data.meals.length}</dd></div>
+          <div><dt>Guardadas</dt><dd>{backup.data.templates.length}</dd></div>
+          <div><dt>Días con meta</dt><dd>{Object.keys(backup.data.dailyGoals).length}</dd></div>
+        </dl>
+        <p>Este respaldo reemplazará los datos de esta instalación.</p>
+        {failed && <p role="alert">No se pudo restaurar. Inténtalo otra vez.</p>}
+        <div className="restore-actions">
+          <button className="button quiet" type="button" onClick={onClose} disabled={busy}>Cancelar</button>
+          <button className="button primary" type="button" onClick={() => void confirm()} disabled={busy}>
+            {busy ? "Restaurando…" : "Restaurar respaldo"}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+export function App() {
+  const [page, setPage] = useState<Page>("diary");
+  const [date, setDate] = useState(todayKey);
+  const [data, setData] = useState<AppData | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [backup, setBackup] = useState<Backup | null>(null);
+  const channel = useRef<BroadcastChannel | null>(null);
+  const updateRequested = useRef(false);
+  const reloadAfterUpdate = useCallback(() => {
+    if (!updateRequested.current) return;
+    updateRequested.current = false;
+    window.location.reload();
+  }, []);
+  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({ onNeedReload: reloadAfterUpdate });
+
+  useEffect(() => {
+    const workers = navigator.serviceWorker;
+    if (!workers) return;
+    workers.addEventListener("controllerchange", reloadAfterUpdate);
+    return () => workers.removeEventListener("controllerchange", reloadAfterUpdate);
+  }, [reloadAfterUpdate]);
+
+  async function applyUpdate() {
+    try {
+      const registration = await navigator.serviceWorker.getRegistration();
+      updateRequested.current = true;
+      if (registration?.waiting) await updateServiceWorker();
+      else reloadAfterUpdate();
+    } catch {
+      updateRequested.current = false;
+      setNotice({ text: "No se pudo actualizar Dezo. Intenta otra vez.", error: true });
+    }
+  }
+
+  const refresh = useCallback(async () => {
+    try {
+      setData(await loadData());
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    if (typeof BroadcastChannel !== "undefined") {
+      channel.current = new BroadcastChannel("dezo-alimentacion");
+      channel.current.onmessage = () => void refresh();
+    }
+    return () => {
+      channel.current?.close();
+      channel.current = null;
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 5500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const update: UpdateData = useCallback(async (change) => {
+    try {
+      setData(await saveData(change));
+      channel.current?.postMessage("updated");
+      return true;
+    } catch {
+      setNotice({ text: "No se pudo guardar. Revisa los datos e inténtalo otra vez.", error: true });
+      return false;
+    }
+  }, []);
+
+  function goTo(next: Page) {
+    setPage(next);
+    window.scrollTo(0, 0);
+  }
+
+  async function exportBackup() {
+    try {
+      const now = new Date();
+      const latest = await loadData();
+      const file = new Blob([JSON.stringify(createBackup(latest, now), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "dezo-respaldo-" + todayKey(now) + ".json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setNotice({ text: "Respaldo preparado." });
+    } catch {
+      setNotice({ text: "No se pudo exportar el respaldo.", error: true });
+    }
+  }
+
+  async function selectBackup(file: File) {
+    try {
+      setBackup(readBackup(await file.text()));
+    } catch (error) {
+      setNotice({ text: error instanceof Error ? error.message : "No se pudo leer el respaldo.", error: true });
+    }
+  }
+
+  async function restoreBackup() {
+    if (!backup) return;
+    if (!(await update(() => backup.data))) throw new Error("No se pudo guardar el respaldo.");
+    setBackup(null);
+    setDate(todayKey());
+    goTo("diary");
+    setNotice({ text: "Respaldo restaurado." });
+  }
+
+  return (
+    <div className="app">
+      <header className="app-header">
+        <a className="brand" href={import.meta.env.BASE_URL} onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          setDate(todayKey());
+          goTo("diary");
+        }} aria-label="Dezo, ir a Hoy">
+          <span className="brand-mark" aria-hidden="true">D</span>
+          <span>Dezo</span>
+        </a>
+        <span className="app-section">Alimentación</span>
+      </header>
+      <main className="app-main" id="contenido">
+        {needRefresh && (
+          <div className="app-update panel row">
+            <p>Hay una versión nueva.</p>
+            <button className="button" onClick={() => void applyUpdate()}>Actualizar</button>
+          </div>
+        )}
+        {loadError ? (
+          <section className="panel stack" role="alert">
+            <h1>No se pudo abrir el diario</h1>
+            <p className="muted">Comprueba que el navegador permite guardar datos locales para Dezo.</p>
+            <button className="button" type="button" onClick={() => void refresh()}>Reintentar</button>
+          </section>
+        ) : !data ? (
+          <p className="app-loading muted" role="status">Abriendo Dezo…</p>
+        ) : page === "diary" ? (
+          <Diary data={data} update={update} date={date} setDate={setDate} />
+        ) : page === "foods" ? (
+          <Foods data={data} update={update} />
+        ) : page === "saved" ? (
+          <SavedMeals data={data} update={update} date={date} onOpenDiary={(target) => {
+            setDate(target);
+            goTo("diary");
+          }} />
+        ) : (
+          <Goals data={data} update={update} date={date} onExport={exportBackup} onRestore={selectBackup} />
+        )}
+      </main>
+      <nav className="app-nav" aria-label="Secciones de Dezo">
+        <div className="app-nav-items">
+          {pages.map(({ id, label, icon: Icon }) => (
+            <button className="nav-button" key={id} type="button" aria-current={page === id ? "page" : undefined} onClick={() => goTo(id)}>
+              <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
+      {notice && <div className="app-toast" role={notice.error ? "alert" : "status"}>{notice.text}</div>}
+      {backup && <RestoreDialog backup={backup} onClose={() => setBackup(null)} onRestore={restoreBackup} />}
+    </div>
+  );
+}

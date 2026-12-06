@@ -1,0 +1,148 @@
+# Dezo
+
+Especificación y plan de desarrollo · 5 de diciembre de 2026
+
+Dezo es el nombre provisional de una app personal para registrar la alimentación. La primera versión será una app web instalable desde Safari, pensada para usarse a diario desde el ícono de Inicio del iPhone.
+
+El código de la primera versión está en esta carpeta. Las maquetas muestran cómo se definió el recorrido visual. El plan de publicación es GitHub Pages y la primera comprobación se hace en local.
+
+## Ejecutar en Windows
+
+Instala las dependencias e inicia el servidor desde esta carpeta con Node.js 22.12 o posterior.
+
+```powershell
+npm ci
+npm run dev
+```
+
+Los siguientes comandos comprueban el cálculo y los respaldos, generan la versión de producción y permiten probarla en local.
+
+```powershell
+npm test
+npm run build
+npm run preview
+```
+
+La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Actions **Publicar Dezo en GitHub Pages** se inicia manualmente desde Actions una vez configurado Pages con GitHub Actions como origen.
+
+## Alcance de la primera versión
+
+- **Alimentación** es la sección inicial. La barra inferior tendrá **Diario**, **Alimentos**, **Guardadas** y **Metas**.
+- Los datos se guardan en el iPhone mediante IndexedDB. El acceso es directo, sin inicio de sesión. El respaldo y la restauración mediante un archivo JSON forman parte de esta versión.
+- **Entrenamiento** queda como módulo futuro e independiente.
+
+## Diario
+
+- Al abrir Dezo, **Hoy** toma la fecha local del iPhone. Si pasa la medianoche con esa pantalla abierta, el día se actualiza al volver a abrir la app. También se puede elegir otra fecha para consultar o corregir el historial.
+- Cada fecha admite tantas comidas como se necesiten y cada una puede tener un nombre propio, como Desayuno, Almuerzo, Once o Colación. La hora es opcional y se puede escribir, tomar del reloj actual o dejar en blanco.
+- Se puede buscar un alimento del catálogo por nombre o marca, o iniciar su creación desde la misma comida. Cada entrada guarda el alimento elegido y la cantidad en la unidad de su ficha, gramos o mililitros. Se pueden agregar varios alimentos, cambiar sus cantidades, moverlos entre comidas y corregir o borrar entradas.
+- Toca un alimento en una comida del diario para editar directamente su cantidad. La vista previa recalcula el aporte del alimento al escribir. Al guardar, se actualizan esa entrada, su comida y el total del día.
+- Al editar una cantidad válida desde el formulario de una comida, Dezo recalcula en el momento las calorías y macros del alimento y el subtotal de la comida. **Guardar comida** confirma el registro y actualiza el total del diario.
+- La vista diaria muestra calorías, proteínas, carbohidratos y grasas por comida y por día. La meta aplicable se puede cambiar desde Hoy.
+
+### Copiar entre fechas
+
+Se puede copiar un día completo, una comida o alimentos seleccionados. Se elige la fecha de destino y se pueden ajustar cantidades y horas antes de guardar. Las copias son entradas nuevas que conservan la referencia al alimento original del catálogo. La propuesta para una fecha que ya tiene comidas es agregar la copia y mostrar lo que se va a agregar antes de confirmar.
+
+## Mis alimentos
+
+**Alimentos** será el nombre de la pestaña y **Mis alimentos** el título de la pantalla. La ficha tiene nombre obligatorio y marca opcional, útil para distinguir productos con valores diferentes.
+
+En **Base nutricional** se elige **Por 100 g** o **Por 100 ml**, según la etiqueta del producto. Los seis valores obligatorios se basan en la información general exigida para alimentos envasados por el reglamento chileno. [Reglamento Sanitario de los Alimentos, art. 115](https://www.minsal.cl/wp-content/uploads/2026/05/RSA-Decreto-977-96-actualizado-06-03-2026.pdf)
+
+Los valores de la ficha, las cantidades consumidas y las metas de macros admiten coma o punto decimal. `50,5` y `50.5` se guardan como el mismo número. Las proteínas, los carbohidratos y las grasas admiten hasta dos decimales opcionales al ingresar o modificar el valor. Los resúmenes muestran hasta dos decimales en macros, indicadores y cantidades consumidas. Por ejemplo, `50.25` se muestra como `50,25` y `50.50` como `50,5`. Las fichas y metas existentes conservan sus valores guardados.
+
+| Dato obligatorio por 100 g o 100 ml | Unidad del nutriente |
+|---|---|
+| Energía | kcal |
+| Proteínas | g |
+| Grasas totales | g |
+| Carbohidratos disponibles | g |
+| Azúcares totales | g |
+| Sodio | mg |
+
+La ficha puede incluir fibra, grasas saturadas, trans, monoinsaturadas y poliinsaturadas, colesterol, vitaminas y minerales. Estos campos son opcionales y usan las unidades indicadas por la fuente. Para un alimento fresco o a granel se pueden usar valores de una tabla de composición de alimentos.
+
+### Correcciones y datos faltantes
+
+- **Corregir una ficha** recalcula todas las entradas históricas que la usan, incluidas las copias, con las cantidades anotadas en cada fecha. Si cambia la marca o la composición real del producto, corresponde crear una ficha distinta.
+- **Corregir la cantidad de una entrada** recalcula solo esa entrada y los subtotales que la incluyen.
+- Si la ficha corresponde a otra marca, cambia la fórmula del producto o necesitas una base distinta para un alimento ya usado, se puede duplicar. Archivar una ficha la retira del buscador y conserva sus aportes en las comidas registradas.
+- Un cero informado se guarda como `0`. Un valor desconocido queda ausente y se muestra como tal. La propuesta para un dato obligatorio faltante es dejar la ficha como borrador e indicar qué campo falta para completarla.
+- Los indicadores adicionales se calculan con los valores disponibles. Si faltan datos, se muestra un total parcial. Azúcares y tipos de grasa se presentan como desgloses de sus macros.
+
+Como propuesta de interfaz, **Hoy** puede mostrar un resumen desplegable con los indicadores que elijas seguir. Los primeros candidatos son fibra, sodio, azúcares totales y grasas saturadas. El detalle podría mostrar cuánto aportó cada alimento y comparar con una referencia configurada por ti.
+
+## Comidas guardadas
+
+Se puede crear una comida predeterminada desde cero o guardar una comida ya registrada como plantilla, por ejemplo, «Desayuno habitual». Al usarla en el diario, se cargan sus alimentos y cantidades en sus unidades originales. Puedes ajustar las cantidades y la hora antes de guardar.
+
+La plantilla conserva referencias al catálogo. Una corrección de la ficha se refleja al volver a usarla. Cada uso genera su propia comida en la fecha seleccionada.
+
+## Metas y perfil
+
+- Habrá dos metas configurables, **Entreno** y **Descanso**, con calorías, proteínas, carbohidratos y grasas. Puedes elegir la meta de cada fecha desde **Hoy** con un selector simple.
+- En **Metas** se puede aplicar una meta guardada a cada día de una semana, un mes o un rango personalizado. También se puede cambiar la meta de una fecha puntual.
+- La propuesta para el historial es guardar los valores aplicados a cada fecha. Antes de aplicar un rango se mostrarán los días que ya tienen una meta. Los ajustes manuales se conservarán por defecto, con opción de reemplazarlos explícitamente.
+- El perfil admite un **peso actual opcional y editable**. Las metas se pueden configurar manualmente. La idea de usar datos personales para sugerir metas queda sujeta a elección y confirmación del usuario. La fórmula y los demás datos de perfil aún están por definir.
+
+## Diseño visual
+
+- Estilo **grafito oscuro, monocromático, minimalista y elegante**.
+- Navegación de la primera versión con Diario, Alimentos, Guardadas y Metas.
+- La implementación inicial usa **Instrument Sans**. **Geist** e **Inter** son alternativas disponibles en la comparación visual. La jerarquía usa tamaño, peso y contraste dentro de una sola familia.
+
+### Maquetas de referencia
+
+Estos enlaces apuntan a las maquetas locales del chat.
+
+- [Maqueta inicial de Alimentación](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/alimentacion-iphone.html).
+- [Comparación de paletas](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/paletas-alimentacion.html).
+- [Maqueta grafito de Dezo y planificación de metas](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/alimentacion-grafito.html). El menú de secciones de esa exploración corresponde a una futura versión con Entrenamiento.
+- [Recorrido para registrar y guardar una comida](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/dezo-registro-comida.html).
+- [Comparación de tipografías](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/tipografias-dezo.html).
+
+## Arquitectura y publicación
+
+| Parte | Decisión |
+|---|---|
+| Interfaz | TypeScript en modo estricto, React y Vite. Desarrollo desde Windows. |
+| Instalación | PWA con manifiesto, ícono, URL de inicio y alcance de la app. Se agrega a Inicio desde Safari. |
+| Alojamiento | GitHub Pages por HTTPS. Para un repositorio llamado `dezo`, la URL de ejemplo es `https://tuusuario.github.io/dezo/`. |
+| Publicación | GitHub Actions compila y publica `dist`. Vite usa la base `/dezo/` si se publica bajo esa ruta. |
+| Datos | IndexedDB en el contexto de la app instalada. |
+| Uso sin conexión | Un *service worker* prepara la interfaz para abrirla sin internet después de una primera carga completa. |
+| Respaldo | Exportación e importación de un JSON versionado con el catálogo, el diario, las plantillas, las metas y el perfil. |
+
+El repositorio será público si se usa GitHub Pages con GitHub Free. Contendrá el código de Dezo. Los datos personales se registran en IndexedDB y los respaldos se guardan por separado. Conviene usar el ícono de Inicio desde el primer registro y mantener una URL estable, porque el almacenamiento depende del sitio y del contexto de la app instalada. [GitHub Pages](https://docs.github.com/es/pages/getting-started-with-github-pages/creating-a-github-pages-site) · [Vite en GitHub Pages](https://vite.dev/guide/static-deploy.html#github-pages) · [Almacenamiento en WebKit](https://webkit.org/blog/14403/updates-to-storage-policy/) · [Apps web en iOS](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/#web-apps)
+
+### Reglas de implementación
+
+- Mantener la interfaz, las reglas de cálculo y el acceso a IndexedDB en módulos identificables. El modelo incluye alimentos, comidas y entradas, plantillas y sus alimentos, perfiles de meta, metas por fecha y perfil personal.
+- Usar identificadores estables y guardar las fechas del diario como fechas civiles locales. El cálculo de cada nutriente es `valor por 100 × cantidad consumida / 100`, usando gramos o mililitros según la ficha. La unidad se guarda también en cada entrada y el redondeo se aplica al mostrar.
+- Guardar copias y cambios de metas por rango en transacciones completas. Añadir versiones al esquema local para actualizar la app conservando registros existentes.
+- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los datos locales y los respaldos de la versión anterior conservan sus cantidades en gramos. Los respaldos nuevos guardan también la unidad de cada ficha y entrada.
+
+## Orden de trabajo
+
+1. **Cerrar las pantallas pendientes.** Crear y editar alimentos, creación desde una comida, aviso al corregir una ficha usada, copia a fechas con registros, solapamiento de metas y restauración.
+2. **Construir el recorrido principal.** Abrir Hoy, crear un alimento, registrar una comida, ajustar la cantidad en vivo, guardar y corregir la ficha para verificar el recálculo histórico.
+3. **Completar el uso diario.** Comidas guardadas, copias entre fechas, metas por períodos, indicadores nutricionales y respaldo restaurable.
+4. **Probar la instalación real.** Publicar la PWA y probarla en el iPhone desde Inicio. Verificar apertura sin conexión tras la primera carga, persistencia al cerrar y reabrir, comportamiento de Hoy a medianoche y restauración de un respaldo.
+
+Antes de dar por lista la primera versión, comprobar que una corrección del catálogo llega al historial y a las copias, que un cambio de cantidad afecta la entrada correcta, que los ceros se distinguen de datos faltantes y que un respaldo restaurado conserva los vínculos y totales.
+
+## Futuro e ideas por evaluar
+
+### Entrenamiento
+
+Registrar rutinas por fecha, manualmente o en vivo, y comparar con la sesión anterior de la misma rutina. Guardar ejercicios, series, pesos, repeticiones y duraciones. Cada sesión conserva lo que se hizo ese día para poder compararla aunque la rutina cambie después.
+
+El modo en vivo guarda el inicio y final de cada serie. Se podrán definir descansos distintos entre series y entre ejercicios, registrar el tiempo planificado y el real, y mostrar todos los tiempos en segundos. Al volver tras un bloqueo, el contador se reconstruye desde las marcas de tiempo. El aviso web previsto es visual y sonoro mientras la app está abierta.
+
+### Otras posibilidades
+
+- **Alimentación.** Marcar favoritos, mostrar alimentos recientes, registrar recetas por peso final y revisar tendencias semanales. Son ideas para priorizar según el uso real de Dezo.
+- **Cuenta y sincronización.** Si se necesitan varios dispositivos, se puede evaluar una cuenta privada y una base remota. PostgreSQL con Supabase se evaluó para esa etapa.
+- **Versión instalada de iPhone.** Capacitor permitiría reutilizar la interfaz web y programar avisos locales de descanso con el iPhone bloqueado, según los permisos y ajustes de iOS. Las notificaciones push quedan postergadas.
+- **ChatGPT.** Se consideró usar la API para proponer un registro a partir de una descripción o conectar ChatGPT al diario. Ambas ideas se evaluarían si aportan valor frente al registro manual.

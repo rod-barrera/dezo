@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+dezo-respaldo-*.json
+diario-de-macros/.openai/
