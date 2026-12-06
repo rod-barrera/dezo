@@ -31,7 +31,7 @@ jobs:
       - run: npm run build
         env:
           VITE_BASE_PATH: "${{ steps.pages.outputs.base_path }}/"
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68f3c52ff2a11cc49c9 # v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: dist
       - id: deployment

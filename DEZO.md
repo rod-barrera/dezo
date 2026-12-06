@@ -4,7 +4,7 @@ Especificación y plan de desarrollo · 5 de diciembre de 2026
 
 Dezo es el nombre provisional de una app personal para registrar la alimentación. La primera versión será una app web instalable desde Safari, pensada para usarse a diario desde el ícono de Inicio del iPhone.
 
-El código de la primera versión está en esta carpeta. Las maquetas muestran cómo se definió el recorrido visual. El plan de publicación es GitHub Pages y la primera comprobación se hace en local.
+El código está en el [repositorio de Dezo en GitHub](https://github.com/rod-barrera/dezo). La aplicación se publica en [Dezo](https://rod-barrera.github.io/dezo/). Las maquetas muestran cómo se definió el recorrido visual.
 
 ## Ejecutar en Windows
 
@@ -108,13 +108,13 @@ Estos enlaces apuntan a las maquetas locales del chat.
 |---|---|
 | Interfaz | TypeScript en modo estricto, React y Vite. Desarrollo desde Windows. |
 | Instalación | PWA con manifiesto, ícono, URL de inicio y alcance de la app. Se agrega a Inicio desde Safari. |
-| Alojamiento | GitHub Pages por HTTPS. Para un repositorio llamado `dezo`, la URL de ejemplo es `https://tuusuario.github.io/dezo/`. |
+| Alojamiento | GitHub Pages por HTTPS en `https://rod-barrera.github.io/dezo/`. |
 | Publicación | GitHub Actions compila y publica `dist`. Vite usa la base `/dezo/` si se publica bajo esa ruta. |
 | Datos | IndexedDB en el contexto de la app instalada. |
 | Uso sin conexión | Un *service worker* prepara la interfaz para abrirla sin internet después de una primera carga completa. |
 | Respaldo | Exportación e importación de un JSON versionado con el catálogo, el diario, las plantillas, las metas y el perfil. |
 
-El repositorio será público si se usa GitHub Pages con GitHub Free. Contendrá el código de Dezo. Los datos personales se registran en IndexedDB y los respaldos se guardan por separado. Conviene usar el ícono de Inicio desde el primer registro y mantener una URL estable, porque el almacenamiento depende del sitio y del contexto de la app instalada. [GitHub Pages](https://docs.github.com/es/pages/getting-started-with-github-pages/creating-a-github-pages-site) · [Vite en GitHub Pages](https://vite.dev/guide/static-deploy.html#github-pages) · [Almacenamiento en WebKit](https://webkit.org/blog/14403/updates-to-storage-policy/) · [Apps web en iOS](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/#web-apps)
+El repositorio público contiene el código de Dezo. Los datos personales se registran en IndexedDB y los respaldos se guardan por separado. Conviene usar el ícono de Inicio desde el primer registro y mantener una URL estable, porque el almacenamiento depende del sitio y del contexto de la app instalada. [GitHub Pages](https://docs.github.com/es/pages/getting-started-with-github-pages/creating-a-github-pages-site) · [Vite en GitHub Pages](https://vite.dev/guide/static-deploy.html#github-pages) · [Almacenamiento en WebKit](https://webkit.org/blog/14403/updates-to-storage-policy/) · [Apps web en iOS](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/#web-apps)
 
 ### Reglas de implementación
 
