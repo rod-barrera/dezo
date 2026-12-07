@@ -1,12 +1,17 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { FormEvent, ReactNode, RefObject } from 'react'
+import type { FormEvent, PointerEvent } from 'react'
 import { ArrowRightLeft, Bookmark, Copy, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import {
-  calculateNutrition, createId, formatNumber, formatNumberInput, NUTRIENT_FIELDS, parseNumber, todayKey,
+  calculateNutrition, createId, formatMacro, formatNumber, formatNumberInput, NUTRIENT_FIELDS, parseNumber, todayKey,
 } from '../model'
 import type { AppData, Food, GoalKind, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
+import { shiftCivilDate } from '../calendar'
+import { AppDialog as DiaryDialog } from './AppDialog'
+import { DiaryCalendar } from './DiaryCalendar'
 import { FoodEditor } from './Foods'
 import './diary.css'
+
+export { DiaryDialog }
 
 const MACROS = [
   { key: 'protein', label: 'Proteínas' },
@@ -17,17 +22,11 @@ const MACROS = [
 const GOAL_LABELS = { training: 'Entreno', rest: 'Descanso' }
 const UNIT_NAMES = { g: 'gramos', ml: 'mililitros' } as const
 const UNIT_LABELS = { g: 'Gramos', ml: 'Mililitros' } as const
-const dayFormatter = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })
+const dayFormatter = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 export function dayLabel(date: string) {
-  const [year, month, day] = date.split('-').map(Number)
-  const label = dayFormatter.format(new Date(year, month - 1, day))
+  const label = dayFormatter.format(new Date(`${date}T00:00:00Z`))
   return label.charAt(0).toUpperCase() + label.slice(1)
-}
-
-function moveDate(date: string, days: number) {
-  const [year, month, day] = date.split('-').map(Number)
-  return todayKey(new Date(year, month - 1, day + days))
 }
 
 function localTime() {
@@ -57,49 +56,13 @@ export function freshEntries(entries: MealEntry[]) {
   return entries.map((entry) => ({ ...entry, id: createId() }))
 }
 
-export function DiaryDialog({ title, children, onClose, initialFocus }: {
-  title: string
-  children: ReactNode
-  onClose: () => void
-  initialFocus?: RefObject<HTMLElement | null>
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    dialog.showModal()
-    initialFocus?.current?.focus()
-    return () => dialog.close()
-  }, [initialFocus])
-
-  return (
-    <dialog
-      ref={ref}
-      className="diary-dialog"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-    >
-      <div className="diary-dialog-heading">
-        <h2 id={titleId}>{title}</h2>
-        <button className="diary-icon-button" type="button" aria-label="Cerrar" onClick={onClose}><X size={19} aria-hidden="true" /></button>
-      </div>
-      <div className="diary-dialog-body">{children}</div>
-    </dialog>
-  )
-}
-
 export function NutritionLine({ entries, foods }: { entries: MealEntry[]; foods: Food[] }) {
   const { totals } = calculateNutrition(entries, foods)
   return (
     <dl className="diary-nutrition-line">
       <div><dt>Calorías</dt><dd>{formatNumber(totals.calories, 0)} kcal</dd></div>
       {MACROS.map(({ key, label }) => (
-        <div key={key}><dt>{label}</dt><dd>{formatNumber(totals[key], 2)} g</dd></div>
+        <div key={key}><dt>{label}</dt><dd>{formatMacro(totals[key])} g</dd></div>
       ))}
     </dl>
   )
@@ -109,18 +72,19 @@ type MealFields = Pick<Meal, 'name' | 'time' | 'entries'>
 type DraftEntry = Omit<MealEntry, 'quantity'> & { quantity: string }
 
 export function MealComposer({
-  date, setDate, foodCatalog, initial, onSave, onAddFood, submitLabel,
+  date, setDate, foodCatalog, initial, appendTo, onSave, onAddFood, submitLabel,
 }: {
   date?: string
   setDate?: (date: string) => void
   foodCatalog: Food[]
   initial?: MealFields
+  appendTo?: Pick<Meal, 'name' | 'time'>
   onSave: (meal: MealFields) => Promise<boolean>
   onAddFood: (food: Food) => Promise<boolean>
   submitLabel: string
 }) {
-  const [name, setName] = useState(initial?.name ?? '')
-  const [time, setTime] = useState(initial?.time ?? '')
+  const [name, setName] = useState((appendTo ?? initial)?.name ?? '')
+  const [time, setTime] = useState((appendTo ?? initial)?.time ?? '')
   const [entries, setEntries] = useState<DraftEntry[]>(() => (
     (initial?.entries ?? []).map((entry) => ({ ...entry, quantity: formatNumberInput(entry.quantity) }))
   ))
@@ -128,6 +92,8 @@ export function MealComposer({
   const [creatingFood, setCreatingFood] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [addedEntry, setAddedEntry] = useState<string>()
+  const newQuantityInput = useRef<HTMLInputElement>(null)
   const searchId = useId()
   const foodsById = useMemo(() => new Map(foodCatalog.map((food) => [food.id, food])), [foodCatalog])
   const availableFoods = foodCatalog.filter((food) => !food.archived && !food.draft)
@@ -138,8 +104,14 @@ export function MealComposer({
     return quantity === null ? [] : [{ ...entry, quantity }]
   })
 
+  useEffect(() => {
+    newQuantityInput.current?.focus()
+  }, [addedEntry])
+
   function selectFood(food: Food) {
-    setEntries((previous) => [...previous, { id: createId(), foodId: food.id, unit: food.unit, quantity: '' }])
+    const entry = { id: createId(), foodId: food.id, unit: food.unit, quantity: '' }
+    setEntries((previous) => [...previous, entry])
+    setAddedEntry(entry.id)
     setQuery('')
     setError('')
   }
@@ -195,7 +167,7 @@ export function MealComposer({
           <input type="date" value={date ?? ''} onChange={(event) => setDate(event.target.value)} />
         </label>
       )}
-      <div className="diary-composer-fields">
+      {!appendTo && <div className="diary-composer-fields">
         <label className="field">
           Nombre
           <input autoComplete="off" placeholder="Por ejemplo, Once" value={name} onChange={(event) => setName(event.target.value)} required />
@@ -210,7 +182,7 @@ export function MealComposer({
             {time && <button type="button" className="diary-text-button" onClick={() => setTime('')}>Quitar hora</button>}
           </div>
         </div>
-      </div>
+      </div>}
 
       {entries.map((entry, index) => {
         const food = foodsById.get(entry.foodId)
@@ -232,6 +204,7 @@ export function MealComposer({
             <label className="field">
               Cantidad en {UNIT_NAMES[entry.unit]}
               <input
+                ref={entry.id === addedEntry ? newQuantityInput : undefined}
                 aria-label={`${UNIT_LABELS[entry.unit]} de ${foodLabel(food)} (${index + 1})`}
                 inputMode="decimal"
                 value={entry.quantity}
@@ -267,7 +240,10 @@ export function MealComposer({
         <button className="button quiet" type="button" onClick={() => setCreatingFood(true)}><Plus size={16} aria-hidden="true" />Crear alimento</button>
       </div>
 
-      {previews.length > 0 && <div className="diary-subtotal"><h3>Subtotal</h3><NutritionLine entries={previews} foods={foodCatalog} /></div>}
+      {previews.length > 0 && <div className="diary-subtotal">
+        <h3>{appendTo ? 'Subtotal de los alimentos nuevos' : 'Subtotal'}</h3>
+        <NutritionLine entries={previews} foods={foodCatalog} />
+      </div>}
       {error && <p className="diary-error" role="alert">{error}</p>}
       <button className="button primary diary-full-width" type="submit" disabled={saving}>{saving ? 'Guardando…' : submitLabel}</button>
     </form>
@@ -280,9 +256,16 @@ function DayGoals({ data, date, update, entries }: {
   update: UpdateData
   entries: MealEntry[]
 }) {
+  const [choosingGoal, setChoosingGoal] = useState(false)
+  const [savingGoal, setSavingGoal] = useState(false)
   const nutrition = calculateNutrition(entries, data.foods)
   const goal = data.dailyGoals[date]
-  const presets = Object.entries(data.goalPresets).filter(([, targets]) => targets !== null)
+  const presets = (['training', 'rest'] as const).flatMap((preset) => {
+    const targets = data.goalPresets[preset]
+    return targets ? [{ preset, targets }] : []
+  })
+  const onlyPreset = presets.length === 1 ? presets[0].preset : undefined
+  const alternative = goal?.preset === 'training' ? 'rest' : 'training'
   const calorieTarget = goal?.targets.calories
   const currentTargets = goal && data.goalPresets[goal.preset]
   const goalChanged = goal && currentTargets && (
@@ -290,16 +273,22 @@ function DayGoals({ data, date, update, entries }: {
     MACROS.some(({ key }) => currentTargets[key] !== goal.targets[key])
   )
 
-  async function selectGoal(value: string) {
-    if (value !== 'training' && value !== 'rest') return
-    const preset: GoalKind = value
-    await update((current) => {
-      const targets = current.goalPresets[preset]
-      return targets ? {
-        ...current,
-        dailyGoals: { ...current.dailyGoals, [date]: { preset, targets: { ...targets }, manual: true } },
-      } : current
-    })
+  async function selectGoal(preset: GoalKind) {
+    if (savingGoal) return
+    setSavingGoal(true)
+    try {
+      const saved = await update((current) => {
+        const targets = current.goalPresets[preset]
+        if (!targets) throw new Error('La meta seleccionada ya no está disponible.')
+        return {
+          ...current,
+          dailyGoals: { ...current.dailyGoals, [date]: { preset, targets: { ...targets }, manual: true } },
+        }
+      })
+      if (saved) setChoosingGoal(false)
+    } finally {
+      setSavingGoal(false)
+    }
   }
 
   return (
@@ -307,27 +296,42 @@ function DayGoals({ data, date, update, entries }: {
       <section className="diary-energy" aria-label="Totales de alimentación">
         <div className="diary-inline">
           <p className="muted">Calorías del día</p>
-          {(presets.length > 0 || goal) && (
-            <select aria-label="Meta del día" className="diary-goal-select" value={goal?.preset ?? ''} onChange={(event) => void selectGoal(event.target.value)}>
-              <option value="" disabled>Meta del día</option>
-              {(goal?.preset === 'training' || data.goalPresets.training) && <option value="training">{GOAL_LABELS.training}</option>}
-              {(goal?.preset === 'rest' || data.goalPresets.rest) && <option value="rest">{GOAL_LABELS.rest}</option>}
-            </select>
+          {goal ? (
+            data.goalPresets[alternative] ? (
+              <button
+                className="button quiet diary-goal-toggle"
+                type="button"
+                aria-label={`Meta actual, ${GOAL_LABELS[goal.preset]}. Cambiar a ${GOAL_LABELS[alternative]}`}
+                onClick={() => void selectGoal(alternative)}
+                disabled={savingGoal}
+              >
+                {GOAL_LABELS[goal.preset]} <ArrowRightLeft size={15} aria-hidden="true" />
+              </button>
+            ) : <span className="muted diary-caption">{GOAL_LABELS[goal.preset]}</span>
+          ) : presets.length > 0 && (
+            <button
+              className="button quiet diary-goal-toggle"
+              type="button"
+              onClick={() => onlyPreset ? void selectGoal(onlyPreset) : setChoosingGoal(true)}
+              disabled={savingGoal}
+            >
+              {onlyPreset ? `Asignar ${GOAL_LABELS[onlyPreset]}` : 'Asignar meta'}
+            </button>
           )}
         </div>
         <p className="diary-energy-total"><strong>{formatNumber(nutrition.totals.calories, 0)}</strong> <span>kcal</span></p>
         {calorieTarget !== undefined && (
           <>
             <meter aria-label="Calorías consumidas" min={0} max={Math.max(1, calorieTarget)} value={Math.min(nutrition.totals.calories, Math.max(0, calorieTarget))} />
-            <p className="muted diary-caption">Meta de {formatNumber(calorieTarget, 0)} kcal</p>
-            {goalChanged && <button type="button" className="diary-text-button" onClick={() => void selectGoal(goal.preset)}>Actualizar meta de este día</button>}
+            <p className="muted diary-caption" role="status">Meta de {formatNumber(calorieTarget, 0)} kcal</p>
+            {goalChanged && <button type="button" className="diary-text-button" disabled={savingGoal} onClick={() => void selectGoal(goal.preset)}>Actualizar meta de este día</button>}
           </>
         )}
       </section>
       <dl className="diary-macro-grid">
         {MACROS.map(({ key, label }) => {
           const target = goal?.targets[key]
-          return <div key={key}><dt>{label}</dt><dd>{formatNumber(nutrition.totals[key], 2)} g{target !== undefined && <span> / {formatNumber(target, 2)} g</span>}</dd></div>
+          return <div key={key}><dt>{label}</dt><dd>{formatMacro(nutrition.totals[key])} g{target !== undefined && <span> / {formatMacro(target)} g</span>}</dd></div>
         })}
       </dl>
       {entries.length > 0 && data.trackedNutrients.length > 0 && (
@@ -336,24 +340,35 @@ function DayGoals({ data, date, update, entries }: {
           <dl>
             {NUTRIENT_FIELDS.filter(({ key }) => data.trackedNutrients.includes(key)).map(({ key, label, unit }) => {
               const missing = nutrition.missing[key] ?? 0
+              const amount = MACROS.some((macro) => macro.key === key) ? formatMacro(nutrition.totals[key]) : formatNumber(nutrition.totals[key], 2)
               return (
                 <div key={key}>
                   <dt>{label}</dt>
-                  <dd>{missing === entries.length ? 'Sin datos' : `${formatNumber(nutrition.totals[key], 2)} ${unit}`}{missing > 0 && missing < entries.length && <small> · parcial</small>}</dd>
+                  <dd>{missing === entries.length ? 'Sin datos' : `${amount} ${unit}`}{missing > 0 && missing < entries.length && <small> · parcial</small>}</dd>
                 </div>
               )
             })}
           </dl>
         </details>
       )}
+      {choosingGoal && <DiaryDialog title="Asignar meta del día" onClose={() => setChoosingGoal(false)} closeDisabled={savingGoal}>
+        <div className="stack">
+          {presets.map(({ preset, targets }) => (
+            <button type="button" className="button" key={preset} disabled={savingGoal} onClick={() => void selectGoal(preset)}>
+              {GOAL_LABELS[preset]} · {formatNumber(targets.calories, 0)} kcal
+            </button>
+          ))}
+        </div>
+      </DiaryDialog>}
     </div>
   )
 }
 
-function MealCard({ meal, foods, canMove, onEdit, onEditQuantity, onCopy, onDelete, onSaveTemplate, onMove }: {
+function MealCard({ meal, foods, canMove, onAddFood, onEdit, onEditQuantity, onCopy, onDelete, onSaveTemplate, onMove }: {
   meal: Meal
   foods: Food[]
   canMove: boolean
+  onAddFood: () => void
   onEdit: () => void
   onEditQuantity: (entry: MealEntry) => void
   onCopy: () => void
@@ -362,10 +377,10 @@ function MealCard({ meal, foods, canMove, onEdit, onEditQuantity, onCopy, onDele
   onMove: (entry: MealEntry) => void
 }) {
   const foodMap = new Map(foods.map((food) => [food.id, food]))
-  const menuRef = useRef<HTMLDetailsElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   function act(action: () => void) {
-    if (menuRef.current) menuRef.current.open = false
+    setMenuOpen(false)
     action()
   }
 
@@ -373,15 +388,9 @@ function MealCard({ meal, foods, canMove, onEdit, onEditQuantity, onCopy, onDele
     <article className="panel diary-meal">
       <div className="diary-inline diary-meal-header">
         <div><h3>{meal.name}</h3>{meal.time && <time className="muted diary-caption">{meal.time}</time>}</div>
-        <details className="diary-menu" ref={menuRef}>
-          <summary aria-label={`Acciones de ${meal.name}`}><MoreHorizontal size={21} aria-hidden="true" /></summary>
-          <div>
-            <button type="button" onClick={() => act(onEdit)}><Pencil size={15} aria-hidden="true" />Editar</button>
-            <button type="button" onClick={() => act(onCopy)}><Copy size={15} aria-hidden="true" />Copiar</button>
-            <button type="button" onClick={() => act(onSaveTemplate)}><Bookmark size={15} aria-hidden="true" />Guardar como plantilla</button>
-            <button type="button" onClick={() => act(onDelete)}><Trash2 size={15} aria-hidden="true" />Borrar comida</button>
-          </div>
-        </details>
+        <button type="button" className="diary-icon-button" aria-haspopup="dialog" aria-expanded={menuOpen} aria-label={`Acciones de ${meal.name}`} onClick={() => setMenuOpen(true)}>
+          <MoreHorizontal size={21} aria-hidden="true" />
+        </button>
       </div>
       <ul className="diary-meal-foods">
         {meal.entries.map((entry) => {
@@ -389,7 +398,7 @@ function MealCard({ meal, foods, canMove, onEdit, onEditQuantity, onCopy, onDele
           const amount = `${formatNumber(entry.quantity, 2)} ${entry.unit}`
           return (
             <li key={entry.id}>
-              <button className="diary-food-amount" type="button" aria-label={`Editar ${UNIT_NAMES[entry.unit]} de ${label}, ${amount}`} onClick={() => act(() => onEditQuantity(entry))}>
+              <button className="diary-food-amount" type="button" aria-label={`Editar ${UNIT_NAMES[entry.unit]} de ${label}, ${amount}`} onClick={() => onEditQuantity(entry)}>
                 <span>{label}</span>
                 <strong>{amount}</strong>
                 <Pencil size={14} aria-hidden="true" />
@@ -399,7 +408,18 @@ function MealCard({ meal, foods, canMove, onEdit, onEditQuantity, onCopy, onDele
           )
         })}
       </ul>
+      <button type="button" className="button quiet diary-add-food" aria-label={`Añadir alimento a ${meal.name}`} onClick={onAddFood}>
+        <Plus size={16} aria-hidden="true" /> Añadir alimento
+      </button>
       <NutritionLine entries={meal.entries} foods={foods} />
+      {menuOpen && <DiaryDialog title={`Acciones de ${meal.name}`} className="diary-meal-actions-dialog" onClose={() => setMenuOpen(false)}>
+        <div className="diary-meal-actions">
+          <button type="button" onClick={() => act(onEdit)}><Pencil size={15} aria-hidden="true" />Editar</button>
+          <button type="button" onClick={() => act(onCopy)}><Copy size={15} aria-hidden="true" />Copiar</button>
+          <button type="button" onClick={() => act(onSaveTemplate)}><Bookmark size={15} aria-hidden="true" />Guardar como plantilla</button>
+          <button type="button" onClick={() => act(onDelete)}><Trash2 size={15} aria-hidden="true" />Borrar comida</button>
+        </div>
+      </DiaryDialog>}
     </article>
   )
 }
@@ -442,7 +462,7 @@ function EditEntryQuantity({ meal, entry, foods, update, onClose }: {
   }
 
   return (
-    <DiaryDialog title={`Editar ${unitName}`} onClose={onClose} initialFocus={input}>
+    <DiaryDialog title={`Editar ${unitName}`} onClose={onClose} initialFocus={input} closeDisabled={saving}>
       <form className="stack" onSubmit={save}>
         <h3 className="diary-amount-food">{foodLabel(foods.find(({ id }) => id === entry.foodId))}</h3>
         <label className="field">
@@ -475,7 +495,7 @@ function CopyMeals({ source, date, data, update, onDone }: {
   update: UpdateData
   onDone: (destination: string) => void
 }) {
-  const [destination, setDestination] = useState(moveDate(date, 1))
+  const [destination, setDestination] = useState(shiftCivilDate(date, 1))
   const [drafts, setDrafts] = useState<CopyDraft[]>(() => source.map((meal) => ({
     id: meal.id,
     name: meal.name,
@@ -662,7 +682,7 @@ export function DeleteDiaryItem({ message, label, onConfirm, onCancel }: {
 type DiaryOverlay =
   | { kind: 'meal'; meal?: Meal }
   | { kind: 'copy'; meals: Meal[] }
-  | { kind: 'template' | 'delete'; meal: Meal }
+  | { kind: 'append' | 'template' | 'delete'; meal: Meal }
   | { kind: 'move' | 'quantity'; meal: Meal; entry: MealEntry }
 
 export function Diary({ data, update, date, setDate }: {
@@ -672,23 +692,80 @@ export function Diary({ data, update, date, setDate }: {
   setDate: (date: string) => void
 }) {
   const [overlay, setOverlay] = useState<DiaryOverlay | null>(null)
+  const [savingMeal, setSavingMeal] = useState(false)
+  const swipeOrigin = useRef<{ id: number; x: number; y: number } | null>(null)
   const meals = data.meals.filter((meal) => meal.date === date)
   const entries = meals.flatMap((meal) => meal.entries)
+  const loggedDates = useMemo(() => new Set(data.meals.filter((meal) => meal.entries.length > 0).map((meal) => meal.date)), [data.meals])
   const today = todayKey()
-  const close = () => setOverlay(null)
+  const close = () => setOverlay((current) => current === overlay ? null : current)
 
-  async function saveMeal(fields: MealFields, existing?: Meal) {
+  function startSwipe(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.pointerType === 'mouse') return
+    swipeOrigin.current = null
+    if (document.documentElement.classList.contains('dialog-page-locked')) return
+    if (event.clientX < 18 || event.clientX > window.innerWidth - 18) return
+    if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, label, summary, dialog')) return
+    swipeOrigin.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+  }
+
+  function finishSwipe(event: PointerEvent<HTMLDivElement>) {
+    const origin = swipeOrigin.current
+    if (!origin || origin.id !== event.pointerId) return
+    swipeOrigin.current = null
+    if (document.documentElement.classList.contains('dialog-page-locked')) return
+    const x = event.clientX - origin.x
+    const y = event.clientY - origin.y
+    if (Math.abs(x) < 58 || Math.abs(x) < Math.abs(y) * 1.5) return
+    const destination = shiftCivilDate(date, x > 0 ? -1 : 1)
+    if (destination === date) return
+    setDate(destination)
+    window.scrollTo(0, 0)
+  }
+
+  function addFoodToCatalog(food: Food) {
+    return update((current) => ({ ...current, foods: [...current.foods, food] }))
+  }
+
+  async function commitMeal(change: Parameters<UpdateData>[0]) {
+    setSavingMeal(true)
+    try {
+      const saved = await update(change)
+      if (saved) close()
+      return saved
+    } finally {
+      setSavingMeal(false)
+    }
+  }
+
+  function saveMeal(fields: MealFields, existing?: Meal) {
     const meal: Meal = { ...fields, id: existing?.id ?? createId(), date: existing?.date ?? date }
-    const saved = await update((current) => ({
+    return commitMeal((current) => ({
       ...current,
       meals: existing ? current.meals.map((candidate) => candidate.id === meal.id ? meal : candidate) : [...current.meals, meal],
     }))
-    if (saved) close()
-    return saved
+  }
+
+  function appendToMeal(meal: Meal, addedEntries: MealEntry[]) {
+    return commitMeal((current) => {
+      const existing = current.meals.find(({ id }) => id === meal.id)
+      if (!existing || existing.date !== meal.date) throw new Error('La comida que estás editando ya no está disponible.')
+      return {
+        ...current,
+        meals: current.meals.map((item) => item.id === meal.id ? { ...item, entries: [...item.entries, ...addedEntries] } : item),
+      }
+    })
   }
 
   return (
-    <div className="stack diary-view">
+    <div
+      className="stack diary-view"
+      onPointerDown={startSwipe}
+      onPointerUp={finishSwipe}
+      onPointerCancel={(event) => {
+        if (swipeOrigin.current?.id === event.pointerId) swipeOrigin.current = null
+      }}
+    >
       <header className="diary-page-header">
         <div>
           <h1>{today === date ? 'Hoy' : 'Diario'}</h1>
@@ -696,9 +773,7 @@ export function Diary({ data, update, date, setDate }: {
         </div>
         <div className="diary-date-actions">
           {date !== today && <button type="button" className="diary-text-button" onClick={() => setDate(today)}>Volver a Hoy</button>}
-          <input aria-label="Fecha del diario" type="date" value={date} onChange={(event) => {
-            if (event.target.value) setDate(event.target.value)
-          }} />
+          <DiaryCalendar date={date} today={today} loggedDates={loggedDates} setDate={setDate} />
         </div>
       </header>
 
@@ -714,6 +789,7 @@ export function Diary({ data, update, date, setDate }: {
           meal={meal}
           foods={data.foods}
           canMove={meals.length > 1}
+          onAddFood={() => setOverlay({ kind: 'append', meal })}
           onEdit={() => setOverlay({ kind: 'meal', meal })}
           onEditQuantity={(entry) => setOverlay({ kind: 'quantity', meal, entry })}
           onCopy={() => setOverlay({ kind: 'copy', meals: [meal] })}
@@ -725,14 +801,23 @@ export function Diary({ data, update, date, setDate }: {
         <button className="button primary diary-full-width" type="button" onClick={() => setOverlay({ kind: 'meal' })}><Plus size={18} aria-hidden="true" />Añadir comida</button>
       </section>
 
+      {overlay?.kind === 'append' && <DiaryDialog title={`Añadir a ${overlay.meal.name}`} onClose={close} closeDisabled={savingMeal}>
+        <MealComposer
+          foodCatalog={data.foods}
+          appendTo={overlay.meal}
+          onSave={({ entries }) => appendToMeal(overlay.meal, entries)}
+          onAddFood={addFoodToCatalog}
+          submitLabel="Guardar alimentos"
+        />
+      </DiaryDialog>}
       {overlay?.kind === 'quantity' && <EditEntryQuantity meal={overlay.meal} entry={overlay.entry} foods={data.foods} update={update} onClose={close} />}
-      {overlay?.kind === 'meal' && <DiaryDialog title={overlay.meal ? 'Editar comida' : 'Nueva comida'} onClose={close}>
+      {overlay?.kind === 'meal' && <DiaryDialog title={overlay.meal ? 'Editar comida' : 'Nueva comida'} onClose={close} closeDisabled={savingMeal}>
         <p className="muted diary-caption diary-composer-date">{dayLabel(date)}</p>
         <MealComposer
           foodCatalog={data.foods}
           initial={overlay.meal}
           onSave={(meal) => saveMeal(meal, overlay.meal)}
-          onAddFood={(food) => update((current) => ({ ...current, foods: [...current.foods, food] }))}
+          onAddFood={addFoodToCatalog}
           submitLabel="Guardar comida"
         />
       </DiaryDialog>}

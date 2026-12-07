@@ -199,16 +199,10 @@ input::placeholder { color: var(--muted); opacity: 1; }
 input[aria-invalid="true"] { border-color: #e09c9c; }
 
 .restore-dialog {
-  width: min(28rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
-  padding: 1.1rem;
-  border: 1px solid var(--frame);
-  border-radius: 1rem;
+  --dialog-max-width: 28rem;
   background: var(--surface);
-  color: var(--text);
 }
 
-.restore-dialog::backdrop { background: #000b; }
 .restore-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .restore-summary div { padding: .55rem; border: 1px solid var(--border); border-radius: .55rem; }
 .restore-summary dt { color: var(--muted); font-size: .85rem; }

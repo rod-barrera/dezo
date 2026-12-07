@@ -1,5 +1,6 @@
 .diary-view {
   gap: 1.15rem;
+  touch-action: pan-y pinch-zoom;
 }
 
 .diary-page-header {
@@ -18,10 +19,6 @@
   display: grid;
   justify-items: end;
   gap: .2rem;
-}
-
-.diary-date-actions input[type='date']::-webkit-date-and-time-value {
-  text-align: start;
 }
 
 .diary-inline {
@@ -67,9 +64,15 @@
   font-weight: 535;
 }
 
-.diary-energy .diary-goal-select {
-  width: auto;
-  max-width: 100%;
+.diary-energy .button.diary-goal-toggle {
+  min-height: 2.75rem;
+  padding-inline: .65rem;
+  background: var(--surface);
+  font-size: .84rem;
+}
+
+.diary-energy .button.diary-goal-toggle:hover:not(:disabled) {
+  background: var(--surface-raised);
 }
 
 .diary-energy-total {
@@ -285,8 +288,11 @@
   padding-top: .65rem;
 }
 
-.diary-icon-button,
-.diary-menu summary {
+.diary-add-food {
+  justify-self: start;
+}
+
+.diary-icon-button {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -300,38 +306,16 @@
   cursor: pointer;
 }
 
-.diary-menu {
-  position: relative;
-  flex-shrink: 0;
+.diary-meal-actions-dialog {
+  --dialog-max-width: 23rem;
 }
 
-.diary-menu summary {
-  list-style: none;
+.diary-meal-actions {
+  display: grid;
+  gap: .2rem;
 }
 
-.diary-menu summary::-webkit-details-marker {
-  display: none;
-}
-
-.diary-menu[open] summary {
-  border-color: var(--border);
-  background: var(--surface-raised);
-}
-
-.diary-menu > div {
-  position: absolute;
-  z-index: 2;
-  inset: calc(100% + .28rem) 0 auto auto;
-  width: max-content;
-  max-width: calc(100vw - 3rem);
-  padding: .25rem;
-  border: 1px solid var(--frame);
-  border-radius: .7rem;
-  background: var(--surface-raised);
-  box-shadow: 0 .65rem 1.5rem #0008;
-}
-
-.diary-menu button,
+.diary-meal-actions button,
 .diary-search-results button {
   display: flex;
   align-items: center;
@@ -358,45 +342,6 @@
   font-size: .84rem;
   text-decoration: underline;
   text-underline-offset: .2em;
-}
-
-.diary-dialog {
-  width: min(32rem, calc(100% - 1.25rem));
-  max-width: none;
-  max-height: calc(100dvh - max(1.5rem, env(safe-area-inset-top) + env(safe-area-inset-bottom) + .75rem));
-  padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid var(--frame);
-  border-radius: 1rem;
-  background: var(--background);
-  color: var(--text);
-  box-shadow: 0 1rem 3rem #0008;
-}
-
-.diary-dialog::backdrop {
-  background: #000b;
-}
-
-.diary-dialog-heading {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .5rem;
-  padding: .58rem .72rem .58rem .95rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.diary-dialog-heading h2 {
-  overflow-wrap: anywhere;
-}
-
-.diary-dialog-body {
-  padding: .88rem .95rem 1rem;
 }
 
 .diary-composer-date {
@@ -569,13 +514,12 @@
 
 @media (hover: hover) {
   .diary-icon-button:hover,
-  .diary-menu summary:hover,
   .diary-text-button:hover {
     background: var(--surface-raised);
     color: var(--text);
   }
 
-  .diary-menu button:hover,
+  .diary-meal-actions button:hover,
   .diary-search-results button:hover {
     background: var(--border);
   }

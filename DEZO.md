@@ -34,8 +34,11 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 ## Diario
 
 - Al abrir Dezo, **Hoy** toma la fecha local del iPhone. Si pasa la medianoche con esa pantalla abierta, el día se actualiza al volver a abrir la app. También se puede elegir otra fecha para consultar o corregir el historial.
+- Deslizar hacia la derecha en el Diario lleva al día anterior. Deslizar hacia la izquierda lleva al siguiente. **Volver a Hoy** lleva a la fecha actual.
+- El **Calendario** marca en verde los días con al menos un alimento guardado y permite saltar a una fecha exacta. La racha cuenta días consecutivos desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
 - Cada fecha admite tantas comidas como se necesiten y cada una puede tener un nombre propio, como Desayuno, Almuerzo, Once o Colación. La hora es opcional y se puede escribir, tomar del reloj actual o dejar en blanco.
 - Se puede buscar un alimento del catálogo por nombre o marca, o iniciar su creación desde la misma comida. Cada entrada guarda el alimento elegido y la cantidad en la unidad de su ficha, gramos o mililitros. Se pueden agregar varios alimentos, cambiar sus cantidades, moverlos entre comidas y corregir o borrar entradas.
+- El botón **Añadir alimento** de cada comida abre el catálogo para incorporar uno o más alimentos a esa comida. Al guardar, se actualizan el subtotal de la comida y el total del día.
 - Toca un alimento en una comida del diario para editar directamente su cantidad. La vista previa recalcula el aporte del alimento al escribir. Al guardar, se actualizan esa entrada, su comida y el total del día.
 - Al editar una cantidad válida desde el formulario de una comida, Dezo recalcula en el momento las calorías y macros del alimento y el subtotal de la comida. **Guardar comida** confirma el registro y actualiza el total del diario.
 - La vista diaria muestra calorías, proteínas, carbohidratos y grasas por comida y por día. La meta aplicable se puede cambiar desde Hoy.
@@ -50,7 +53,7 @@ Se puede copiar un día completo, una comida o alimentos seleccionados. Se elige
 
 En **Base nutricional** se elige **Por 100 g** o **Por 100 ml**, según la etiqueta del producto. Los seis valores obligatorios se basan en la información general exigida para alimentos envasados por el reglamento chileno. [Reglamento Sanitario de los Alimentos, art. 115](https://www.minsal.cl/wp-content/uploads/2026/05/RSA-Decreto-977-96-actualizado-06-03-2026.pdf)
 
-Los valores de la ficha, las cantidades consumidas y las metas de macros admiten coma o punto decimal. `50,5` y `50.5` se guardan como el mismo número. Las proteínas, los carbohidratos y las grasas admiten hasta dos decimales opcionales al ingresar o modificar el valor. Los resúmenes muestran hasta dos decimales en macros, indicadores y cantidades consumidas. Por ejemplo, `50.25` se muestra como `50,25` y `50.50` como `50,5`. Las fichas y metas existentes conservan sus valores guardados.
+Los valores de la ficha, las cantidades consumidas y las metas de macros admiten coma o punto decimal. `50,5` y `50.5` se guardan como el mismo número. Las proteínas, los carbohidratos y las grasas admiten hasta dos decimales opcionales al ingresar o modificar el valor. Los cálculos suman los aportes y redondean el total interno a dos decimales. Los resúmenes del catálogo, el diario, las comidas guardadas y las metas muestran un decimal fijo. Por ejemplo, `12,54 g` se muestra como `12,5 g`, `12,55 g` como `12,6 g` y `12 g` como `12,0 g`.
 
 | Dato obligatorio por 100 g o 100 ml | Unidad del nutriente |
 |---|---|
@@ -81,15 +84,20 @@ La plantilla conserva referencias al catálogo. Una corrección de la ficha se r
 
 ## Metas y perfil
 
-- Habrá dos metas configurables, **Entreno** y **Descanso**, con calorías, proteínas, carbohidratos y grasas. Puedes elegir la meta de cada fecha desde **Hoy** con un selector simple.
+- Hay dos metas configurables, **Entreno** y **Descanso**, con calorías, proteínas, carbohidratos y grasas. En el **Diario**, tocar **Entreno ↔** o **Descanso ↔** cambia la meta de esa fecha cuando ambas están configuradas. Si la fecha todavía no tiene una meta, **Asignar meta** permite elegirla.
 - En **Metas** se puede aplicar una meta guardada a cada día de una semana, un mes o un rango personalizado. También se puede cambiar la meta de una fecha puntual.
 - La propuesta para el historial es guardar los valores aplicados a cada fecha. Antes de aplicar un rango se mostrarán los días que ya tienen una meta. Los ajustes manuales se conservarán por defecto, con opción de reemplazarlos explícitamente.
 - El perfil admite un **peso actual opcional y editable**. Las metas se pueden configurar manualmente. La idea de usar datos personales para sugerir metas queda sujeta a elección y confirmación del usuario. La fórmula y los demás datos de perfil aún están por definir.
+
+## Cuadros emergentes
+
+El cuadro y la vista de fondo quedan fijos. Solo el contenido interior se desplaza en vertical cuando supera el espacio disponible, hasta sus extremos. El encabezado y **Cerrar** quedan visibles. Esta regla abarca el calendario, las acciones de cada comida, el registro y la edición, las plantillas y la restauración de respaldos.
 
 ## Diseño visual
 
 - Estilo **grafito oscuro, monocromático, minimalista y elegante**.
 - Navegación de la primera versión con Diario, Alimentos, Guardadas y Metas.
+- Para el cambio entre **Alimentación**, **Entrenamiento** y **Peso**, se eligió la propuesta **Nombre y flecha**. El encabezado muestra la sección activa, por ejemplo **Alimentación ⌄**, y al tocarla se abre el selector. La barra inferior corresponde a las pantallas de la sección elegida.
 - La implementación inicial usa **Instrument Sans**. **Geist** e **Inter** son alternativas disponibles en la comparación visual. La jerarquía usa tamaño, peso y contraste dentro de una sola familia.
 
 ### Maquetas de referencia
@@ -101,6 +109,8 @@ Estos enlaces apuntan a las maquetas locales del chat.
 - [Maqueta grafito de Dezo y planificación de metas](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/alimentacion-grafito.html). El menú de secciones de esa exploración corresponde a una futura versión con Entrenamiento.
 - [Recorrido para registrar y guardar una comida](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/dezo-registro-comida.html).
 - [Comparación de tipografías](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/tipografias-dezo.html).
+- [Selector de secciones](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/dezo-alternativas-selector.html). Variante elegida **Nombre y flecha**.
+- [Selector de la meta diaria](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/dezo-meta-etiqueta-e-interruptor.html). Variante elegida **Etiqueta que alterna**.
 
 ## Arquitectura y publicación
 
@@ -133,6 +143,16 @@ El repositorio público contiene el código de Dezo. Los datos personales se reg
 Antes de dar por lista la primera versión, comprobar que una corrección del catálogo llega al historial y a las copias, que un cambio de cantidad afecta la entrada correcta, que los ceros se distinguen de datos faltantes y que un respaldo restaurado conserva los vínculos y totales.
 
 ## Futuro e ideas por evaluar
+
+### Más datos en el perfil
+
+Añadir nombre o apodo y altura en cm como campos opcionales. Se propuso también un objetivo personal opcional. La hora y la fecha del pesaje pueden consultarse desde el último registro de **Peso** cuando exista esa sección.
+
+### Peso
+
+La propuesta es tener **Peso** como tercera sección. Se podrá registrar un pesaje en kg por fecha, con hora opcional y editable. El peso actual del perfil se tomaría del pesaje más reciente.
+
+El promedio semanal considera los pesajes guardados de lunes a domingo. Junto al promedio se muestra la cantidad de días con datos, por ejemplo **75,3 kg · 4 de 7 días**. Como parte del historial, se propuso comparar promedios semanales y mostrar una gráfica sencilla de evolución.
 
 ### Entrenamiento
 

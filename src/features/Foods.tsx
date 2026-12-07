@@ -4,6 +4,7 @@ import {
   BASE_NUTRIENTS,
   NUTRIENT_FIELDS,
   createId,
+  formatMacro,
   formatNumber,
   formatNumberInput,
   parseMacroNumber,
@@ -245,9 +246,9 @@ function foodIsUsed(data: AppData, foodId: string) {
 function FoodRow({ food, onEdit }: { food: Food; onEdit: () => void }) {
   const { calories, protein, carbs, fat } = food.nutrition
   const values = [
-    protein === undefined ? null : `Proteínas ${formatNumber(protein, 2)} g`,
-    carbs === undefined ? null : `Carbohidratos ${formatNumber(carbs, 2)} g`,
-    fat === undefined ? null : `Grasas ${formatNumber(fat, 2)} g`,
+    protein === undefined ? null : `Proteínas ${formatMacro(protein)} g`,
+    carbs === undefined ? null : `Carbohidratos ${formatMacro(carbs)} g`,
+    fat === undefined ? null : `Grasas ${formatMacro(fat)} g`,
   ].filter(Boolean)
 
   return (

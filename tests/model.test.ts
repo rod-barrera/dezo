@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
-import { calculateNutrition, emptyData, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, todayKey, type Food, type MealEntry } from "../src/model.ts";
+import { calculateNutrition, emptyData, formatMacro, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, todayKey, type Food, type MealEntry } from "../src/model.ts";
 
 const yogurt: Food = {
   id: "yogur",
@@ -80,6 +80,33 @@ test("los macros admiten hasta dos decimales en ambos formatos", () => {
   assert.equal(formatNumber(50, 2), "50");
   assert.equal(formatNumber(50.5, 2), "50,5");
   assert.equal(formatNumber(50.25, 2), "50,25");
+});
+
+test("los aportes de macros se suman antes de redondear el total a dos decimales", () => {
+  const food: Food = {
+    ...yogurt,
+    nutrition: { ...yogurt.nutrition, calories: 85.03, protein: 1.03, carbs: 2.15, fat: 0.29 },
+  };
+  const portion: MealEntry = { id: "mitad", foodId: food.id, quantity: 50, unit: "g" };
+  const single = calculateNutrition([portion], [food]).totals;
+  const combined = calculateNutrition([portion, { ...portion, id: "otra-mitad" }], [food]).totals;
+
+  assert.equal(single.protein, 0.52);
+  assert.equal(single.carbs, 1.08);
+  assert.equal(single.fat, 0.15);
+  assert.equal(single.calories, 42.515);
+  assert.equal(combined.protein, 1.03);
+  assert.equal(combined.carbs, 2.15);
+  assert.equal(combined.fat, 0.29);
+});
+
+test("los resúmenes muestran los macros con exactamente un decimal", () => {
+  assert.equal(formatMacro(0), "0,0");
+  assert.equal(formatMacro(12), "12,0");
+  assert.equal(formatMacro(12.54), "12,5");
+  assert.equal(formatMacro(12.55), "12,6");
+  assert.equal(formatMacro(12.545), "12,6");
+  assert.equal(formatNumberInput(12.55), "12,55");
 });
 
 test("el respaldo conserva los vínculos y rechaza referencias, fechas o versiones inválidas", () => {

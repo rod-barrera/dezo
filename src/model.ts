@@ -108,6 +108,16 @@ export function formatNumber(value: number, digits = 1): string {
 }
 
 const inputNumberFormatter = new Intl.NumberFormat("es-CL", { useGrouping: false, maximumSignificantDigits: 17 });
+const macroCalculationFormatter = new Intl.NumberFormat("en-US", { useGrouping: false, maximumFractionDigits: 2 });
+const macroDisplayFormatter = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function roundMacroTotal(value: number): number {
+  return Number(macroCalculationFormatter.format(value));
+}
+
+export function formatMacro(value: number): string {
+  return macroDisplayFormatter.format(roundMacroTotal(value));
+}
 
 export function formatNumberInput(value: number): string {
   return inputNumberFormatter.format(value);
@@ -135,6 +145,10 @@ export function calculateNutrition(entries: MealEntry[], foods: Food[]): {
       if (value === undefined) missing[key] += 1;
       else totals[key] += value * (entry.quantity / 100);
     }
+  }
+
+  for (const key of ["protein", "carbs", "fat"] as const) {
+    totals[key] = roundMacroTotal(totals[key]);
   }
 
   return { totals, missing };

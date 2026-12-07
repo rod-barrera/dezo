@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Download, Pencil, Upload } from 'lucide-react'
-import { formatNumber, formatNumberInput, NUTRIENT_FIELDS, parseMacroNumber, parseNumber } from '../model'
+import { formatMacro, formatNumber, formatNumberInput, NUTRIENT_FIELDS, parseMacroNumber, parseNumber } from '../model'
 import type { AppData, GoalKind, GoalTargets, NutrientKey, UpdateData } from '../model'
 import './goals.css'
 
@@ -323,7 +323,7 @@ export function Goals({ data, update, date, onExport, onRestore }: GoalsProps) {
                 <h2 id={`goals-preset-${key}`}>{label}</h2>
                 {targets && <strong className="goals-calories">{formatNumber(targets.calories, 2)} kcal</strong>}
               </div>
-              {targets && <p className="muted goals-note">Proteínas {formatNumber(targets.protein, 2)} g · Carbos {formatNumber(targets.carbs, 2)} g · Grasas {formatNumber(targets.fat, 2)} g</p>}
+              {targets && <p className="muted goals-note">Proteínas {formatMacro(targets.protein)} g · Carbos {formatMacro(targets.carbs)} g · Grasas {formatMacro(targets.fat)} g</p>}
               {editing === key ? (
                 <PresetEditor kind={key} targets={targets} onClose={() => setEditing(null)} update={update} />
               ) : (

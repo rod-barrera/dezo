@@ -1,7 +1,8 @@
 import { Apple, Bookmark, CalendarDays, Target } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { createBackup, readBackup, type Backup } from "./backup";
+import { AppDialog } from "./features/AppDialog";
 import { Diary } from "./features/Diary";
 import { Foods } from "./features/Foods";
 import { Goals } from "./features/Goals";
@@ -26,15 +27,8 @@ function RestoreDialog({ backup, onClose, onRestore }: {
   onClose: () => void;
   onRestore: () => Promise<void>;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
 
   async function confirm() {
     setBusy(true);
@@ -48,12 +42,8 @@ function RestoreDialog({ backup, onClose, onRestore }: {
   }
 
   return (
-    <dialog ref={dialog} className="restore-dialog" aria-labelledby="restore-title" onCancel={(event) => {
-      event.preventDefault();
-      if (!busy) onClose();
-    }}>
+    <AppDialog title="Restaurar respaldo" className="restore-dialog" onClose={onClose} closeDisabled={busy}>
       <div className="stack">
-        <h2 id="restore-title">Restaurar respaldo</h2>
         <p className="muted">{backupDate.format(new Date(backup.exportedAt))}</p>
         <dl className="restore-summary">
           <div><dt>Alimentos</dt><dd>{backup.data.foods.length}</dd></div>
@@ -70,7 +60,7 @@ function RestoreDialog({ backup, onClose, onRestore }: {
           </button>
         </div>
       </div>
-    </dialog>
+    </AppDialog>
   );
 }
 
@@ -89,6 +79,10 @@ export function App() {
     window.location.reload();
   }, []);
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({ onNeedReload: reloadAfterUpdate });
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [page]);
 
   useEffect(() => {
     const workers = navigator.serviceWorker;
@@ -148,8 +142,8 @@ export function App() {
   }, []);
 
   function goTo(next: Page) {
-    setPage(next);
-    window.scrollTo(0, 0);
+    if (next === page) window.scrollTo(0, 0);
+    else setPage(next);
   }
 
   async function exportBackup() {

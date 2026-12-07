@@ -1,0 +1,81 @@
+.dialog-page-locked {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.dialog-page-locked body {
+  position: fixed;
+  inset: var(--dialog-page-top) auto auto var(--dialog-page-left);
+  width: calc(100% - var(--dialog-page-scrollbar));
+  overflow: hidden;
+}
+
+.app-dialog {
+  --dialog-top-gap: max(.75rem, env(safe-area-inset-top));
+  --dialog-bottom-gap: max(.75rem, env(safe-area-inset-bottom));
+  --dialog-left-gap: max(.625rem, env(safe-area-inset-left));
+  --dialog-right-gap: max(.625rem, env(safe-area-inset-right));
+  position: fixed;
+  inset: auto;
+  top: calc(var(--dialog-center-y, 50dvh) + (var(--dialog-top-gap) - var(--dialog-bottom-gap)) / 2);
+  left: calc(var(--dialog-center-x, 50vw) + (var(--dialog-left-gap) - var(--dialog-right-gap)) / 2);
+  transform: translate(-50%, -50%);
+  width: min(var(--dialog-max-width, 32rem), calc(var(--dialog-viewport-width, 100vw) - var(--dialog-left-gap) - var(--dialog-right-gap)));
+  max-width: none;
+  max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--dialog-top-gap) - var(--dialog-bottom-gap));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  border: 1px solid var(--frame);
+  border-radius: 1rem;
+  background: var(--background);
+  color: var(--text);
+  box-shadow: 0 1rem 3rem #0008;
+}
+
+.app-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-dialog::backdrop { background: #000b; }
+
+.app-dialog-heading {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .58rem .72rem .58rem .95rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.app-dialog-heading h2 { overflow-wrap: anywhere; }
+
+.app-dialog-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: .62rem;
+  background: transparent;
+  color: var(--muted);
+}
+
+@media (hover: hover) {
+  .app-dialog-close:hover:not(:disabled) { background: var(--surface-raised); color: var(--text); }
+}
+
+.app-dialog-body {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  touch-action: pan-y pinch-zoom;
+  padding: .88rem .95rem 1rem;
+}
