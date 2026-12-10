@@ -425,9 +425,14 @@ function MealCard({ meal, title, foods, onAddFood, onEdit, onEditQuantity, onCop
     <article className="panel diary-meal">
       <div className="diary-inline diary-meal-header">
         <h3>{title}{meal.time && <time className="muted diary-caption" dateTime={meal.time}> · {meal.time}</time>}</h3>
-        <button type="button" className="diary-icon-button" aria-haspopup="dialog" aria-expanded={menuOpen} aria-label={`Acciones de ${title}`} onClick={() => setMenuOpen(true)}>
-          <MoreHorizontal size={21} aria-hidden="true" />
-        </button>
+        <div className="diary-meal-controls">
+          <button type="button" className="diary-icon-button" aria-haspopup="dialog" aria-label={`Añadir alimento a ${title}`} title="Añadir alimento" onClick={onAddFood}>
+            <Plus size={21} aria-hidden="true" />
+          </button>
+          <button type="button" className="diary-icon-button" aria-haspopup="dialog" aria-expanded={menuOpen} aria-label={`Acciones de ${title}`} onClick={() => setMenuOpen(true)}>
+            <MoreHorizontal size={21} aria-hidden="true" />
+          </button>
+        </div>
       </div>
       {meal.entries.length > 0 && <ul className="diary-meal-foods">
         {meal.entries.map((entry) => {
@@ -445,9 +450,6 @@ function MealCard({ meal, title, foods, onAddFood, onEdit, onEditQuantity, onCop
         })}
       </ul>}
       {meal.entries.length > 0 && <NutritionLine entries={meal.entries} foods={foods} />}
-      <button type="button" className="diary-text-button diary-add-food" aria-label={`Añadir alimento a ${title}`} onClick={onAddFood}>
-        <Plus size={16} aria-hidden="true" /> Alimento
-      </button>
       {menuOpen && <DiaryDialog title={`Acciones de ${title}`} className="diary-meal-actions-dialog" onClose={() => setMenuOpen(false)}>
         <div className="diary-meal-actions">
           <button type="button" onClick={() => act(onEdit)}><Pencil size={15} aria-hidden="true" />Editar</button>

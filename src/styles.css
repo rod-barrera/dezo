@@ -62,19 +62,11 @@ svg { flex-shrink: 0; }
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
+  flex: 0 0 auto;
   width: 1.8rem;
   height: 1.8rem;
   border: 1px solid var(--border);
   border-radius: .55rem;
-  background: var(--surface-raised);
-  font-size: .95rem;
-}
-
-.app-section {
-  color: var(--muted);
-  font-size: .875rem;
 }
 
 .app-main { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }

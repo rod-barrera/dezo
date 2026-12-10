@@ -7,6 +7,7 @@ import { Diary } from "./features/Diary";
 import { Foods } from "./features/Foods";
 import { Goals } from "./features/Goals";
 import { SavedMeals } from "./features/SavedMeals";
+import { SectionSwitcher } from "./features/SectionSwitcher";
 import { todayKey, type AppData, type UpdateData } from "./model";
 import { loadData, saveData } from "./storage";
 
@@ -191,10 +192,10 @@ export function App() {
           setDate(todayKey());
           goTo("diary");
         }} aria-label="Dezo, ir a Hoy">
-          <span className="brand-mark" aria-hidden="true">D</span>
+          <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="29" height="29" />
           <span>Dezo</span>
         </a>
-        <span className="app-section">Alimentación</span>
+        <SectionSwitcher />
       </header>
       <main className="app-main" id="contenido">
         {needRefresh && (

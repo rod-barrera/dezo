@@ -275,7 +275,7 @@
 }
 
 .diary-meals.stack {
-  gap: .55rem;
+  gap: .5rem;
 }
 
 .diary-meals > .muted {
@@ -287,6 +287,21 @@
   display: grid;
   gap: .55rem;
   min-width: 0;
+}
+
+.diary-meals .diary-meal {
+  gap: .28rem;
+  padding: .4rem .75rem .65rem;
+}
+
+.diary-meal-header {
+  gap: .35rem;
+}
+
+.diary-meal-controls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
 }
 
 .diary-meal-header h3,
@@ -361,6 +376,10 @@
   padding-top: .65rem;
 }
 
+.diary-meals .diary-meal > .diary-nutrition-line {
+  padding-top: .4rem;
+}
+
 .diary-icon-button {
   display: grid;
   place-items: center;
@@ -413,7 +432,6 @@
   text-underline-offset: .2em;
 }
 
-.diary-text-button.diary-add-food,
 .diary-text-button.diary-remove-food,
 .diary-text-button.diary-copy-day,
 .diary-text-button.diary-create-food {

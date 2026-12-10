@@ -1,0 +1,90 @@
+.section-switcher-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.app-dialog.section-switcher-dialog {
+  inset: auto auto 0 var(--dialog-center-x, 50vw);
+  transform: translateX(-50%);
+  width: min(var(--content-width), var(--dialog-viewport-width, 100vw));
+  max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--dialog-top-gap));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-width: 1px 0 0;
+  border-radius: 1rem 1rem 0 0;
+  background: var(--surface);
+}
+
+.section-switcher-dialog::backdrop {
+  background: #0006;
+}
+
+.section-switcher-dialog .app-dialog-heading {
+  padding: .25rem max(.45rem, env(safe-area-inset-right)) .25rem max(1rem, env(safe-area-inset-left));
+}
+
+.section-switcher-dialog .app-dialog-heading h2 {
+  font-size: 1.02rem;
+}
+
+.section-switcher-dialog .app-dialog-body {
+  padding: .45rem max(.55rem, env(safe-area-inset-right)) .65rem max(.55rem, env(safe-area-inset-left));
+}
+
+.section-switcher-list {
+  display: grid;
+  gap: .15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-switcher-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  padding: .3rem .5rem;
+  border-radius: .45rem;
+  color: var(--muted);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+
+.section-switcher-item[aria-current] {
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 610;
+}
+
+.section-switcher-item small {
+  text-align: end;
+  font-size: .7rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-dialog.section-switcher-dialog[open] {
+    animation: section-switcher-rise 190ms ease-out;
+  }
+}
+
+@keyframes section-switcher-rise {
+  from {
+    transform: translate(-50%, 100%);
+  }
+}
+
+@media (hover: hover) {
+  .section-switcher-trigger:hover {
+    border-color: var(--frame);
+    background: var(--surface-raised);
+  }
+}

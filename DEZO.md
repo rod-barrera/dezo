@@ -4,6 +4,8 @@ Especificación y plan de desarrollo · 5 de diciembre de 2026
 
 Dezo es el nombre provisional de una app personal para registrar la alimentación. La primera versión será una app web instalable desde Safari, pensada para usarse a diario desde el ícono de Inicio del iPhone.
 
+El icono provisional muestra una D blanca sobre fondo grafito, con tres trazos que representan proteínas, carbohidratos y grasas.
+
 El código está en el [repositorio de Dezo en GitHub](https://github.com/rod-barrera/dezo). La aplicación se publica en [Dezo](https://rod-barrera.github.io/dezo/). Las maquetas muestran cómo se definió el recorrido visual.
 
 ## Ejecutar en Windows
@@ -37,7 +39,7 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 - El encabezado muestra **Ayer**, **Hoy** y **Mañana** con la fecha debajo. Para los demás días muestra la fecha como título. Deslizar a la derecha muestra el día anterior y deslizar a la izquierda muestra el siguiente con una transición breve. Un gesto corto vuelve al punto de partida. **Volver a Hoy** lleva a la fecha actual.
 - El **Calendario** marca en verde los días con al menos un alimento guardado y permite saltar a una fecha exacta. La racha está en el encabezado, con siete puntos que muestran los registros de la última semana móvil hasta Hoy. La racha cuenta desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
 - Cada fecha admite tantas comidas como se necesiten. El nombre es opcional y las comidas sin nombre se muestran como **Comida 1**, **Comida 2**, según su posición del día. La hora se muestra junto al título cuando se registra.
-- **+ Alimento** al pie de cada comida muestra un buscador y hasta tres alimentos recientes del Diario. Al escribir, aparecen las coincidencias por nombre o marca. Puedes crear una ficha y añadir varios alimentos en gramos o mililitros. Al guardar, se actualizan el subtotal de la comida y el total del día.
+- El botón **+** junto a las acciones de cada comida muestra un buscador y hasta tres alimentos recientes del Diario. Al escribir, aparecen las coincidencias por nombre o marca. Puedes crear una ficha y añadir varios alimentos en gramos o mililitros. Al guardar, se actualizan el subtotal de la comida y el total del día.
 - Toca un alimento para editar directamente su cantidad o elige **Quitar de la comida** y confirma en el mismo cuadro. Los cambios recalculan el subtotal de la comida y el total del día. Si quitas la última porción, la comida queda disponible para añadir otro alimento.
 - Al editar una cantidad válida desde el formulario de una comida, Dezo recalcula en el momento las calorías y macros del alimento y el subtotal de la comida. **Guardar comida** confirma el registro y actualiza el total del diario.
 - Calorías, selector de meta y macros del día comparten un bloque compacto. Debajo se encuentran los **Indicadores** plegados y **Comidas del día**.
@@ -98,7 +100,7 @@ El cuadro y la vista de fondo quedan fijos. Solo el contenido interior se despla
 
 - Estilo **grafito oscuro, monocromático, minimalista y elegante**.
 - Navegación de la primera versión con Diario, Alimentos, Guardadas y Metas.
-- Para el cambio entre **Alimentación**, **Entrenamiento** y **Peso**, se eligió la propuesta **Nombre y flecha**. El encabezado muestra la sección activa, por ejemplo **Alimentación ⌄**, y al tocarla se abre el selector. La barra inferior corresponde a las pantallas de la sección elegida.
+- En la esquina superior derecha, un botón cuadrado con un icono de cuadrícula abre el selector desde el borde inferior. **Alimentación** aparece marcada como sección actual. **Entrenamiento** y **Peso** se muestran como próximas secciones. La barra inferior da acceso a las pantallas de Alimentación.
 - La implementación inicial usa **Instrument Sans**. **Geist** e **Inter** son alternativas disponibles en la comparación visual. La jerarquía usa tamaño, peso y contraste dentro de una sola familia.
 
 ### Maquetas de referencia
@@ -110,7 +112,7 @@ Estos enlaces apuntan a las maquetas locales del chat.
 - [Maqueta grafito de Dezo y planificación de metas](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/alimentacion-grafito.html). El menú de secciones de esa exploración corresponde a una futura versión con Entrenamiento.
 - [Recorrido para registrar y guardar una comida](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/dezo-registro-comida.html).
 - [Comparación de tipografías](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/tipografias-dezo.html).
-- [Selector de secciones](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/dezo-alternativas-selector.html). Variante elegida **Nombre y flecha**.
+- [Exploración visual del selector de secciones](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/dezo-alternativas-selector.html).
 - [Selector de la meta diaria](../../../.codex/visualizations/2026/12/06/01a248ea-69a3-74f2-a300-8905df5e0547/dezo-meta-etiqueta-e-interruptor.html). Variante elegida **Etiqueta que alterna**.
 
 ## Arquitectura y publicación
