@@ -3,13 +3,8 @@
   min-width: 0;
 }
 
-.goals-heading :is(h1, p),
 .goals-panel :is(h2, p) {
   margin: 0;
-}
-
-.goals-heading p {
-  margin-top: .25rem;
 }
 
 .goals-panel h2,
@@ -18,19 +13,13 @@
   font-weight: 650;
 }
 
-.goals-calories {
-  font-size: .94rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .goals-note {
   font-size: .875rem;
   line-height: 1.45;
 }
 
-.goals-edit {
-  justify-self: start;
+.goals-editor.stack {
+  gap: .55rem;
 }
 
 .goals-mode,
@@ -41,19 +30,152 @@
   border: 0;
 }
 
-.goals-mode legend,
-.goals-target-group legend {
-  margin-bottom: .3rem;
-  padding: 0;
-  font-size: .9rem;
+.goals-mode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+  gap: .18rem;
+  padding: .18rem;
+  border: 1px solid var(--border);
+  border-radius: .62rem;
+}
+
+.goals-mode-option {
+  position: relative;
+  min-width: 0;
+}
+
+.goals-mode-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.goals-mode-option span {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: .2rem .26rem;
+  border-radius: .48rem;
+  color: var(--muted);
+  text-align: center;
+  font-size: .86rem;
+  overflow-wrap: anywhere;
+}
+
+.goals-mode-option input:checked + span {
+  background: var(--surface-raised);
+  color: var(--text);
   font-weight: 620;
 }
 
-.goals-current-target {
-  display: grid;
-  gap: .18rem;
-  padding-top: .55rem;
+.goals-mode-option input:focus-visible + span {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.goals-mode-option input:disabled + span {
+  opacity: .56;
+}
+
+.goals-targets {
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--surface);
+}
+
+.goals-target-group + .goals-target-group {
   border-top: 1px solid var(--border);
+}
+
+.goals-kcal-row,
+.goals-macro-fields label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 6.75rem);
+  gap: .55rem;
+}
+
+.goals-kcal-row {
+  padding: .52rem .7rem .04rem;
+}
+
+.goals-kcal-row strong {
+  font-size: .97rem;
+  overflow-wrap: anywhere;
+}
+
+.goals-kcal-input,
+.goals-macro-input {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .28rem;
+  min-width: 0;
+  padding-inline: .42rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  background: var(--background);
+}
+
+.goals-editor :is(.goals-kcal-input, .goals-macro-input) input {
+  padding: .2rem 0;
+  border: 0;
+  background: transparent;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.goals-editor .goals-kcal-input input {
+  font-size: 1.3rem;
+  font-weight: 650;
+  letter-spacing: -.03em;
+}
+
+.goals-editor :is(.goals-kcal-input, .goals-macro-input) small {
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.goals-optional-macros summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  min-height: 2.75rem;
+  padding-inline: .7rem;
+  border-radius: .45rem;
+  color: var(--muted);
+  font-size: .84rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.goals-optional-macros summary::-webkit-details-marker {
+  display: none;
+}
+
+.goals-optional-macros[open] summary svg {
+  rotate: 180deg;
+}
+
+.goals-macro-fields {
+  display: grid;
+  gap: .3rem;
+  padding: 0 .7rem .55rem;
+  font-size: .85rem;
+}
+
+.goals-macro-fields label {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 5.5rem);
+}
+
+.goals-save-notice {
+  align-self: center;
+  margin-inline-end: auto;
 }
 
 .goals-fields,

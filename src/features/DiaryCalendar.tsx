@@ -82,7 +82,7 @@ function CalendarPicker({ date, today, loggedDates, setDate, onClose }: Calendar
             <tr key={index}>
               {week.map((day, weekday) => {
                 if (day === null) return <td key={weekday} aria-hidden="true" />
-                const hasFood = loggedDates.has(day)
+                const hasFood = day <= today && loggedDates.has(day)
                 const isActive = day === active
                 return (
                   <td key={weekday} role="gridcell" aria-selected={day === date}>
