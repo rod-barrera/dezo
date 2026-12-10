@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
 import { calculateNutrition, emptyData, formatMacro, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, recentDiaryFoods, todayKey, type Food, type Meal } from "../src/model.ts";
 import type { MealEntry } from "../src/model.ts";
+import { goalStateForDate, setGoalRule } from "../src/model.ts";
 
 const yogurt: Food = {
   id: "yogur",
@@ -131,6 +132,34 @@ test("los resúmenes muestran los macros con exactamente un decimal", () => {
   assert.equal(formatNumberInput(12.55), "12,55");
 });
 
+test("las metas nuevas se aplican desde su fecha y conservan las del historial", () => {
+  const data = emptyData();
+  const previous = { preset: "training" as const, targets: { calories: 2100, protein: 140 }, manual: true };
+  data.dailyGoals["2026-12-09"] = previous;
+  data.dailyGoals["2026-12-12"] = previous;
+  const single = setGoalRule(data, "2026-12-10", { mode: "daily", targets: { calories: 2200, fat: 0 } });
+  const shared = { preset: "daily", targets: { calories: 2200, fat: 0 } };
+
+  assert.deepEqual(goalStateForDate(single, "2026-12-09").goal, previous);
+  assert.equal(goalStateForDate(single, "2026-12-08").goal, undefined);
+  assert.deepEqual(goalStateForDate(single, "2026-12-12").goal, shared);
+  assert.deepEqual(goalStateForDate(single, "2090-01-01").goal, shared);
+  assert.deepEqual(single.dailyGoals, data.dailyGoals);
+
+  const presets = { training: { calories: 2400, protein: 145 }, rest: { calories: 2150 } };
+  const separate = setGoalRule(single, "2026-12-12", { mode: "by-day", presets });
+  assert.deepEqual(goalStateForDate(separate, "2026-12-11").goal, shared);
+  assert.deepEqual(goalStateForDate(separate, "2026-12-12").goal, { preset: "training", targets: presets.training });
+  assert.equal(goalStateForDate(separate, "2026-12-13").goal, undefined);
+  assert.deepEqual(goalStateForDate(separate, "2026-12-13").presets, presets);
+
+  const sameTargets = setGoalRule(separate, "2026-12-14", { mode: "by-day", presets: { training: presets.rest, rest: presets.rest } });
+  assert.deepEqual(goalStateForDate(sameTargets, "2026-12-14").goal, { preset: "daily", targets: presets.rest });
+  assert.equal(goalStateForDate(sameTargets, "2026-12-14").presets, null);
+  const differentMacros = setGoalRule(sameTargets, "2026-12-15", { mode: "by-day", presets: { training: { ...presets.rest, fat: 0 }, rest: presets.rest } });
+  assert.equal(goalStateForDate(differentMacros, "2026-12-15").rule?.mode, "by-day");
+});
+
 test("el respaldo conserva los vínculos y rechaza referencias, fechas o versiones inválidas", () => {
   const data = emptyData();
   data.foods = [yogurt, milk];
@@ -149,9 +178,10 @@ test("el respaldo conserva los vínculos y rechaza referencias, fechas o version
   }];
   const backup = createBackup(data, new Date("2026-12-06T15:21:00Z"));
 
-  assert.equal(backup.version, 2);
+  assert.equal(backup.version, 3);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
-  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 3 })), /incompatible/);
+  assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 2 })), backup);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 4 })), /incompatible/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 1 })), /inválidos/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, data: { ...data, foods: [] } })), /inválidos/);
   const meals = [{ ...data.meals[0], date: "2026-02-29" }];
@@ -179,7 +209,7 @@ test("los datos y respaldos antiguos conservan los gramos de cada comida y plant
   for (const item of [...migrated.meals, ...migrated.templates]) {
     assert.deepEqual(item.entries, [{ id: legacyEntry.id, foodId: yogurt.id, quantity: 125.5, unit: "g" }]);
   }
-  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 2, data: migrated });
+  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 3, data: migrated });
   assert.deepEqual(appDataSchema.parse(migrated), migrated);
 });
 
@@ -196,4 +226,16 @@ test("el respaldo conserva comidas sin nombre o sin alimentos y límites opciona
     ...data, foods: [yogurt], templates: [{ id: meal.id, name: "", time: meal.time, entries: [{ id: "linea", foodId: yogurt.id, unit: "g", quantity: 100 }] }],
   }).success, false);
   assert.equal(appDataSchema.safeParse({ ...data, nutrientLimits: { sodium: { min: 10, max: 2 } } }).success, false);
+});
+
+test("el respaldo guarda las vigencias y distingue los macros vacíos de un cero", () => {
+  const data = setGoalRule(emptyData(), "2026-12-10", { mode: "daily", targets: { calories: 2100, fat: 0 } });
+  const backup = createBackup(data);
+  assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
+  assert.equal(appDataSchema.safeParse({
+    ...data, goalRules: { "2026-12-10": { mode: "by-day", presets: { training: { calories: 2150 } } } },
+  }).success, false);
+  assert.equal(appDataSchema.safeParse({
+    ...data, goalRules: { "2026-12-10": { mode: "daily", targets: { protein: 100 } } },
+  }).success, false);
 });

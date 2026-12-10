@@ -16,7 +16,8 @@
   gap: .4rem;
 }
 
-.diary-date-heading h1 {
+.diary-date-heading h1,
+.diary-meals-heading h2 {
   font-size: clamp(1.25rem, 5vw, 1.65rem);
   letter-spacing: -.025em;
 }
@@ -42,14 +43,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+.diary-streak p {
+  display: flex;
+  align-items: center;
+  gap: .24rem;
+}
+
 .diary-streak strong {
   color: var(--text);
   font-size: .94rem;
 }
 
+.diary-streak-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .diary-streak-dots {
   display: flex;
   gap: .24rem;
+  padding-inline-end: .18rem;
 }
 
 .diary-streak-dots span {
@@ -62,6 +79,20 @@
 .diary-streak-dots [data-logged='true'] {
   border-color: var(--diary-logged);
   background: var(--diary-logged);
+}
+
+.diary-streak-dots [data-today] {
+  margin-inline-start: .17rem;
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+.diary-streak-dots [data-today][data-logged='false'] {
+  border-color: transparent;
+}
+
+.diary-streak-dots [data-today][data-logged='true'] {
+  outline-color: var(--diary-logged);
 }
 
 .diary-inline {
@@ -198,7 +229,8 @@
   overflow-wrap: anywhere;
 }
 
-.diary-macro-grid dd {
+.diary-macro-grid dd,
+.diary-meals .diary-meal > .diary-nutrition-line dd {
   font-size: .91rem;
 }
 
@@ -275,11 +307,11 @@
 }
 
 .diary-meals.stack {
-  gap: .5rem;
+  gap: .38rem;
 }
 
 .diary-meals > .muted {
-  font-size: .94rem;
+  font-size: .89rem;
   line-height: 1.4;
 }
 
@@ -290,12 +322,16 @@
 }
 
 .diary-meals .diary-meal {
-  gap: .28rem;
-  padding: .4rem .75rem .65rem;
+  gap: .16rem;
+  padding: .24rem .8rem .48rem;
 }
 
 .diary-meal-header {
   gap: .35rem;
+}
+
+.diary-meal-header h3 {
+  font-size: 1rem;
 }
 
 .diary-meal-controls {
@@ -333,7 +369,7 @@
   gap: .5rem;
   min-width: 0;
   min-height: 2.75rem;
-  padding: .25rem 0;
+  padding: .15rem 0;
   border: 0;
   border-radius: .35rem;
   background: transparent;
@@ -377,7 +413,19 @@
 }
 
 .diary-meals .diary-meal > .diary-nutrition-line {
-  padding-top: .4rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.13fr) minmax(0, 1.58fr) minmax(0, .86fr);
+  gap: .3rem;
+  padding-top: .28rem;
+}
+
+.diary-meals .diary-meal > .diary-nutrition-line dd {
+  margin-top: .1rem;
+}
+
+.diary-meals .diary-meal .diary-nutrition-unit {
+  color: var(--muted);
+  font-size: .73rem;
+  font-weight: 520;
 }
 
 .diary-icon-button {
@@ -629,7 +677,8 @@
 }
 
 @media (max-width: 370px) {
-  .diary-energy {
+  .diary-energy,
+  .diary-meals .diary-meal {
     padding-inline: .75rem;
   }
 

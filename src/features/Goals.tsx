@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Download, Pencil, Upload } from 'lucide-react'
-import { formatMacro, formatNumber, formatNumberInput, NUTRIENT_FIELDS, parseMacroNumber, parseNumber } from '../model'
-import type { AppData, GoalKind, GoalTargets, NutrientKey, NutrientLimit, UpdateData } from '../model'
+import { formatMacro, formatNumber, formatNumberInput, goalStateForDate, NUTRIENT_FIELDS, parseMacroNumber, parseNumber, setGoalRule, todayKey } from '../model'
+import type { AppData, GoalKind, GoalRule, GoalTargets, NutrientKey, NutrientLimit, UpdateData } from '../model'
 import './goals.css'
 
 interface GoalsProps {
@@ -19,7 +19,7 @@ const PRESETS: Array<{ key: GoalKind; label: string }> = [
 ]
 
 const FIELDS: Array<{ key: keyof GoalTargets; label: string; unit: string }> = [
-  { key: 'calories', label: 'Energía', unit: 'kcal' },
+  { key: 'calories', label: 'Calorías', unit: 'kcal' },
   { key: 'protein', label: 'Proteínas', unit: 'g' },
   { key: 'carbs', label: 'Carbohidratos', unit: 'g' },
   { key: 'fat', label: 'Grasas', unit: 'g' },
@@ -28,10 +28,10 @@ const FIELDS: Array<{ key: keyof GoalTargets; label: string; unit: string }> = [
 const INDICATORS = NUTRIENT_FIELDS.filter(({ key }) => !FIELDS.some((field) => field.key === key))
 const DAY = 86_400_000
 const shortDate = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'UTC' })
-const monthDate = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 type Period = 'week' | 'month' | 'range'
 type GoalForm = Record<keyof GoalTargets, string>
+type GoalFormKind = 'daily' | GoalKind
 
 const PERIODS: Array<{ key: Period; label: string }> = [
   { key: 'week', label: 'Semana' },
@@ -73,78 +73,147 @@ function resolvePeriod(period: Period, reference: string, from: string, through:
   return { start, end: day.getTime() - DAY }
 }
 
-function PresetEditor({ kind, targets, onClose, update }: {
-  kind: GoalKind
-  targets: GoalTargets | null
+function goalForm(targets?: GoalTargets): GoalForm {
+  const input = (value?: number) => value === undefined ? '' : formatNumberInput(value)
+  return {
+    calories: input(targets?.calories),
+    protein: input(targets?.protein),
+    carbs: input(targets?.carbs),
+    fat: input(targets?.fat),
+  }
+}
+
+function readGoalForm(values: GoalForm, previous?: GoalTargets): GoalTargets | null {
+  const calories = parseNumber(values.calories)
+  if (calories === null || calories <= 0) return null
+
+  const targets: GoalTargets = { calories }
+  for (const { key } of FIELDS) {
+    if (key === 'calories' || values[key].trim() === '') continue
+    const value = parseMacroNumber(values[key], previous?.[key])
+    if (value === null) return null
+    targets[key] = value
+  }
+  return targets
+}
+
+function GoalEditor({ rule, presets, onClose, onSaved, update }: {
+  rule?: GoalRule
+  presets: AppData['goalPresets'] | null
   onClose: () => void
+  onSaved: () => void
   update: UpdateData
 }) {
-  const [values, setValues] = useState<GoalForm>(() => ({
-    calories: targets ? formatNumberInput(targets.calories) : '',
-    protein: targets ? formatNumberInput(targets.protein) : '',
-    carbs: targets ? formatNumberInput(targets.carbs) : '',
-    fat: targets ? formatNumberInput(targets.fat) : '',
+  const shared = rule?.mode === 'daily' ? rule.targets : undefined
+  const training = presets?.training ?? shared
+  const rest = presets?.rest ?? shared
+  const previous = { daily: shared ?? training ?? rest, training, rest }
+  const [mode, setMode] = useState<GoalRule['mode']>(() => rule?.mode ?? (training && rest ? 'by-day' : 'daily'))
+  const [drafts, setDrafts] = useState<Record<GoalFormKind, GoalForm>>(() => ({
+    daily: goalForm(previous.daily),
+    training: goalForm(previous.training),
+    rest: goalForm(previous.rest),
   }))
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const forms = mode === 'daily' ? [{ key: 'daily', label: 'Meta diaria' }] as const : PRESETS
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
-    const calories = parseNumber(values.calories)
-    const protein = parseMacroNumber(values.protein, targets?.protein)
-    const carbs = parseMacroNumber(values.carbs, targets?.carbs)
-    const fat = parseMacroNumber(values.fat, targets?.fat)
-    if (calories === null || calories <= 0 || protein === null || protein < 0 || carbs === null || carbs < 0 || fat === null || fat < 0) {
-      setError('Ingresa calorías mayores a cero y completa los tres macros con valores desde cero y hasta dos decimales.')
-      return
+
+    let configuration: GoalRule
+    if (mode === 'daily') {
+      const targets = readGoalForm(drafts.daily, previous.daily)
+      if (!targets) {
+        setError('Ingresa las kcal de la meta diaria. Los macros que completes admiten hasta dos decimales.')
+        return
+      }
+      configuration = { mode, targets }
+    } else {
+      const trainingTargets = readGoalForm(drafts.training, previous.training)
+      const restTargets = readGoalForm(drafts.rest, previous.rest)
+      if (!trainingTargets || !restTargets) {
+        setError('Ingresa las kcal de Entreno y Descanso. Los macros que completes admiten hasta dos decimales.')
+        return
+      }
+      configuration = { mode, presets: { training: trainingTargets, rest: restTargets } }
     }
 
     setError('')
     setSaving(true)
-    const saved = await update((current) => ({
-      ...current,
-      goalPresets: { ...current.goalPresets, [kind]: { calories, protein, carbs, fat } },
-    }))
-    setSaving(false)
-    if (saved) onClose()
+    const saved = await update((current) => setGoalRule(current, todayKey(), configuration))
+    if (saved) onSaved()
+    else setSaving(false)
   }
 
   return (
     <form className="goals-editor stack" onSubmit={save} noValidate>
-      <div className="goals-fields">
-        {FIELDS.map(({ key, label, unit }) => (
-          <label className="field" key={key}>
-            <span>{label} ({unit})</span>
-            <input inputMode="decimal" required value={values[key]} onChange={(event) => {
-              setValues((current) => ({ ...current, [key]: event.target.value }))
-              setError('')
-            }} />
-          </label>
-        ))}
-      </div>
+      <fieldset className="goals-mode">
+        <legend>Esquema de metas</legend>
+        <label className="goals-check">
+          <input type="radio" name="goal-mode" checked={mode === 'daily'} disabled={saving} onChange={() => {
+            setMode('daily')
+            setError('')
+          }} />
+          Una meta diaria
+        </label>
+        <label className="goals-check">
+          <input type="radio" name="goal-mode" checked={mode === 'by-day'} disabled={saving} onChange={() => {
+            setMode('by-day')
+            setError('')
+          }} />
+          Entreno y Descanso
+        </label>
+      </fieldset>
+      <p className="muted goals-note">Se aplica desde hoy en adelante. Puedes completar solo las calorías.</p>
+      {forms.map(({ key, label }) => (
+        <fieldset className="goals-target-group" key={key}>
+          <legend>{label}</legend>
+          <div className="goals-fields">
+            {FIELDS.map(({ key: field, label: name, unit }) => (
+              <label className="field" key={field}>
+                <span>{name} ({unit})</span>
+                <input inputMode="decimal" required={field === 'calories'} disabled={saving} value={drafts[key][field]} onChange={(event) => {
+                  const value = event.target.value
+                  setDrafts((current) => ({ ...current, [key]: { ...current[key], [field]: value } }))
+                  setError('')
+                }} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
       {error && <p className="goals-error" role="alert">{error}</p>}
       <div className="goals-actions">
         <button type="button" className="button quiet" onClick={onClose} disabled={saving}>Cancelar</button>
-        <button className="button primary" type="submit" disabled={saving}>Guardar meta</button>
+        <button className="button primary" type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar metas'}</button>
       </div>
     </form>
   )
 }
 
-function GoalPlanner({ data, update, date }: Pick<GoalsProps, 'data' | 'update' | 'date'>) {
+function GoalPlanner({ data, update, date, today, presets }: Pick<GoalsProps, 'data' | 'update' | 'date'> & {
+  today: string
+  presets: AppData['goalPresets']
+}) {
+  const firstAvailable = date < today ? today : date
   const [period, setPeriod] = useState<Period>('week')
-  const [reference, setReference] = useState(date)
-  const [from, setFrom] = useState(date)
-  const [through, setThrough] = useState(date)
+  const [reference, setReference] = useState(firstAvailable)
+  const [from, setFrom] = useState(firstAvailable)
+  const [through, setThrough] = useState(firstAvailable)
   const [pickedPreset, setPickedPreset] = useState<GoalKind | null>(null)
   const [replaceManual, setReplaceManual] = useState(false)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('')
 
-  const readyPresets = PRESETS.filter(({ key }) => data.goalPresets[key] !== null)
-  const preset = pickedPreset && data.goalPresets[pickedPreset] ? pickedPreset : readyPresets[0]?.key
-  const range = resolvePeriod(period, reference, from, through)
+  const readyPresets = PRESETS.filter(({ key }) => presets[key] !== null)
+  const preset = pickedPreset && presets[pickedPreset] ? pickedPreset : readyPresets[0]?.key
+  const selectedRange = resolvePeriod(period, reference, from, through)
+  const todayStamp = dayMillis(today)
+  const range = selectedRange && todayStamp !== null && selectedRange.end >= todayStamp
+    ? { start: Math.max(selectedRange.start, todayStamp), end: selectedRange.end }
+    : null
   const firstDay = range ? dayKey(range.start) : ''
   const lastDay = range ? dayKey(range.end) : ''
   const dayCount = range ? (range.end - range.start) / DAY + 1 : 0
@@ -163,14 +232,14 @@ function GoalPlanner({ data, update, date }: Pick<GoalsProps, 'data' | 'update' 
     setSaving(true)
     let savedDays = 0
     const saved = await update((current) => {
-      const targets = current.goalPresets[preset]
-      if (!targets) return current
-
+      const minimumDate = todayKey()
       const dailyGoals = { ...current.dailyGoals }
       let applied = 0
       for (let stamp = range.start; stamp <= range.end; stamp += DAY) {
         const key = dayKey(stamp)
-        if (!replaceManual && dailyGoals[key]?.manual) continue
+        if (key < minimumDate || (!replaceManual && dailyGoals[key]?.manual)) continue
+        const targets = goalStateForDate(current, key).presets?.[preset]
+        if (!targets) continue
         dailyGoals[key] = { preset, targets: { ...targets } }
         applied += 1
       }
@@ -199,11 +268,13 @@ function GoalPlanner({ data, update, date }: Pick<GoalsProps, 'data' | 'update' 
       </div>
       {period === 'range' ? (
         <div className="goals-fields">
-          <label className="field"><span>Desde</span><input type="date" value={from} max={through || undefined} onChange={(event) => {
-            setFrom(event.target.value)
+          <label className="field"><span>Desde</span><input type="date" value={from} min={today} onChange={(event) => {
+            const start = event.target.value
+            setFrom(start)
+            if (start > through) setThrough(start)
             resetPlanConfirmation()
           }} /></label>
-          <label className="field"><span>Hasta</span><input type="date" value={through} min={from || undefined} onChange={(event) => {
+          <label className="field"><span>Hasta</span><input type="date" value={through} min={from > today ? from : today} onChange={(event) => {
             setThrough(event.target.value)
             resetPlanConfirmation()
           }} /></label>
@@ -211,7 +282,7 @@ function GoalPlanner({ data, update, date }: Pick<GoalsProps, 'data' | 'update' 
       ) : (
         <label className="field">
           <span>{period === 'week' ? 'Día de la semana' : 'Día del mes'}</span>
-          <input type="date" value={reference} onChange={(event) => {
+          <input type="date" value={reference} min={today} onChange={(event) => {
             setReference(event.target.value)
             resetPlanConfirmation()
           }} />
@@ -219,10 +290,10 @@ function GoalPlanner({ data, update, date }: Pick<GoalsProps, 'data' | 'update' 
       )}
       {range ? (
         <p className="goals-preview">
-          {period === 'month' ? monthDate.format(range.start) : `${shortDate.format(range.start)} — ${shortDate.format(range.end)}`}
+          {`${shortDate.format(range.start)} — ${shortDate.format(range.end)}`}
           <span>{formatNumber(dayCount, 0)} {dayCount === 1 ? 'día' : 'días'}</span>
         </p>
-      ) : <p className="muted goals-note">Elige fechas válidas para el período.</p>}
+      ) : <p className="muted goals-note">Elige un período desde hoy en adelante.</p>}
       <label className="field">
         <span>Meta para el período</span>
         <select value={preset ?? ''} onChange={(event) => {
@@ -346,9 +417,18 @@ function IndicatorEditor({ indicator, limit, update, onClose }: {
 }
 
 export function Goals({ data, update, date, onExport, onRestore }: GoalsProps) {
-  const [editing, setEditing] = useState<GoalKind | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [goalNotice, setGoalNotice] = useState(false)
   const [editingIndicator, setEditingIndicator] = useState<NutrientKey | null>(null)
   const upload = useRef<HTMLInputElement>(null)
+  const today = todayKey()
+  const { rule, presets } = goalStateForDate(data, today)
+  const configuredGoals = rule?.mode === 'daily'
+    ? [{ label: 'Meta diaria', targets: rule.targets }]
+    : PRESETS.flatMap(({ key, label }) => {
+      const targets = presets?.[key]
+      return targets ? [{ label, targets }] : []
+    })
 
   function setTracked(key: NutrientKey, enabled: boolean) {
     if (!enabled && editingIndicator === key) setEditingIndicator(null)
@@ -364,29 +444,40 @@ export function Goals({ data, update, date, onExport, onRestore }: GoalsProps) {
         <h1>Metas</h1>
         <p className="muted">Calorías y macros por día</p>
       </header>
-      <div className="goals-presets stack">
-        {PRESETS.map(({ key, label }) => {
-          const targets = data.goalPresets[key]
-          return (
-            <section className="panel goals-panel stack" key={key} aria-labelledby={`goals-preset-${key}`}>
-              <div className="row goals-panel-heading">
-                <h2 id={`goals-preset-${key}`}>{label}</h2>
-                {targets && <strong className="goals-calories">{formatNumber(targets.calories, 2)} kcal</strong>}
-              </div>
-              {targets && <p className="muted goals-note">Proteínas {formatMacro(targets.protein)} g · Carbos {formatMacro(targets.carbs)} g · Grasas {formatMacro(targets.fat)} g</p>}
-              {editing === key ? (
-                <PresetEditor kind={key} targets={targets} onClose={() => setEditing(null)} update={update} />
-              ) : (
-                <button className="button quiet goals-edit" type="button" onClick={() => setEditing(key)} aria-label={`${targets ? 'Editar' : 'Configurar'} meta de ${label.toLowerCase()}`}>
-                  <Pencil size={15} aria-hidden="true" /> {targets ? 'Editar meta' : 'Configurar meta'}
-                </button>
-              )}
-            </section>
-          )
-        })}
-      </div>
+      <section className="panel goals-panel stack" aria-labelledby="configured-goals">
+        <h2 id="configured-goals">Tus metas</h2>
+        {editing ? (
+          <GoalEditor rule={rule} presets={presets} update={update} onClose={() => setEditing(false)} onSaved={() => {
+            setEditing(false)
+            setGoalNotice(true)
+          }} />
+        ) : (
+          <>
+            {configuredGoals.map(({ label, targets }) => {
+              const macros = FIELDS.flatMap(({ key, label: name, unit }) => {
+                const value = targets[key]
+                return key !== 'calories' && value !== undefined ? [`${name} ${formatMacro(value)} ${unit}`] : []
+              })
+              return (
+                <div className="goals-current-target" key={label}>
+                  <div className="row">
+                    <span>{label}</span>
+                    <strong className="goals-calories">{formatNumber(targets.calories, 2)} kcal</strong>
+                  </div>
+                  {macros.length > 0 && <p className="muted goals-note">{macros.join(' · ')}</p>}
+                </div>
+              )
+            })}
+            <button className="button quiet goals-edit" type="button" onClick={() => {
+              setEditing(true)
+              setGoalNotice(false)
+            }}><Pencil size={15} aria-hidden="true" />{configuredGoals.length ? 'Editar metas' : 'Configurar metas'}</button>
+            {goalNotice && <p className="goals-note" role="status">Metas guardadas desde hoy.</p>}
+          </>
+        )}
+      </section>
 
-      <GoalPlanner data={data} update={update} date={date} />
+      {presets && configuredGoals.length > 0 && !editing && <GoalPlanner data={data} update={update} date={date} today={today} presets={presets} />}
       <PersonalWeight data={data} update={update} />
 
       <details className="panel goals-panel goals-indicators">

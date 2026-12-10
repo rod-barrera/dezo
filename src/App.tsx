@@ -30,6 +30,7 @@ function RestoreDialog({ backup, onClose, onRestore }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const goalConfigurations = Object.keys(backup.data.goalRules ?? {}).length;
 
   async function confirm() {
     setBusy(true);
@@ -50,7 +51,8 @@ function RestoreDialog({ backup, onClose, onRestore }: {
           <div><dt>Alimentos</dt><dd>{backup.data.foods.length}</dd></div>
           <div><dt>Comidas</dt><dd>{backup.data.meals.length}</dd></div>
           <div><dt>Guardadas</dt><dd>{backup.data.templates.length}</dd></div>
-          <div><dt>Días con meta</dt><dd>{Object.keys(backup.data.dailyGoals).length}</dd></div>
+          <div><dt>Metas asignadas por fecha</dt><dd>{Object.keys(backup.data.dailyGoals).length}</dd></div>
+          {goalConfigurations > 0 && <div><dt>Configuraciones de metas</dt><dd>{goalConfigurations}</dd></div>}
         </dl>
         <p>Este respaldo reemplazará los datos de esta instalación.</p>
         {failed && <p role="alert">No se pudo restaurar. Inténtalo otra vez.</p>}

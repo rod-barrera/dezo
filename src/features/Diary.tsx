@@ -1,8 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
-import { ArrowRightLeft, Bookmark, ChevronDown, Copy, MoreHorizontal, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Flame, MoreHorizontal, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import {
-  calculateNutrition, createId, formatMacro, formatNumber, formatNumberInput, NUTRIENT_FIELDS, parseNumber, recentDiaryFoods, todayKey,
+  calculateNutrition, createId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, NUTRIENT_FIELDS, parseNumber, recentDiaryFoods, sameGoalTargets, todayKey,
 } from '../model'
 import type { AppData, Food, GoalKind, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
 import { countLoggingStreak, shiftCivilDate } from '../calendar'
@@ -19,10 +19,11 @@ const MACROS = [
   { key: 'fat', label: 'Grasas' },
 ] as const
 
-const GOAL_LABELS = { training: 'Entreno', rest: 'Descanso' }
+const GOAL_LABELS = { daily: 'Meta diaria', training: 'Entreno', rest: 'Descanso' }
 const UNIT_NAMES = { g: 'gramos', ml: 'mililitros' } as const
 const UNIT_LABELS = { g: 'Gramos', ml: 'Mililitros' } as const
 const dayFormatter = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const abbreviatedDate = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const shortDate = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const shortDateWithYear = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
@@ -68,7 +69,7 @@ export function NutritionLine({ entries, foods }: { entries: MealEntry[]; foods:
   const { totals } = calculateNutrition(entries, foods)
   return (
     <dl className="diary-nutrition-line">
-      <div><dt>Calorías</dt><dd>{formatNumber(totals.calories, 0)} kcal</dd></div>
+      <div><dt>Calorías</dt><dd>{formatNumber(totals.calories, 0)} <span className="diary-nutrition-unit">kcal</span></dd></div>
       {MACROS.map(({ key, label }) => (
         <div key={key}><dt>{label}</dt><dd>{formatMacro(totals[key])} g</dd></div>
       ))}
@@ -271,9 +272,10 @@ export function MealComposer({
   )
 }
 
-function DayGoals({ data, date, update, entries }: {
+function DayGoals({ data, date, today, update, entries }: {
   data: AppData
   date: string
+  today: string
   update: UpdateData
   entries: MealEntry[]
 }) {
@@ -291,26 +293,25 @@ function DayGoals({ data, date, update, entries }: {
     return { ...field, missing, amount, warning }
   })
   const warnings = indicators.filter(({ warning }) => warning).length
-  const goal = data.dailyGoals[date]
+  const { goal, presets: availablePresets } = goalStateForDate(data, date)
+  const historical = date < today
   const presets = (['training', 'rest'] as const).flatMap((preset) => {
-    const targets = data.goalPresets[preset]
+    const targets = availablePresets?.[preset]
     return targets ? [{ preset, targets }] : []
   })
   const onlyPreset = presets.length === 1 ? presets[0].preset : undefined
   const alternative = goal?.preset === 'training' ? 'rest' : 'training'
   const calorieTarget = goal?.targets.calories
-  const currentTargets = goal && data.goalPresets[goal.preset]
-  const goalChanged = goal && currentTargets && (
-    currentTargets.calories !== goal.targets.calories ||
-    MACROS.some(({ key }) => currentTargets[key] !== goal.targets[key])
-  )
+  const currentPreset = goal?.preset === 'daily' ? undefined : goal?.preset
+  const currentTargets = currentPreset && availablePresets?.[currentPreset]
+  const goalChanged = goal && currentTargets && !sameGoalTargets(goal.targets, currentTargets)
 
   async function selectGoal(preset: GoalKind) {
     if (savingGoal) return
     setSavingGoal(true)
     try {
       const saved = await update((current) => {
-        const targets = current.goalPresets[preset]
+        const targets = goalStateForDate(current, date).presets?.[preset]
         if (!targets) throw new Error('La meta seleccionada ya no está disponible.')
         return {
           ...current,
@@ -337,7 +338,7 @@ function DayGoals({ data, date, update, entries }: {
             </p>
           </div>
           {goal ? (
-            data.goalPresets[alternative] ? (
+            availablePresets?.[alternative] ? (
               <button
                 className="button quiet diary-goal-toggle"
                 type="button"
@@ -348,21 +349,22 @@ function DayGoals({ data, date, update, entries }: {
                 {GOAL_LABELS[goal.preset]} <ArrowRightLeft size={15} aria-hidden="true" />
               </button>
             ) : <span className="muted diary-caption">{GOAL_LABELS[goal.preset]}</span>
-          ) : presets.length > 0 && (
+          ) : presets.length > 0 ? (
             <button
               className="button quiet diary-goal-toggle"
               type="button"
-              onClick={() => onlyPreset ? void selectGoal(onlyPreset) : setChoosingGoal(true)}
+              aria-label={historical ? 'Sin meta asignada. Asignar meta de este día' : undefined}
+              onClick={() => onlyPreset && !historical ? void selectGoal(onlyPreset) : setChoosingGoal(true)}
               disabled={savingGoal}
             >
-              {onlyPreset ? `Asignar ${GOAL_LABELS[onlyPreset]}` : 'Asignar meta'}
+              {historical ? 'Sin meta asignada' : onlyPreset ? `Asignar ${GOAL_LABELS[onlyPreset]}` : 'Asignar meta'}
             </button>
-          )}
+          ) : historical && <span className="muted diary-caption">Sin meta asignada</span>}
         </div>
         {calorieTarget !== undefined && (
           <>
             <meter aria-label="Calorías consumidas" min={0} max={Math.max(1, calorieTarget)} value={Math.min(nutrition.totals.calories, Math.max(0, calorieTarget))} />
-            {goalChanged && <button type="button" className="diary-text-button" disabled={savingGoal} onClick={() => void selectGoal(goal.preset)}>Actualizar meta de este día</button>}
+            {goalChanged && currentPreset && <button type="button" className="diary-text-button" disabled={savingGoal} onClick={() => void selectGoal(currentPreset)}>Actualizar meta de este día</button>}
           </>
         )}
         <dl className="diary-macro-grid">
@@ -714,21 +716,29 @@ type DaySwipe = {
 function DiaryStreak({ today, loggedDates }: { today: string; loggedDates: ReadonlySet<string> }) {
   const streak = countLoggingStreak(today, loggedDates)
   const recent = Array.from({ length: 7 }, (_, index) => shiftCivilDate(today, index - 6))
-  const previous = useRef(streak)
+  const todayLogged = loggedDates.has(today)
+  const previousTodayLogged = useRef(todayLogged)
   const currentDot = useRef<HTMLSpanElement>(null)
 
   useLayoutEffect(() => {
-    if (streak > previous.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      currentDot.current?.animate([{ scale: '1' }, { scale: '1.55' }, { scale: '1' }], { duration: 300 })
+    if (todayLogged && !previousTodayLogged.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      currentDot.current?.animate([{ scale: '1' }, { scale: '1.2' }, { scale: '1' }], { duration: 300 })
     }
-    previous.current = streak
-  }, [streak])
+    previousTodayLogged.current = todayLogged
+  }, [todayLogged])
 
   return (
     <div className="diary-streak">
-      <p aria-live="polite"><strong>{formatNumber(streak, 0)}</strong> {streak === 1 ? 'día seguido' : 'días seguidos'}</p>
-      <div className="diary-streak-dots" role="img" aria-label={`Últimos siete días. ${recent.map((day) => `${dayLabel(day)} ${loggedDates.has(day) ? 'con registro' : 'sin registro'}`).join(', ')}`}>
-        {recent.map((day, index) => <span key={day} ref={index === 6 ? currentDot : undefined} data-logged={loggedDates.has(day)} />)}
+      <p role="status" aria-label="Racha">
+        <Flame size={15} strokeWidth={1.7} aria-hidden="true" />
+        <strong>{formatNumber(streak, 0)}</strong>
+        <span className="diary-streak-label"> {streak === 1 ? 'día seguido' : 'días seguidos'}</span>
+      </p>
+      <div className="diary-streak-dots" role="img" aria-label={`Últimos siete días. ${recent.map((day) => `${day === today ? 'Hoy, ' : ''}${dayLabel(day)} ${loggedDates.has(day) ? 'con registro' : 'sin registro'}`).join(', ')}`}>
+        {recent.map((day) => {
+          const isToday = day === today
+          return <span key={day} ref={isToday ? currentDot : undefined} data-today={isToday ? '' : undefined} data-logged={loggedDates.has(day)} aria-hidden="true" />
+        })}
       </div>
     </div>
   )
@@ -752,7 +762,8 @@ export function Diary({ data, update, date, setDate }: {
   const loggedDates = useMemo(() => new Set(data.meals.filter((meal) => meal.entries.length > 0).map((meal) => meal.date)), [data.meals])
   const today = todayKey()
   const relativeDate = today === date ? 'Hoy' : date === shiftCivilDate(today, -1) ? 'Ayer' : date === shiftCivilDate(today, 1) ? 'Mañana' : null
-  const formattedDate = (date.slice(0, 4) === today.slice(0, 4) ? shortDate : shortDateWithYear).format(new Date(`${date}T00:00:00Z`))
+  const dateFormatter = relativeDate ? abbreviatedDate : date.slice(0, 4) === today.slice(0, 4) ? shortDate : shortDateWithYear
+  const formattedDate = dateFormatter.format(new Date(`${date}T00:00:00Z`))
   const close = () => setOverlay((current) => current === overlay ? null : current)
 
   useLayoutEffect(() => {
@@ -870,7 +881,7 @@ export function Diary({ data, update, date, setDate }: {
         <header className="diary-page-header">
           <div className="diary-date-heading">
             <h1>{relativeDate ?? <time dateTime={date}>{formattedDate}</time>}</h1>
-            {relativeDate && <time className="muted" dateTime={date}>{formattedDate}</time>}
+            {relativeDate && date !== today && <time className="muted" dateTime={date}>{formattedDate}</time>}
           </div>
           <DiaryStreak today={today} loggedDates={loggedDates} />
           <div className="diary-date-actions">
@@ -879,10 +890,10 @@ export function Diary({ data, update, date, setDate }: {
           </div>
         </header>
 
-        <DayGoals data={data} update={update} date={date} entries={entries} />
+        <DayGoals key={date} data={data} update={update} date={date} today={today} entries={entries} />
 
         <section className="stack diary-meals" aria-label="Comidas del día">
-          <div className="diary-inline">
+          <div className="diary-inline diary-meals-heading">
             <h2>Comidas del día</h2>
             {mealsWithFood.length > 0 && <button className="diary-text-button diary-copy-day" type="button" onClick={() => setOverlay({ kind: 'copy', meals: mealsWithFood })}><Copy size={15} aria-hidden="true" />Copiar día</button>}
           </div>

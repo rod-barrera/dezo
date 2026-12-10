@@ -57,8 +57,11 @@ export type Meal = {
 export type MealTemplate = Omit<Meal, "date">;
 
 export type GoalKind = "training" | "rest";
-export type GoalTargets = { calories: number; protein: number; carbs: number; fat: number };
+export type GoalTargets = { calories: number; protein?: number; carbs?: number; fat?: number };
 export type DailyGoal = { preset: GoalKind; targets: GoalTargets; manual?: boolean };
+export type GoalRule =
+  | { mode: "daily"; targets: GoalTargets }
+  | { mode: "by-day"; presets: Record<GoalKind, GoalTargets> };
 export type NutrientLimit = { min?: number; max?: number };
 
 export type AppData = {
@@ -67,6 +70,7 @@ export type AppData = {
   templates: MealTemplate[];
   goalPresets: Record<GoalKind, GoalTargets | null>;
   dailyGoals: Record<string, DailyGoal>;
+  goalRules?: Record<string, GoalRule>;
   currentWeightKg: number | null;
   trackedNutrients: NutrientKey[];
   nutrientLimits?: Partial<Record<NutrientKey, NutrientLimit>>;
@@ -96,6 +100,38 @@ export function todayKey(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return year + "-" + month + "-" + day;
+}
+
+export function sameGoalTargets(left: GoalTargets, right: GoalTargets): boolean {
+  return left.calories === right.calories && left.protein === right.protein && left.carbs === right.carbs && left.fat === right.fat;
+}
+
+export function goalStateForDate(data: AppData, date: string): {
+  rule?: GoalRule;
+  goal?: { preset: GoalKind | "daily"; targets: GoalTargets };
+  presets: AppData["goalPresets"] | null;
+} {
+  let rule: GoalRule | undefined;
+  let effectiveDate = "";
+  for (const [start, candidate] of Object.entries(data.goalRules ?? {})) {
+    if (start > date || start <= effectiveDate) continue;
+    effectiveDate = start;
+    rule = candidate;
+  }
+
+  if (rule?.mode === "daily") return { rule, goal: { preset: "daily", targets: rule.targets }, presets: null };
+
+  const assigned = data.dailyGoals[date];
+  const goal = assigned && rule ? { preset: assigned.preset, targets: rule.presets[assigned.preset] } : assigned;
+  return { rule, goal, presets: rule?.presets ?? data.goalPresets };
+}
+
+export function setGoalRule(data: AppData, from: string, rule: GoalRule): AppData {
+  const goalRules = Object.fromEntries(Object.entries(data.goalRules ?? {}).filter(([start]) => start < from));
+  goalRules[from] = rule.mode === "by-day" && sameGoalTargets(rule.presets.training, rule.presets.rest)
+    ? { mode: "daily", targets: rule.presets.training }
+    : rule;
+  return { ...data, goalRules };
 }
 
 export function recentDiaryFoods(meals: Meal[], foods: Food[], today: string): Food[] {
