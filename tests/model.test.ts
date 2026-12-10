@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
-import { calculateNutrition, emptyData, formatMacro, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, todayKey, type Food, type MealEntry } from "../src/model.ts";
+import { calculateNutrition, emptyData, formatMacro, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, recentDiaryFoods, todayKey, type Food, type Meal } from "../src/model.ts";
+import type { MealEntry } from "../src/model.ts";
 
 const yogurt: Food = {
   id: "yogur",
@@ -17,6 +18,27 @@ const milk: Food = {
   unit: "ml",
   nutrition: { calories: 52, protein: 3.2, fat: 1.9, carbs: 5.2, sugar: 5.2, sodium: 42 },
 };
+
+test("los recientes toman hasta tres alimentos disponibles y distintos de las últimas fechas registradas", () => {
+  const third = { ...yogurt, id: "avena" };
+  const older = { ...yogurt, id: "pan" };
+  const archived = { ...yogurt, id: "archivado", archived: true };
+  const planned = { ...yogurt, id: "planificado" };
+  const makeMeal = (id: string, date: string, foods: Food[]): Meal => ({
+    id, date, name: "", time: null,
+    entries: foods.map(({ id: foodId, unit }, index) => ({ id: String(index), foodId, unit, quantity: 100 })),
+  });
+  const meals = [
+    makeMeal("hoy", "2026-12-10", [milk, yogurt, yogurt, archived]),
+    makeMeal("ayer", "2026-12-09", [third]),
+    makeMeal("mañana", "2026-12-11", [planned]),
+    makeMeal("anterior", "2026-12-08", [older]),
+  ];
+  const foods = [yogurt, milk, third, older, archived, planned];
+
+  assert.deepEqual(recentDiaryFoods(meals, foods, "2026-12-10"), [yogurt, milk, third]);
+  assert.deepEqual(recentDiaryFoods([], foods, "2026-12-10"), []);
+});
 
 test("al cambiar los gramos se recalcula el aporte sin redondear las entradas", () => {
   const entry: MealEntry = { id: "entrada", foodId: yogurt.id, quantity: 200, unit: "g" };
@@ -159,4 +181,19 @@ test("los datos y respaldos antiguos conservan los gramos de cada comida y plant
   }
   assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 2, data: migrated });
   assert.deepEqual(appDataSchema.parse(migrated), migrated);
+});
+
+test("el respaldo conserva comidas sin nombre o sin alimentos y límites opcionales de indicadores", () => {
+  const data = emptyData();
+  const meal = { id: "comida-vacía", date: "2026-12-06", name: "", time: "14:30", entries: [] };
+  data.meals = [meal];
+  data.nutrientLimits = { fiber: { min: 15 }, sodium: { max: 1200 } };
+
+  const backup = createBackup(data);
+  assert.deepEqual(readBackup(JSON.stringify(backup)).data, data);
+  assert.equal(appDataSchema.safeParse({ ...data, templates: [{ id: meal.id, name: "Plantilla", time: meal.time, entries: [] }] }).success, false);
+  assert.equal(appDataSchema.safeParse({
+    ...data, foods: [yogurt], templates: [{ id: meal.id, name: "", time: meal.time, entries: [{ id: "linea", foodId: yogurt.id, unit: "g", quantity: 100 }] }],
+  }).success, false);
+  assert.equal(appDataSchema.safeParse({ ...data, nutrientLimits: { sodium: { min: 10, max: 2 } } }).success, false);
 });

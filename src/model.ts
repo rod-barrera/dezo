@@ -59,6 +59,7 @@ export type MealTemplate = Omit<Meal, "date">;
 export type GoalKind = "training" | "rest";
 export type GoalTargets = { calories: number; protein: number; carbs: number; fat: number };
 export type DailyGoal = { preset: GoalKind; targets: GoalTargets; manual?: boolean };
+export type NutrientLimit = { min?: number; max?: number };
 
 export type AppData = {
   foods: Food[];
@@ -68,6 +69,7 @@ export type AppData = {
   dailyGoals: Record<string, DailyGoal>;
   currentWeightKg: number | null;
   trackedNutrients: NutrientKey[];
+  nutrientLimits?: Partial<Record<NutrientKey, NutrientLimit>>;
 };
 
 export type UpdateData = (change: (data: AppData) => AppData) => Promise<boolean>;
@@ -94,6 +96,24 @@ export function todayKey(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return year + "-" + month + "-" + day;
+}
+
+export function recentDiaryFoods(meals: Meal[], foods: Food[], today: string): Food[] {
+  const available = new Map(foods.filter((food) => !food.archived && !food.draft).map((food) => [food.id, food]));
+  const recent: Food[] = [];
+  const priorMeals = meals.filter((meal) => meal.date <= today).reverse().sort((a, b) => b.date.localeCompare(a.date));
+
+  for (const { entries } of priorMeals) {
+    for (let index = entries.length - 1; index >= 0; index--) {
+      const { foodId } = entries[index];
+      const food = available.get(foodId);
+      if (!food) continue;
+      recent.push(food);
+      if (recent.length === 3) return recent;
+      available.delete(foodId);
+    }
+  }
+  return recent;
 }
 
 export function parseNumber(value: string): number | null {

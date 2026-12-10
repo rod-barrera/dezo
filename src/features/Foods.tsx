@@ -245,25 +245,36 @@ function foodIsUsed(data: AppData, foodId: string) {
 
 function FoodRow({ food, onEdit }: { food: Food; onEdit: () => void }) {
   const { calories, protein, carbs, fat } = food.nutrition
-  const values = [
-    protein === undefined ? null : `Proteínas ${formatMacro(protein)} g`,
-    carbs === undefined ? null : `Carbohidratos ${formatMacro(carbs)} g`,
-    fat === undefined ? null : `Grasas ${formatMacro(fat)} g`,
-  ].filter(Boolean)
+  const macros = [
+    { name: 'Proteínas', label: 'Prot.', amount: protein },
+    { name: 'Carbohidratos', label: 'Carbs', amount: carbs },
+    { name: 'Grasas totales', label: 'Grasas', amount: fat },
+  ]
 
   return (
     <li>
       <button type="button" className="food-row" onClick={onEdit}>
-        <span className="food-row-main">
-          <span className="food-row-name">{food.name}</span>
-          {food.brand && <span className="muted">{food.brand}</span>}
-          {values.length > 0 && <span className="food-row-nutrients muted">{values.join(' · ')}</span>}
+        <span className="food-row-header">
+          <span className="food-row-title">
+            <span className="food-row-name">{food.name}</span>
+            {food.brand && <span className="food-row-brand muted"> · {food.brand}</span>}
+          </span>
+          <span className="food-row-meta">
+            {food.draft && <small className="muted">Borrador</small>}
+            <span className="food-row-energy">
+              {calories !== undefined && <strong>{formatNumber(calories, 2)} kcal</strong>}
+              <small className="muted">{calories === undefined ? 'por ' : ' / '}100 {food.unit}</small>
+            </span>
+            <ChevronRight size={15} aria-hidden="true" />
+          </span>
         </span>
-        <span className="food-row-end">
-          {food.draft && <small className="muted">Borrador</small>}
-          {calories !== undefined && <strong>{formatNumber(calories, 2)} kcal</strong>}
-          <small className="muted">por 100 {food.unit}</small>
-          <ChevronRight size={16} aria-hidden="true" />
+        <span className="food-row-nutrients">
+          {macros.map(({ name, label, amount }) => (
+            <span key={name}>
+              <abbr className="muted" title={name}>{label}</abbr>{' '}
+              {amount === undefined ? <span className="muted" title="Sin datos">—</span> : <strong>{formatMacro(amount)} g</strong>}
+            </span>
+          ))}
         </span>
       </button>
     </li>

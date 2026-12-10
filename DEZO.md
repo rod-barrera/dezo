@@ -34,14 +34,13 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 ## Diario
 
 - Al abrir Dezo, **Hoy** toma la fecha local del iPhone. Si pasa la medianoche con esa pantalla abierta, el día se actualiza al volver a abrir la app. También se puede elegir otra fecha para consultar o corregir el historial.
-- Deslizar hacia la derecha en el Diario lleva al día anterior. Deslizar hacia la izquierda lleva al siguiente. **Volver a Hoy** lleva a la fecha actual.
-- El **Calendario** marca en verde los días con al menos un alimento guardado y permite saltar a una fecha exacta. La racha cuenta días consecutivos desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
-- Cada fecha admite tantas comidas como se necesiten y cada una puede tener un nombre propio, como Desayuno, Almuerzo, Once o Colación. La hora es opcional y se puede escribir, tomar del reloj actual o dejar en blanco.
-- Se puede buscar un alimento del catálogo por nombre o marca, o iniciar su creación desde la misma comida. Cada entrada guarda el alimento elegido y la cantidad en la unidad de su ficha, gramos o mililitros. Se pueden agregar varios alimentos, cambiar sus cantidades, moverlos entre comidas y corregir o borrar entradas.
-- El botón **Añadir alimento** de cada comida abre el catálogo para incorporar uno o más alimentos a esa comida. Al guardar, se actualizan el subtotal de la comida y el total del día.
-- Toca un alimento en una comida del diario para editar directamente su cantidad. La vista previa recalcula el aporte del alimento al escribir. Al guardar, se actualizan esa entrada, su comida y el total del día.
+- El encabezado muestra **Ayer**, **Hoy** y **Mañana** con la fecha debajo. Para los demás días muestra la fecha como título. Deslizar a la derecha muestra el día anterior y deslizar a la izquierda muestra el siguiente con una transición breve. Un gesto corto vuelve al punto de partida. **Volver a Hoy** lleva a la fecha actual.
+- El **Calendario** marca en verde los días con al menos un alimento guardado y permite saltar a una fecha exacta. La racha está en el encabezado, con siete puntos que muestran los registros de la última semana móvil hasta Hoy. La racha cuenta desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
+- Cada fecha admite tantas comidas como se necesiten. El nombre es opcional y las comidas sin nombre se muestran como **Comida 1**, **Comida 2**, según su posición del día. La hora se muestra junto al título cuando se registra.
+- **+ Alimento** al pie de cada comida muestra un buscador y hasta tres alimentos recientes del Diario. Al escribir, aparecen las coincidencias por nombre o marca. Puedes crear una ficha y añadir varios alimentos en gramos o mililitros. Al guardar, se actualizan el subtotal de la comida y el total del día.
+- Toca un alimento para editar directamente su cantidad o elige **Quitar de la comida** y confirma en el mismo cuadro. Los cambios recalculan el subtotal de la comida y el total del día. Si quitas la última porción, la comida queda disponible para añadir otro alimento.
 - Al editar una cantidad válida desde el formulario de una comida, Dezo recalcula en el momento las calorías y macros del alimento y el subtotal de la comida. **Guardar comida** confirma el registro y actualiza el total del diario.
-- La vista diaria muestra calorías, proteínas, carbohidratos y grasas por comida y por día. La meta aplicable se puede cambiar desde Hoy.
+- Calorías, selector de meta y macros del día comparten un bloque compacto. Debajo se encuentran los **Indicadores** plegados y **Comidas del día**.
 
 ### Copiar entre fechas
 
@@ -50,6 +49,8 @@ Se puede copiar un día completo, una comida o alimentos seleccionados. Se elige
 ## Mis alimentos
 
 **Alimentos** será el nombre de la pestaña y **Mis alimentos** el título de la pantalla. La ficha tiene nombre obligatorio y marca opcional, útil para distinguir productos con valores diferentes.
+
+El catálogo muestra dos líneas por alimento. Arriba van el nombre, la marca y las kcal por 100 g o 100 ml. Abajo van las proteínas, los carbohidratos y las grasas en columnas alineadas.
 
 En **Base nutricional** se elige **Por 100 g** o **Por 100 ml**, según la etiqueta del producto. Los seis valores obligatorios se basan en la información general exigida para alimentos envasados por el reglamento chileno. [Reglamento Sanitario de los Alimentos, art. 115](https://www.minsal.cl/wp-content/uploads/2026/05/RSA-Decreto-977-96-actualizado-06-03-2026.pdf)
 
@@ -74,7 +75,7 @@ La ficha puede incluir fibra, grasas saturadas, trans, monoinsaturadas y poliins
 - Un cero informado se guarda como `0`. Un valor desconocido queda ausente y se muestra como tal. La propuesta para un dato obligatorio faltante es dejar la ficha como borrador e indicar qué campo falta para completarla.
 - Los indicadores adicionales se calculan con los valores disponibles. Si faltan datos, se muestra un total parcial. Azúcares y tipos de grasa se presentan como desgloses de sus macros.
 
-Como propuesta de interfaz, **Hoy** puede mostrar un resumen desplegable con los indicadores que elijas seguir. Los primeros candidatos son fibra, sodio, azúcares totales y grasas saturadas. El detalle podría mostrar cuánto aportó cada alimento y comparar con una referencia configurada por ti.
+En **Metas → Indicadores nutricionales** puedes elegir qué nutrientes mostrar y configurar un mínimo o máximo diario opcional. El Diario indica cuántos están fuera de tus referencias. Un aporte parcial puede superar un máximo y solo se compara con un mínimo cuando todas las entradas tienen ese dato.
 
 ## Comidas guardadas
 

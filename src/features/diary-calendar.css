@@ -1,23 +1,9 @@
-.diary-calendar-actions {
-  display: grid;
-  justify-items: end;
-  gap: .2rem;
-  min-width: 0;
-}
-
-.diary-calendar-open {
-  max-width: 100%;
-}
-
-.diary-calendar-actions .diary-streak {
-  margin-top: 0;
-  font-size: .8rem;
-  text-align: end;
+.diary-date-actions .diary-calendar-open {
+  color: var(--text);
 }
 
 .diary-calendar-dialog {
   --dialog-max-width: 25rem;
-  --calendar-logged: #79cfa0;
   --calendar-logged-selected: #206443;
 }
 
@@ -87,7 +73,7 @@
   height: .38rem;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--calendar-logged);
+  background: var(--diary-logged);
 }
 
 .diary-calendar-day .diary-calendar-dot {

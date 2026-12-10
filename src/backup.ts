@@ -14,6 +14,9 @@ const nutrition = z.partialRecord(nutrient, amount);
 const unit = z.enum(["g", "ml"]);
 const goalKind = z.enum(["training", "rest"]);
 const targets = z.strictObject({ calories: amount.gt(0), protein: amount, carbs: amount, fat: amount });
+const nutrientLimit = z.strictObject({ min: amount.optional(), max: amount.optional() }).refine(
+  ({ min, max }) => min === undefined || max === undefined || min <= max,
+);
 
 const foodFields = z.strictObject({
   id,
@@ -38,12 +41,14 @@ const legacyEntry = entryFields.extend({ grams: amount.gt(0) })
 const templateFields = z.strictObject({ id, name: requiredText, time });
 const template = templateFields.extend({ entries: z.array(entry).min(1) });
 const legacyTemplate = templateFields.extend({ entries: z.array(legacyEntry).min(1) });
+const mealFields = templateFields.extend({ date, name: z.string().trim() });
 
 const settings = z.strictObject({
   goalPresets: z.strictObject({ training: targets.nullable(), rest: targets.nullable() }),
   dailyGoals: z.record(date, z.strictObject({ preset: goalKind, targets, manual: z.boolean().optional() })),
   currentWeightKg: amount.gt(0).nullable(),
   trackedNutrients: z.array(nutrient),
+  nutrientLimits: z.partialRecord(nutrient, nutrientLimit).optional(),
 });
 const invalidReferences = "Hay registros duplicados, referencias inválidas o cantidades con una unidad distinta a la ficha.";
 
@@ -68,12 +73,12 @@ function hasValidReferences(data: AppData): boolean {
 
 const currentDataSchema = settings.extend({
   foods: z.array(food),
-  meals: z.array(template.extend({ date })),
+  meals: z.array(mealFields.extend({ entries: z.array(entry) })),
   templates: z.array(template),
 }).refine(hasValidReferences, { message: invalidReferences });
 const legacyDataSchema = settings.extend({
   foods: z.array(legacyFood),
-  meals: z.array(legacyTemplate.extend({ date })),
+  meals: z.array(mealFields.extend({ entries: z.array(legacyEntry) })),
   templates: z.array(legacyTemplate),
 }).refine(hasValidReferences, { message: invalidReferences });
 

@@ -20,9 +20,11 @@
   background: var(--surface, #202020);
 }
 
-.food-search input {
+.food-search input[type='search'] {
+  appearance: none;
   width: 100%;
   min-width: 0;
+  padding-inline: 0;
   border: 0;
   color: inherit;
   background: transparent;
@@ -36,7 +38,7 @@
 
 .food-search:focus-within {
   outline: 2px solid currentColor;
-  outline-offset: 2px;
+  outline-offset: -1px;
 }
 
 .food-list {
@@ -46,9 +48,10 @@
 }
 
 .food-row {
-  display: flex;
-  justify-content: space-between;
-  gap: .75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: .3rem;
   width: 100%;
   min-height: 3.75rem;
   padding: .65rem 0;
@@ -56,37 +59,66 @@
   border-bottom: 1px solid var(--border, #424242);
   color: inherit;
   background: transparent;
-  text-align: left;
+  text-align: start;
 }
 
-.food-row-main,
-.food-row-end {
-  display: grid;
-  align-content: center;
-  gap: .2rem;
+.food-row-header,
+.food-row-meta {
+  display: flex;
+  align-items: baseline;
+  gap: .38rem;
 }
 
-.food-row-main {
+.food-row-title {
+  flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
-.food-row-end {
-  flex-shrink: 0;
-  justify-items: end;
+.food-row-meta {
+  justify-content: flex-end;
+  max-width: 66%;
+  min-width: 0;
   font-size: .875rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.food-row-meta svg {
+  align-self: center;
+  color: var(--muted);
+}
+
+.food-row-title,
+.food-row-energy,
+.food-row-nutrients > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .food-row-name {
   font-weight: 650;
 }
 
-.food-row-main > .muted {
+.food-row-brand {
   font-size: .82rem;
 }
 
 .food-row-nutrients {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .35rem;
+  font-size: .84rem;
   line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.food-row-nutrients abbr[title] {
+  text-decoration: none;
+}
+
+.food-row-nutrients strong {
+  font-weight: 600;
 }
 
 .food-editor .food-fieldset {

@@ -74,6 +74,7 @@ export function SavedMeals({ data, update, date, onOpenDiary }: {
             setDate={action.kind === 'use' ? setDestination : undefined}
             foodCatalog={data.foods}
             onAddFood={addFood}
+            nameOptional={action.kind === 'use'}
             submitLabel={action.kind === 'use' ? 'Añadir al diario' : 'Guardar plantilla'}
             onSave={async (fields) => {
               if (action.kind === 'use') {

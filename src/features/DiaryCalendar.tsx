@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
-import { civilDateAsUTC, countLoggingStreak, getCalendarWeeks, mondayOffset, shiftCivilDate, shiftCivilMonth } from '../calendar'
+import { civilDateAsUTC, getCalendarWeeks, mondayOffset, shiftCivilDate, shiftCivilMonth } from '../calendar'
 import { AppDialog } from './AppDialog'
 import './diary-calendar.css'
 
@@ -131,14 +131,12 @@ function CalendarPicker({ date, today, loggedDates, setDate, onClose }: Calendar
 
 export function DiaryCalendar({ date, today, loggedDates, setDate }: CalendarProps) {
   const [open, setOpen] = useState(false)
-  const streak = countLoggingStreak(today, loggedDates)
   return (
-    <div className="diary-calendar-actions">
-      <button type="button" className="button quiet diary-calendar-open" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        <CalendarDays size={17} aria-hidden="true" /> Calendario
+    <>
+      <button type="button" className="diary-icon-button diary-calendar-open" title="Calendario" aria-label="Calendario" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <CalendarDays size={20} aria-hidden="true" />
       </button>
-      <p className="diary-streak muted" aria-live="polite">Racha de {streak} {streak === 1 ? 'día' : 'días'}</p>
       {open && <CalendarPicker date={date} today={today} loggedDates={loggedDates} setDate={setDate} onClose={() => setOpen(false)} />}
-    </div>
+    </>
   )
 }

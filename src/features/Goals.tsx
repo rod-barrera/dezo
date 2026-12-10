@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Download, Pencil, Upload } from 'lucide-react'
 import { formatMacro, formatNumber, formatNumberInput, NUTRIENT_FIELDS, parseMacroNumber, parseNumber } from '../model'
-import type { AppData, GoalKind, GoalTargets, NutrientKey, UpdateData } from '../model'
+import type { AppData, GoalKind, GoalTargets, NutrientKey, NutrientLimit, UpdateData } from '../model'
 import './goals.css'
 
 interface GoalsProps {
@@ -297,11 +297,61 @@ function PersonalWeight({ data, update }: Pick<GoalsProps, 'data' | 'update'>) {
   )
 }
 
+function IndicatorEditor({ indicator, limit, update, onClose }: {
+  indicator: (typeof INDICATORS)[number]
+  limit?: NutrientLimit
+  update: UpdateData
+  onClose: () => void
+}) {
+  const { key, label, unit } = indicator
+  const [min, setMin] = useState(() => limit?.min === undefined ? '' : formatNumberInput(limit.min))
+  const [max, setMax] = useState(() => limit?.max === undefined ? '' : formatNumberInput(limit.max))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving) return
+    const lower = min.trim() ? parseNumber(min) : undefined
+    const upper = max.trim() ? parseNumber(max) : undefined
+    if (lower === null || upper === null || (lower !== undefined && upper !== undefined && lower > upper)) {
+      setError('Escribe valores válidos. El mínimo debe ser menor o igual al máximo.')
+      return
+    }
+    setError('')
+    setSaving(true)
+    const saved = await update((current) => {
+      const nutrientLimits = { ...current.nutrientLimits }
+      if (lower === undefined && upper === undefined) delete nutrientLimits[key]
+      else nutrientLimits[key] = { min: lower, max: upper }
+      return { ...current, nutrientLimits }
+    })
+    if (saved) onClose()
+    else setSaving(false)
+  }
+
+  return (
+    <form className="stack goals-indicator-editor" onSubmit={save} aria-label={`Límites de ${label}`}>
+      <div className="goals-indicator-fields">
+        <label className="field">Mínimo diario ({unit})<input inputMode="decimal" value={min} onChange={(event) => setMin(event.target.value)} disabled={saving} /></label>
+        <label className="field">Máximo diario ({unit})<input inputMode="decimal" value={max} onChange={(event) => setMax(event.target.value)} disabled={saving} /></label>
+      </div>
+      {error && <p className="goals-error" role="alert">{error}</p>}
+      <div className="goals-actions">
+        <button className="button quiet" type="button" onClick={onClose} disabled={saving}>Cancelar</button>
+        <button className="button primary" type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar límites'}</button>
+      </div>
+    </form>
+  )
+}
+
 export function Goals({ data, update, date, onExport, onRestore }: GoalsProps) {
   const [editing, setEditing] = useState<GoalKind | null>(null)
+  const [editingIndicator, setEditingIndicator] = useState<NutrientKey | null>(null)
   const upload = useRef<HTMLInputElement>(null)
 
   function setTracked(key: NutrientKey, enabled: boolean) {
+    if (!enabled && editingIndicator === key) setEditingIndicator(null)
     void update((current) => {
       const keys = current.trackedNutrients.filter((tracked) => tracked !== key)
       return { ...current, trackedNutrients: enabled ? [...keys, key] : keys }
@@ -341,14 +391,27 @@ export function Goals({ data, update, date, onExport, onRestore }: GoalsProps) {
 
       <details className="panel goals-panel goals-indicators">
         <summary className="goals-summary">Indicadores nutricionales</summary>
-        <p className="muted goals-note">Elige qué datos adicionales quieres ver en Hoy.</p>
+        <p className="muted goals-note">Elige qué datos quieres ver en el Diario. Puedes configurar un mínimo o máximo diario para cada indicador.</p>
         <div className="goals-indicator-list">
-          {INDICATORS.map(({ key, label }) => (
-            <label className="goals-check" key={key}>
-              <input type="checkbox" checked={data.trackedNutrients.includes(key)} onChange={(event) => setTracked(key, event.target.checked)} />
-              <span>{label}</span>
-            </label>
-          ))}
+          {INDICATORS.map((indicator) => {
+            const { key, label } = indicator
+            const tracked = data.trackedNutrients.includes(key)
+            const limit = data.nutrientLimits?.[key]
+            return (
+              <div key={key}>
+                <div className="row">
+                  <label className="goals-check">
+                    <input type="checkbox" checked={tracked} onChange={(event) => setTracked(key, event.target.checked)} />
+                    <span>{label}</span>
+                  </label>
+                  {tracked && <button type="button" className="goals-limit-button" aria-label={`Configurar límites de ${label}`} aria-expanded={editingIndicator === key} onClick={() => setEditingIndicator(editingIndicator === key ? null : key)}>
+                    {limit ? 'Editar límites' : 'Añadir límites'}
+                  </button>}
+                </div>
+                {tracked && editingIndicator === key && <IndicatorEditor indicator={indicator} limit={limit} update={update} onClose={() => setEditingIndicator(null)} />}
+              </div>
+            )
+          })}
         </div>
       </details>
 
