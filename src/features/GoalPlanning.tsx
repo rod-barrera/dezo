@@ -380,7 +380,7 @@ function NewSupplement({ update, onBusy }: { update: UpdateData; onBusy: (busy: 
   }
   return name === null ? <button className="planning-action" type="button" onClick={() => { setName(''); setError(false) }}><Plus size={15} aria-hidden="true" />Crear suplemento</button> : (
     <div className="stack planning-new-supplement">
-      <label className="field">Nombre del suplemento<input value={name} autoComplete="off" autoFocus onChange={(event) => setName(event.target.value)} onKeyDown={(event) => {
+      <label className="field">Nombre del suplemento<input value={name} autoComplete="off" onChange={(event) => setName(event.target.value)} onKeyDown={(event) => {
         if (event.key !== 'Enter') return
         event.preventDefault()
         void add()

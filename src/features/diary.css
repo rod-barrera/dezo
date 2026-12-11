@@ -268,8 +268,28 @@
   gap: .35rem;
 }
 
+.diary-meal-label {
+  min-width: 0;
+}
+
 .diary-meal-header h3 {
   font-size: 1rem;
+}
+
+.diary-meal-time {
+  display: block;
+  min-height: 1.5rem;
+  padding: 0 0 .2rem;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+
+.diary-entry-time {
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .diary-meal-controls {
@@ -413,7 +433,6 @@
   text-underline-offset: .2em;
 }
 
-.diary-text-button.diary-remove-food,
 .diary-text-button.diary-copy-day,
 .diary-text-button.diary-create-food {
   display: inline-flex;
@@ -422,10 +441,6 @@
   justify-self: start;
   padding-inline: .28rem;
   text-decoration: none;
-}
-
-.diary-text-button.diary-remove-food {
-  color: #f0c1b9;
 }
 
 .diary-composer-date {

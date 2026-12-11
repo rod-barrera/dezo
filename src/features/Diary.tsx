@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
 import { ArrowRightLeft, Bookmark, Copy, Flame, MoreHorizontal, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import {
@@ -94,8 +94,6 @@ export function MealComposer({
   const [creatingFood, setCreatingFood] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [addedEntry, setAddedEntry] = useState<string>()
-  const newQuantityInput = useRef<HTMLInputElement>(null)
   const searchId = useId()
   const foodsById = useMemo(() => new Map(foodCatalog.map((food) => [food.id, food])), [foodCatalog])
   const availableFoods = foodCatalog.filter((food) => !food.archived && !food.draft)
@@ -107,14 +105,9 @@ export function MealComposer({
     return quantity === null ? [] : [{ ...entry, quantity }]
   })
 
-  useEffect(() => {
-    newQuantityInput.current?.focus()
-  }, [addedEntry])
-
   function selectFood(food: Food) {
     const entry = { id: createId(), foodId: food.id, unit: food.unit, quantity: '' }
     setEntries((previous) => [...previous, entry])
-    setAddedEntry(entry.id)
     setQuery('')
     setError('')
   }
@@ -198,7 +191,6 @@ export function MealComposer({
             <label className="field">
               Cantidad en {UNIT_NAMES[entry.unit]}
               <input
-                ref={entry.id === addedEntry ? newQuantityInput : undefined}
                 aria-label={`${UNIT_LABELS[entry.unit]} de ${foodLabel(food)} (${index + 1})`}
                 inputMode="decimal"
                 value={entry.quantity}
@@ -383,7 +375,14 @@ function MealCard({ meal, title, foods, onAddFood, onEdit, onEditQuantity, onCop
   return (
     <article className="panel diary-meal">
       <div className="diary-inline diary-meal-header">
-        <h3>{title}{meal.time && <time className="muted diary-caption" dateTime={meal.time}> · {meal.time}</time>}</h3>
+        <div className="diary-meal-label">
+          <h3>{title}</h3>
+          {meal.time && (
+            <button type="button" className="diary-meal-time diary-entry-time" aria-haspopup="dialog" aria-label={`Editar hora de ${title}, ${meal.time}`} onClick={onEdit}>
+              <time dateTime={meal.time}>{meal.time}</time>
+            </button>
+          )}
+        </div>
         <div className="diary-meal-controls">
           <button type="button" className="diary-icon-button" aria-haspopup="dialog" aria-label={`Añadir alimento a ${title}`} title="Añadir alimento" onClick={onAddFood}>
             <Plus size={21} aria-hidden="true" />
@@ -429,7 +428,6 @@ function EditEntryQuantity({ meal, entry, foods, update, onClose }: {
   update: UpdateData
   onClose: () => void
 }) {
-  const input = useRef<HTMLInputElement>(null)
   const cancelRemove = useRef<HTMLButtonElement>(null)
   const removeAction = useRef<HTMLButtonElement>(null)
   const [value, setValue] = useState(() => formatNumberInput(entry.quantity))
@@ -470,7 +468,7 @@ function EditEntryQuantity({ meal, entry, foods, update, onClose }: {
   }
 
   return (
-    <DiaryDialog title={confirmingRemoval ? 'Quitar alimento' : `Editar ${unitName}`} onClose={onClose} initialFocus={input} closeDisabled={saving}>
+    <DiaryDialog title={confirmingRemoval ? 'Quitar alimento' : `Editar ${unitName}`} onClose={onClose} closeDisabled={saving}>
       {confirmingRemoval && <div className="stack">
         <p>¿Quitar «{label}» de esta comida?</p>
         {error && <p className="diary-error" role="alert">{error}</p>}
@@ -480,7 +478,7 @@ function EditEntryQuantity({ meal, entry, foods, update, onClose }: {
             setError('')
             requestAnimationFrame(() => removeAction.current?.focus())
           }}>Cancelar</button>
-          <button className="button primary" type="button" disabled={saving} onClick={() => void save(null)}>{saving ? 'Quitando…' : 'Quitar'}</button>
+          <button className="button danger-fill" type="button" disabled={saving} onClick={() => void save(null)}>{saving ? 'Quitando…' : 'Quitar'}</button>
         </div>
       </div>}
       <div hidden={confirmingRemoval}>
@@ -491,7 +489,7 @@ function EditEntryQuantity({ meal, entry, foods, update, onClose }: {
           <h3 className="diary-amount-food">{label}</h3>
           <label className="field">
             Cantidad en {unitName}
-            <input ref={input} inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} disabled={saving} />
+            <input inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} disabled={saving} />
           </label>
           {quantity === null ? (
             <p className="muted diary-caption">Ingresa una cantidad mayor que cero.</p>
@@ -500,7 +498,7 @@ function EditEntryQuantity({ meal, entry, foods, update, onClose }: {
           )}
           {!confirmingRemoval && error && <p className="diary-error" role="alert">{error}</p>}
           <button className="button primary" type="submit" disabled={quantity === null || saving}>{saving ? 'Guardando…' : `Guardar ${unitName}`}</button>
-          <button ref={removeAction} className="diary-text-button diary-remove-food" type="button" disabled={saving} onClick={() => {
+          <button ref={removeAction} className="button danger-outline" type="button" disabled={saving} onClick={() => {
             setError('')
             setConfirmingRemoval(true)
           }}><Trash2 size={15} aria-hidden="true" />Quitar de la comida</button>

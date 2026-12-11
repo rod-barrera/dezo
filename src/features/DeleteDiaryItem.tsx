@@ -14,7 +14,7 @@ export function DeleteDiaryItem({ message, label, onConfirm, onCancel }: {
       {error && <p className="diary-error" role="alert">{error}</p>}
       <div className="diary-inline diary-confirm-actions">
         <button className="button quiet" type="button" disabled={saving} onClick={onCancel}>Cancelar</button>
-        <button className="button primary" type="button" disabled={saving} onClick={async () => {
+        <button className="button danger-fill" type="button" disabled={saving} onClick={async () => {
           setSaving(true)
           setError('')
           try {

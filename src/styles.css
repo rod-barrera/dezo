@@ -164,6 +164,19 @@ svg { flex-shrink: 0; }
 
 .button.quiet { background: transparent; color: var(--text); }
 
+.button.danger-outline {
+  border-color: #b85b59;
+  background: transparent;
+  color: #ffa6a1;
+}
+
+.button.danger-fill {
+  border-color: #a23734;
+  background: #a23734;
+  color: #fff;
+  font-weight: 680;
+}
+
 .field {
   display: grid;
   gap: .3rem;

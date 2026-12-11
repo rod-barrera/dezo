@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef } from 'react'
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode } from 'react'
 import './app-dialog.css'
 
 let scrollLocks = 0
@@ -64,12 +64,11 @@ type AppDialogProps = {
   title: string
   children: ReactNode
   onClose: () => void
-  initialFocus?: RefObject<HTMLElement | null>
   className?: string
   closeDisabled?: boolean
 }
 
-export function AppDialog({ title, children, onClose, initialFocus, className, closeDisabled }: AppDialogProps) {
+export function AppDialog({ title, children, onClose, className, closeDisabled }: AppDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -79,14 +78,13 @@ export function AppDialog({ title, children, onClose, initialFocus, className, c
     const unlock = lockPageScroll()
     const stopFitting = fitVisualViewport(dialog)
     dialog.showModal()
-    initialFocus?.current?.focus()
 
     return () => {
       stopFitting?.()
       dialog.close()
       unlock()
     }
-  }, [initialFocus])
+  }, [])
 
   return (
     <dialog

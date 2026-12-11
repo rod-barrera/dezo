@@ -15,13 +15,14 @@ import {
   type PortionUnit,
   type UpdateData,
 } from '../model'
+import { AppDialog } from './AppDialog'
 import './foods.css'
 
 type FoodEditorProps = {
   food?: Food
-  heading?: string
   affectedEntries?: number
   unitLocked?: boolean
+  busy?: boolean
   onSave: (food: Food) => void | Promise<void>
   onCancel: () => void
   allowDraft?: boolean
@@ -31,9 +32,9 @@ type FieldErrors = Partial<Record<NutrientKey | 'name', string>>
 
 export function FoodEditor({
   food,
-  heading,
   affectedEntries = 0,
   unitLocked = false,
+  busy = false,
   onSave,
   onCancel,
   allowDraft = true,
@@ -59,7 +60,7 @@ export function FoodEditor({
   const unitConflict = unitLocked && unit !== food?.unit
 
   async function saveEditor(draft = false) {
-    if (saving || unitConflict) return
+    if (saving || busy || unitConflict) return
 
     const nextErrors: FieldErrors = {}
     const nutrition: Food['nutrition'] = {}
@@ -149,17 +150,14 @@ export function FoodEditor({
       }}
       noValidate
     >
-      <div className="food-heading">
-        <h2>{heading ?? (food ? 'Editar alimento' : 'Nuevo alimento')}</h2>
-        {affectedEntries > 0 && (
-          <p className="food-impact">
-            Al corregir los valores, se {affectedEntries === 1 ? 'recalculará' : 'recalcularán'}{' '}
-            {formatNumber(affectedEntries, 0)} {affectedEntries === 1 ? 'registro del diario' : 'registros del diario'}.
-            Para una marca o fórmula distinta, puedes duplicar la ficha.
-          </p>
-        )}
-      </div>
-      <fieldset disabled={saving} className="stack food-fieldset">
+      {affectedEntries > 0 && (
+        <p className="food-impact">
+          Al corregir los valores, se {affectedEntries === 1 ? 'recalculará' : 'recalcularán'}{' '}
+          {formatNumber(affectedEntries, 0)} {affectedEntries === 1 ? 'registro del diario' : 'registros del diario'}.
+          Para una marca o fórmula distinta, puedes duplicar la ficha.
+        </p>
+      )}
+      <fieldset disabled={saving || busy} className="stack food-fieldset">
         <label className="field food-label" htmlFor={`${inputId}-name`}>
           <span>Nombre</span>
           <input
@@ -253,7 +251,7 @@ function FoodRow({ food, onEdit }: { food: Food; onEdit: () => void }) {
 
   return (
     <li>
-      <button type="button" className="food-row" onClick={onEdit}>
+      <button type="button" className="food-row" aria-haspopup="dialog" onClick={onEdit}>
         <span className="food-row-header">
           <span className="food-row-title">
             <span className="food-row-name">{food.name}</span>
@@ -285,7 +283,7 @@ export function Foods({ data, update }: FoodsProps) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Selection | null>(null)
   const [notice, setNotice] = useState('')
-  const [archiving, setArchiving] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   const selectedFood = selected?.kind === 'edit'
     ? data.foods.find((food) => food.id === selected.id)
@@ -300,8 +298,11 @@ export function Foods({ data, update }: FoodsProps) {
     : 0
 
   function edit(food: Food) {
-    setNotice('')
     setSelected({ kind: 'edit', id: food.id })
+  }
+
+  function closeEditor() {
+    if (!busy) setSelected(null)
   }
 
   function duplicate(food: Food) {
@@ -319,28 +320,31 @@ export function Foods({ data, update }: FoodsProps) {
   }
 
   async function save(food: Food) {
-    const ok = await update((current) => {
-      const existing = current.foods.find((item) => item.id === food.id)
-      if (existing && existing.unit !== food.unit && foodIsUsed(current, food.id)) {
-        throw new Error('La ficha ya tiene porciones registradas con su unidad actual.')
-      }
-      return {
-        ...current,
-        foods: existing
-          ? current.foods.map((item) => item.id === food.id ? food : item)
-          : [...current.foods, food],
-      }
-    })
-    if (ok) {
+    setBusy(true)
+    try {
+      const ok = await update((current) => {
+        const existing = current.foods.find((item) => item.id === food.id)
+        if (existing && existing.unit !== food.unit && foodIsUsed(current, food.id)) {
+          throw new Error('La ficha ya tiene porciones registradas con su unidad actual.')
+        }
+        return {
+          ...current,
+          foods: existing
+            ? current.foods.map((item) => item.id === food.id ? food : item)
+            : [...current.foods, food],
+        }
+      })
+      if (!ok) throw new Error('No se pudo guardar el alimento.')
       setSelected(null)
-      if (selected?.kind !== 'edit') setQuery('')
       setNotice(food.draft ? 'Borrador guardado.' : 'Alimento guardado.')
+    } finally {
+      setBusy(false)
     }
   }
 
   async function setArchived(food: Food) {
-    if (archiving) return
-    setArchiving(true)
+    if (busy) return
+    setBusy(true)
     const archived = !food.archived
     try {
       const ok = await update((current) => ({
@@ -354,42 +358,8 @@ export function Foods({ data, update }: FoodsProps) {
         setNotice(archived ? 'Alimento archivado.' : 'Alimento restaurado al catálogo.')
       }
     } finally {
-      setArchiving(false)
+      setBusy(false)
     }
-  }
-
-  if (selected) {
-    return (
-      <section className="stack food-page" aria-label="Ficha de alimento">
-        <FoodEditor
-          key={selectedFood?.id ?? 'new'}
-          food={selectedFood}
-          heading={selected.kind === 'duplicate' ? 'Duplicar alimento' : undefined}
-          affectedEntries={affectedEntries}
-          unitLocked={selected.kind === 'edit' && selectedFood ? foodIsUsed(data, selectedFood.id) : false}
-          onSave={save}
-          onCancel={() => setSelected(null)}
-        />
-        {selected.kind === 'edit' && selectedFood && (
-          <div className="food-editor-actions">
-            <button type="button" className="button quiet" onClick={() => duplicate(selectedFood)}>
-              <Copy size={16} aria-hidden="true" /> Duplicar ficha
-            </button>
-            <button
-              type="button"
-              className="button quiet"
-              disabled={archiving}
-              onClick={() => void setArchived(selectedFood)}
-            >
-              {selectedFood.archived
-                ? <ArchiveRestore size={16} aria-hidden="true" />
-                : <Archive size={16} aria-hidden="true" />}
-              {selectedFood.archived ? 'Restaurar' : 'Archivar'}
-            </button>
-          </div>
-        )}
-      </section>
-    )
   }
 
   const terms = searchText(query).trim().split(/\s+/).filter(Boolean)
@@ -444,13 +414,43 @@ export function Foods({ data, update }: FoodsProps) {
       <button
         type="button"
         className="button primary food-add"
-        onClick={() => {
-          setNotice('')
-          setSelected({ kind: 'new' })
-        }}
+        aria-haspopup="dialog"
+        onClick={() => setSelected({ kind: 'new' })}
       >
         <Plus size={18} aria-hidden="true" /> Nuevo alimento
       </button>
+      {selected && (
+        <AppDialog
+          title={selected.kind === 'duplicate' ? 'Duplicar alimento' : selected.kind === 'edit' ? 'Editar alimento' : 'Nuevo alimento'}
+          onClose={closeEditor}
+          closeDisabled={busy}
+        >
+          <div className="stack">
+            <FoodEditor
+              key={selectedFood?.id ?? 'new'}
+              food={selectedFood}
+              affectedEntries={affectedEntries}
+              unitLocked={selected.kind === 'edit' && selectedFood ? foodIsUsed(data, selectedFood.id) : false}
+              busy={busy}
+              onSave={save}
+              onCancel={closeEditor}
+            />
+            {selected.kind === 'edit' && selectedFood && (
+              <div className="food-editor-actions">
+                <button type="button" className="button quiet" disabled={busy} onClick={() => duplicate(selectedFood)}>
+                  <Copy size={16} aria-hidden="true" /> Duplicar ficha
+                </button>
+                <button type="button" className="button quiet" disabled={busy} onClick={() => void setArchived(selectedFood)}>
+                  {selectedFood.archived
+                    ? <ArchiveRestore size={16} aria-hidden="true" />
+                    : <Archive size={16} aria-hidden="true" />}
+                  {selectedFood.archived ? 'Restaurar' : 'Archivar'}
+                </button>
+              </div>
+            )}
+          </div>
+        </AppDialog>
+      )}
     </section>
   )
 }

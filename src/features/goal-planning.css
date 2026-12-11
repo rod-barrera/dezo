@@ -2,7 +2,6 @@
 
 .planning-overview-heading h2 { font-size: 1.13rem; }
 .planning-dialog { --dialog-max-width: 29rem; }
-.planning-dialog .app-dialog-heading h2 { font-size: 1.13rem; }
 .planning-start { grid-template-columns: minmax(0, 1fr) minmax(0, 11rem); align-items: center; }
 
 .planning-summary-list, .planning-week-summary { margin: 0; padding: 0; list-style: none; }

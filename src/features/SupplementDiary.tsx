@@ -1,4 +1,4 @@
-import { ChevronDown, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { ChevronDown, Circle, CircleCheck, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { isValidTime, searchableName } from '../model'
@@ -13,7 +13,7 @@ const emptyLog: SupplementLogData = { catalog: [], intakes: [] }
 
 type SupplementOverlay =
   | { kind: 'register'; initialName?: string }
-  | { kind: 'edit' | 'delete'; intakeId: string }
+  | { kind: 'edit'; intakeId: string }
 
 export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
   log?: SupplementLogData
@@ -24,55 +24,29 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
 }) {
   const heading = useId()
   const details = useId()
-  const actions = useId()
   const register = useRef<HTMLButtonElement>(null)
   const [expanded, setExpanded] = useState(false)
-  const [actionId, setActionId] = useState<string | null>(null)
   const [overlay, setOverlay] = useState<SupplementOverlay | null>(null)
-  const [deleting, setDeleting] = useState(false)
   const names = new Map(log.catalog.map((item) => [item.id, item.name]))
   const intakes = log.intakes.filter((item) => item.date === date)
   const pending = pendingSupplements(log, plan, date)
-  const editing = overlay && overlay.kind !== 'register' ? intakes.find((item) => item.id === overlay.intakeId) : undefined
-  const intakeName = editing && names.get(editing.supplementId)
-  const summary = pending.length ? `${pending.length} ${pending.length === 1 ? 'pendiente' : 'pendientes'}`
+  const editing = overlay?.kind === 'edit' ? intakes.find((item) => item.id === overlay.intakeId) : undefined
+  const summary = pending.length ? `${pending.length} por tomar`
     : intakes.length ? `${intakes.length} ${intakes.length === 1 ? 'toma' : 'tomas'}` : ''
 
   function close() { setOverlay(null) }
-
-  async function removeIntake(intakeId: string) {
-    setDeleting(true)
-    try {
-      const saved = await update((current) => {
-        const currentLog = current.supplements
-        if (!currentLog?.intakes.some((item) => item.id === intakeId)) return current
-        return { ...current, supplements: { ...currentLog, intakes: currentLog.intakes.filter((item) => item.id !== intakeId) } }
-      })
-      if (saved) {
-        setActionId(null)
-        close()
-        requestAnimationFrame(() => register.current?.focus({ preventScroll: true }))
-      }
-      return saved
-    } finally {
-      setDeleting(false)
-    }
-  }
 
   return (
     <section className="supplement-diary" aria-labelledby={heading}>
       <header className="diary-inline">
         <h2 className="supplement-heading">
-          <button type="button" className="supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => {
-            setExpanded(!expanded)
-            if (expanded) setActionId(null)
-          }}>
+          <button type="button" className="supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => setExpanded(!expanded)}>
             <span id={heading}>Suplementos</span>
             <small className="muted" aria-live="polite">{summary}</small>
             <ChevronDown size={15} aria-hidden="true" />
           </button>
         </h2>
-        <button type="button" ref={register} className="diary-text-button supplement-register" onClick={() => setOverlay({ kind: 'register' })}>
+        <button type="button" ref={register} className="diary-text-button supplement-register" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'register' })}>
           <Plus size={15} aria-hidden="true" />Registrar
         </button>
       </header>
@@ -80,117 +54,103 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
         {!pending.length && !intakes.length && <p className="muted diary-caption supplement-empty">Aún no hay tomas registradas.</p>}
         {pending.length > 0 && <ul className="supplement-entries" aria-label="Suplementos pendientes">
           {pending.map(({ id, name }) => <li key={id}>
-            <button type="button" className="diary-inline supplement-pending-row" aria-label={`Registrar ${name}`} onClick={() => setOverlay({ kind: 'register', initialName: name })}>
-              <span>{name}</span><small className="muted supplement-pending-label">Pendiente</small>
+            <button type="button" className="supplement-row" aria-haspopup="dialog" aria-label={`${name}, pendiente. Registrar toma`} onClick={() => setOverlay({ kind: 'register', initialName: name })}>
+              <Circle className="supplement-status" size={16} aria-hidden="true" />
+              <span>{name}</span>
             </button>
           </li>)}
         </ul>}
         {intakes.length > 0 && (
           <ul className="supplement-entries" aria-label="Tomas del día">
             {intakes.map((item) => {
-              const name = names.get(item.supplementId)
-              const showActions = item.id === actionId
-              const editHour = () => setOverlay({ kind: 'edit', intakeId: item.id })
+              const name = names.get(item.supplementId) ?? 'Suplemento'
               return (
                 <li key={item.id}>
-                  <div className="diary-inline supplement-intake-row">
-                    <span>{name}</span>
-                    <div className="supplement-intake-controls">
-                      <button type="button" className="diary-text-button supplement-time-button" onClick={editHour} aria-label={item.time ? `Editar hora de ${name}, ${item.time}` : `Añadir hora de ${name}`}>
-                        <Pencil size={13} aria-hidden="true" />{item.time ? <time dateTime={item.time}>{item.time}</time> : 'Añadir hora'}
-                      </button>
-                      <button type="button" className="diary-icon-button" aria-label={`Acciones de ${name}${item.time ? `, ${item.time}` : ''}`} aria-expanded={showActions} aria-controls={showActions ? actions : undefined} onClick={() => setActionId(showActions ? null : item.id)}>
-                        <MoreHorizontal size={17} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                  {showActions && <div id={actions} className="supplement-intake-actions">
-                    <button type="button" className="diary-text-button" onClick={editHour}><Pencil size={14} aria-hidden="true" />Editar hora</button>
-                    <button type="button" className="diary-text-button supplement-delete" onClick={() => setOverlay({ kind: 'delete', intakeId: item.id })}><Trash2 size={14} aria-hidden="true" />Eliminar toma</button>
-                  </div>}
+                  <button type="button" className="supplement-row" aria-haspopup="dialog" aria-label={`${name}, registrado${item.time ? ` a las ${item.time}` : ''}. Editar toma`} onClick={() => setOverlay({ kind: 'edit', intakeId: item.id })}>
+                    <CircleCheck className="supplement-status supplement-status-logged" size={16} aria-hidden="true" />
+                    <span>
+                      {name}
+                      {item.time && <time className="diary-entry-time" dateTime={item.time}>{item.time}</time>}
+                    </span>
+                  </button>
                 </li>
               )
             })}
           </ul>
         )}
       </div>
-      {(overlay?.kind === 'register' || (overlay?.kind === 'edit' && editing)) && (
+      {overlay?.kind === 'register' && (
         <SupplementDialog
           log={log}
           date={date}
           today={today}
           update={update}
-          intake={editing}
-          intakeName={intakeName}
-          initialName={overlay.kind === 'register' ? overlay.initialName : undefined}
+          initialName={overlay.initialName}
           onClose={close}
           onSaved={() => { setExpanded(true); close() }}
         />
       )}
-      {overlay?.kind === 'delete' && editing && (
-        <AppDialog title="Eliminar toma" onClose={close} closeDisabled={deleting}>
-          <DeleteDiaryItem message={`¿Quieres eliminar la toma de «${intakeName}»${editing.time ? ` de las ${editing.time}` : ''}?`}
-            label="Eliminar toma" onCancel={close} onConfirm={() => removeIntake(editing.id)} />
-        </AppDialog>
+      {editing && (
+        <EditSupplementIntake
+          key={editing.id}
+          intake={editing}
+          name={names.get(editing.supplementId) ?? 'Suplemento'}
+          update={update}
+          onClose={close}
+          onRemoved={() => {
+            close()
+            requestAnimationFrame(() => register.current?.focus({ preventScroll: true }))
+          }}
+        />
       )}
     </section>
   )
 }
 
-function SupplementDialog({ log, date, today, update, intake, intakeName, initialName, onClose, onSaved }: {
+function SupplementDialog({ log, date, today, update, initialName, onClose, onSaved }: {
   log: SupplementLogData
   date: string
   today: string
   update: UpdateData
-  intake?: SupplementIntake
-  intakeName?: string
   initialName?: string
   onClose: () => void
   onSaved: () => void
 }) {
-  const [time, setTime] = useState(intake?.time ?? '')
+  const [time, setTime] = useState('')
   const [selected, setSelected] = useState<string[]>(() => initialName ? [initialName] : [])
   const [query, setQuery] = useState('')
   const [newName, setNewName] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const searchId = useId()
-  const search = useRef<HTMLInputElement>(null)
   const filter = searchableName(query)
   const available = filter ? log.catalog.filter((item) => searchableName(item.name).includes(filter)) : recentSupplements(log, today)
   const selectedKeys = new Set(selected.map(searchableName))
   const results = available.filter(({ name }) => !selectedKeys.has(searchableName(name)))
 
-  function select(name: string, focusSearch = false) {
+  function select(name: string) {
     setSelected((previous) => previous.some((item) => searchableName(item) === searchableName(name)) ? previous : [...previous, name])
     setQuery('')
     setNewName(null)
-    if (focusSearch) search.current?.focus()
   }
 
   function createSupplement() {
     const name = newName?.trim() ?? ''
     if (!searchableName(name)) return
     const existing = log.catalog.find((item) => searchableName(item.name) === searchableName(name))
-    select(existing?.name ?? name, true)
+    select(existing?.name ?? name)
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (saving || newName !== null || (!intake && !selected.length)) return
+    if (saving || newName !== null || !selected.length) return
     if (!isValidTime(time)) { setError('Escribe una hora válida.'); return }
 
     const savedTime = time || null
     setSaving(true)
     setError('')
     try {
-      const saved = await update((current) => {
-        if (!intake) return addSupplementIntakes(current, date, savedTime, selected)
-        const currentLog = current.supplements
-        if (!currentLog?.intakes.some((item) => item.id === intake.id)) throw new Error('La toma ya no existe.')
-        const intakes = currentLog.intakes.map((item) => item.id === intake.id ? { ...item, time: savedTime } : item)
-        return { ...current, supplements: { ...currentLog, intakes } }
-      })
+      const saved = await update((current) => addSupplementIntakes(current, date, savedTime, selected))
       if (saved) onSaved()
       else setError('No se pudo guardar. Intenta otra vez.')
     } finally {
@@ -199,65 +159,129 @@ function SupplementDialog({ log, date, today, update, intake, intakeName, initia
   }
 
   return (
-    <AppDialog title={intake ? 'Editar hora' : 'Registrar suplementos'} className="supplement-dialog" onClose={onClose} closeDisabled={saving}>
+    <AppDialog title="Registrar suplementos" className="supplement-dialog" onClose={onClose} closeDisabled={saving}>
       <form className="stack supplement-form" onSubmit={save} noValidate>
         <fieldset className="stack supplement-fields" disabled={saving}>
-          {intake && <p>{intakeName}</p>}
           <DiaryTimeField value={time} onChange={setTime} />
-          {!intake && <>
-            {selected.length > 0 && (
-              <ul className="supplement-selected" aria-label="Suplementos seleccionados">
-                {selected.map((name) => (
-                  <li key={name} className="diary-inline">
-                    <strong>{name}</strong>
-                    <button className="diary-icon-button" type="button" aria-label={`Quitar ${name}`} onClick={() => {
-                      setSelected((previous) => previous.filter((item) => item !== name))
-                      search.current?.focus()
-                    }}><X size={17} aria-hidden="true" /></button>
-                  </li>
+          {selected.length > 0 && (
+            <ul className="supplement-selected" aria-label="Suplementos seleccionados">
+              {selected.map((name) => (
+                <li key={name} className="diary-inline">
+                  <strong>{name}</strong>
+                  <button className="diary-icon-button" type="button" aria-label={`Quitar ${name}`} onClick={() => setSelected((previous) => previous.filter((item) => item !== name))}><X size={17} aria-hidden="true" /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="diary-food-picker">
+            <label className="field" htmlFor={searchId}>{selected.length ? 'Añadir otro suplemento' : 'Suplementos'}</label>
+            <div className="diary-search">
+              <Search size={17} aria-hidden="true" />
+              <input id={searchId} type="search" autoComplete="off" value={query} placeholder="Buscar por nombre" onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} />
+            </div>
+            {!filter && results.length > 0 && <p className="muted diary-caption">Recientes</p>}
+            {results.length > 0 && (
+              <ul className="diary-search-results supplement-results" aria-label={filter ? 'Resultados de suplementos' : 'Suplementos recientes'}>
+                {results.map(({ id, name }) => (
+                  <li key={id}><button type="button" onClick={() => select(name)}><span>{name}</span><Plus size={15} aria-hidden="true" /></button></li>
                 ))}
               </ul>
             )}
-            <div className="diary-food-picker">
-              <label className="field" htmlFor={searchId}>{selected.length ? 'Añadir otro suplemento' : 'Suplementos'}</label>
-              <div className="diary-search">
-                <Search size={17} aria-hidden="true" />
-                <input id={searchId} ref={search} type="search" autoComplete="off" value={query} placeholder="Buscar por nombre" onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} />
-              </div>
-              {!filter && results.length > 0 && <p className="muted diary-caption">Recientes</p>}
-              {results.length > 0 && (
-                <ul className="diary-search-results supplement-results" aria-label={filter ? 'Resultados de suplementos' : 'Suplementos recientes'}>
-                  {results.map(({ id, name }) => (
-                    <li key={id}><button type="button" onClick={(event) => select(name, event.detail === 0)}><span>{name}</span><Plus size={15} aria-hidden="true" /></button></li>
-                  ))}
-                </ul>
-              )}
-              {filter && !results.length && <p className="muted diary-caption">{available.length ? 'Ya seleccionaste estos suplementos.' : 'No encontramos suplementos para esa búsqueda.'}</p>}
-              {newName === null ? (
-                <button className="button quiet supplement-create" type="button" onClick={() => setNewName(query.trim())}><Plus size={15} aria-hidden="true" />Crear suplemento</button>
-              ) : (
-                <div className="stack supplement-new">
-                  <label className="field">Nombre del suplemento
-                    <input type="text" autoComplete="off" autoFocus value={newName} onChange={(event) => setNewName(event.target.value)} onKeyDown={(event) => {
-                      if (event.key !== 'Enter') return
-                      event.preventDefault()
-                      createSupplement()
-                    }} />
-                  </label>
-                  <div className="diary-confirm-actions">
-                    <button type="button" className="diary-text-button" onClick={() => { setNewName(null); search.current?.focus() }}>Cancelar</button>
-                    <button type="button" className="button quiet" disabled={!searchableName(newName)} onClick={createSupplement}>Crear y añadir</button>
-                  </div>
+            {filter && !results.length && <p className="muted diary-caption">{available.length ? 'Ya seleccionaste estos suplementos.' : 'No encontramos suplementos para esa búsqueda.'}</p>}
+            {newName === null ? (
+              <button className="button quiet supplement-create" type="button" onClick={() => setNewName(query.trim())}><Plus size={15} aria-hidden="true" />Crear suplemento</button>
+            ) : (
+              <div className="stack supplement-new">
+                <label className="field">Nombre del suplemento
+                  <input type="text" autoComplete="off" value={newName} onChange={(event) => setNewName(event.target.value)} onKeyDown={(event) => {
+                    if (event.key !== 'Enter') return
+                    event.preventDefault()
+                    createSupplement()
+                  }} />
+                </label>
+                <div className="diary-confirm-actions">
+                  <button type="button" className="diary-text-button" onClick={() => setNewName(null)}>Cancelar</button>
+                  <button type="button" className="button quiet" disabled={!searchableName(newName)} onClick={createSupplement}>Crear y añadir</button>
                 </div>
-              )}
-            </div>
-          </>}
+              </div>
+            )}
+          </div>
         </fieldset>
         {error && <p className="diary-error" role="alert">{error}</p>}
-        <button className="button primary diary-full-width" type="submit" disabled={saving || newName !== null || (!intake && !selected.length)}>
-          {saving ? 'Guardando…' : intake ? 'Guardar hora' : 'Guardar suplementos'}
+        <button className="button primary diary-full-width" type="submit" disabled={saving || newName !== null || !selected.length}>
+          {saving ? 'Guardando…' : 'Guardar suplementos'}
         </button>
       </form>
+    </AppDialog>
+  )
+}
+
+function EditSupplementIntake({ intake, name, update, onClose, onRemoved }: {
+  intake: SupplementIntake
+  name: string
+  update: UpdateData
+  onClose: () => void
+  onRemoved: () => void
+}) {
+  const [time, setTime] = useState(intake.time ?? '')
+  const [confirmingRemoval, setConfirmingRemoval] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function saveHour(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    if (!isValidTime(time)) { setError('Escribe una hora válida.'); return }
+
+    setBusy(true)
+    setError('')
+    try {
+      const saved = await update((current) => {
+        const log = current.supplements
+        if (!log?.intakes.some(({ id }) => id === intake.id)) throw new Error('La toma ya no existe.')
+        const intakes = log.intakes.map((item) => item.id === intake.id ? { ...item, time: time || null } : item)
+        return { ...current, supplements: { ...log, intakes } }
+      })
+      if (saved) onClose()
+      else setError('No se pudo guardar la hora. Intenta otra vez.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    setBusy(true)
+    try {
+      const saved = await update((current) => {
+        const log = current.supplements
+        if (!log) return current
+        const intakes = log.intakes.filter(({ id }) => id !== intake.id)
+        return { ...current, supplements: { ...log, intakes } }
+      })
+      if (saved) onRemoved()
+      return saved
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AppDialog title={confirmingRemoval ? 'Eliminar toma' : `Toma de ${name}`} className="supplement-dialog" onClose={onClose} closeDisabled={busy}>
+      {confirmingRemoval ? (
+        <DeleteDiaryItem message={`¿Quieres eliminar la toma de «${name}»${intake.time ? ` de las ${intake.time}` : ''}?`}
+          label="Eliminar toma" onCancel={() => setConfirmingRemoval(false)} onConfirm={remove} />
+      ) : (
+        <form className="stack supplement-form" onSubmit={saveHour} noValidate>
+          <fieldset className="supplement-fields" disabled={busy}>
+            <DiaryTimeField value={time} onChange={setTime} />
+          </fieldset>
+          {error && <p className="diary-error" role="alert">{error}</p>}
+          <button className="button primary" type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar hora'}</button>
+          <button className="button danger-outline" type="button" disabled={busy} onClick={() => setConfirmingRemoval(true)}>
+            <Trash2 size={15} aria-hidden="true" /> Eliminar toma
+          </button>
+        </form>
+      )}
     </AppDialog>
   )
 }

@@ -65,7 +65,7 @@ function CalendarPicker({ date, today, loggedDates, setDate, onClose }: Calendar
   }
 
   return (
-    <AppDialog title="Calendario del Diario" onClose={onClose} initialFocus={activeButton} className="diary-calendar-dialog">
+    <AppDialog title="Calendario del Diario" onClose={onClose} className="diary-calendar-dialog">
       <div className="diary-calendar-month">
         <button type="button" className="button quiet diary-calendar-arrow" aria-label="Mes anterior" disabled={month === '0000-01'} onClick={() => setActive(shiftCivilMonth(active, -1))}>
           <ChevronLeft size={19} aria-hidden="true" />

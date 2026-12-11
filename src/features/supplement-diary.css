@@ -53,54 +53,37 @@
   font-size: .91rem;
 }
 
-.supplement-pending-row {
+.supplement-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: start;
+  gap: .45rem;
   width: 100%;
   min-height: 2.75rem;
-  padding: .25rem 0;
+  padding: .4rem 0;
   border: 0;
   border-radius: .35rem;
   background: transparent;
   text-align: start;
+  line-height: 1.3;
 }
 
 @media (hover: hover) {
-  .supplement-pending-row:hover { background: var(--surface-raised); }
+  .supplement-row:hover { background: var(--surface-raised); }
 }
 
-.supplement-pending-row > span,
-.supplement-intake-row > span,
+.supplement-row > span,
 .supplement-selected strong { overflow-wrap: anywhere; }
-.supplement-pending-label { flex: none; font-size: .74rem; }
-
-.supplement-intake-row { min-height: 2.75rem; }
-.supplement-intake-controls { display: flex; flex: none; align-items: center; }
-.supplement-intake-controls .supplement-time-button { display: inline-flex; align-items: center; gap: .27rem; }
-.supplement-intake-controls .diary-icon-button[aria-expanded='true'] { background: var(--surface-raised); }
-
-.supplement-intake-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .15rem .55rem; }
-.supplement-intake-actions .diary-text-button { display: inline-flex; align-items: center; gap: .27rem; padding-inline: .28rem; text-decoration: none; }
-.supplement-intake-actions .supplement-delete { color: #f0c1b9; }
-
-.diary-text-button.supplement-time-button {
-  flex: none;
-  min-width: 2.75rem;
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-  text-decoration: none;
+.supplement-status { margin-top: .1rem; color: var(--muted); }
+.supplement-status-logged { color: var(--diary-logged); }
+.supplement-row time {
+  display: block;
+  margin-top: .12rem;
 }
 
-.app-dialog.supplement-dialog {
-  --dialog-max-width: 25rem;
-  --dialog-bottom-gap: 0px;
-  top: calc(var(--dialog-center-y, 50dvh) + var(--dialog-viewport-height, 100dvh) / 2);
-  transform: translate(-50%, -100%);
-  padding-bottom: env(safe-area-inset-bottom);
-  border-radius: 1rem 1rem 0 0;
-  background: var(--surface);
-}
+.supplement-dialog { --dialog-max-width: 25rem; }
 
-.supplement-dialog .app-dialog-heading { padding-block: .35rem; }
-.supplement-dialog .app-dialog-heading h2 { font-size: 1.15rem; }
 .supplement-form.stack, .supplement-fields.stack { gap: .55rem; }
 
 .supplement-fields {
