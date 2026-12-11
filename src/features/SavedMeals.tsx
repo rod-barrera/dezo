@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Bookmark, Plus } from 'lucide-react'
 import { createId, formatNumber } from '../model'
 import type { AppData, Food, MealTemplate, UpdateData } from '../model'
-import { DeleteDiaryItem, DiaryDialog, MealComposer, NutritionLine, foodLabel, freshEntries } from './Diary'
+import { DeleteDiaryItem } from './DeleteDiaryItem'
+import { DiaryDialog, MealComposer, NutritionLine, foodLabel, freshEntries } from './Diary'
 
 type SavedMealAction = { kind: 'create' } | { kind: 'edit' | 'use' | 'delete'; template: MealTemplate }
 

@@ -46,11 +46,13 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 
 ### Bitácora de suplementos
 
-La tarjeta **Suplementos**, debajo del resumen nutricional, muestra las tomas registradas para la fecha abierta en el Diario. El mismo suplemento puede aparecer más de una vez. La bitácora está disponible aunque todavía no haya comidas para ese día.
+La tarjeta **Suplementos**, debajo del resumen nutricional, indica cuántas tomas quedan pendientes o cuántas se registraron. Al tocar su título se despliega la bitácora de la fecha abierta. El botón **Registrar** está disponible en el encabezado, incluso antes de registrar una comida. El mismo suplemento puede aparecer más de una vez.
 
 **Registrar** abre un panel con el mismo flujo de **Añadir comida**. Se puede buscar en el catálogo por nombre, elegir entre hasta tres recientes o crear un suplemento. Se pueden seleccionar varios tomados juntos, dejar la hora vacía o indicar una hora común, con **Usar hora actual** como atajo. Las tomas de momentos distintos se registran por separado. Al pulsar la hora de una toma se puede corregir o quitar. **Añadir hora** permite completar una toma que se guardó sin hora.
 
-Un suplemento programado que aún no tiene una toma para la fecha aparece como **Pendiente**. Su botón **Registrar** abre el mismo panel con ese suplemento ya seleccionado y la hora opcional. Al guardar, la toma aparece en la bitácora de ese día.
+Un suplemento programado que aún no tiene una toma para la fecha aparece como **Pendiente**. Al tocar su fila se abre el panel con ese suplemento ya seleccionado y la hora opcional. Al guardar, la toma aparece en la bitácora de ese día.
+
+El menú de tres puntos de cada toma permite **Editar hora** o **Eliminar toma**. La eliminación pide confirmación y afecta solo la toma elegida. Si era la última toma de un suplemento programado para ese día, vuelve a aparecer como pendiente.
 
 ### Copiar entre fechas
 

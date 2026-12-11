@@ -1,14 +1,19 @@
-import { Plus, Search, X } from 'lucide-react'
+import { ChevronDown, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { isValidTime, searchableName } from '../model'
 import type { GoalPlan, SupplementIntake, SupplementLogData, UpdateData } from '../model'
 import { addSupplementIntakes, pendingSupplements, recentSupplements } from '../supplements'
 import { AppDialog } from './AppDialog'
+import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { DiaryTimeField } from './DiaryTimeField'
 import './supplement-diary.css'
 
 const emptyLog: SupplementLogData = { catalog: [], intakes: [] }
+
+type SupplementOverlay =
+  | { kind: 'register'; initialName?: string }
+  | { kind: 'edit' | 'delete'; intakeId: string }
 
 export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
   log?: SupplementLogData
@@ -18,58 +23,121 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
   update: UpdateData
 }) {
   const heading = useId()
-  const [editor, setEditor] = useState<{ intakeId?: string; initialName?: string } | null>(null)
+  const details = useId()
+  const actions = useId()
+  const register = useRef<HTMLButtonElement>(null)
+  const [expanded, setExpanded] = useState(false)
+  const [actionId, setActionId] = useState<string | null>(null)
+  const [overlay, setOverlay] = useState<SupplementOverlay | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const names = new Map(log.catalog.map((item) => [item.id, item.name]))
   const intakes = log.intakes.filter((item) => item.date === date)
   const pending = pendingSupplements(log, plan, date)
-  const editing = intakes.find((item) => item.id === editor?.intakeId)
+  const editing = overlay && overlay.kind !== 'register' ? intakes.find((item) => item.id === overlay.intakeId) : undefined
+  const intakeName = editing && names.get(editing.supplementId)
+  const summary = pending.length ? `${pending.length} ${pending.length === 1 ? 'pendiente' : 'pendientes'}`
+    : intakes.length ? `${intakes.length} ${intakes.length === 1 ? 'toma' : 'tomas'}` : ''
+
+  function close() { setOverlay(null) }
+
+  async function removeIntake(intakeId: string) {
+    setDeleting(true)
+    try {
+      const saved = await update((current) => {
+        const currentLog = current.supplements
+        if (!currentLog?.intakes.some((item) => item.id === intakeId)) return current
+        return { ...current, supplements: { ...currentLog, intakes: currentLog.intakes.filter((item) => item.id !== intakeId) } }
+      })
+      if (saved) {
+        setActionId(null)
+        close()
+        requestAnimationFrame(() => register.current?.focus({ preventScroll: true }))
+      }
+      return saved
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   return (
     <section className="supplement-diary" aria-labelledby={heading}>
       <header className="diary-inline">
-        <h2 id={heading}>Suplementos</h2>
-        <button type="button" className="diary-text-button supplement-register" onClick={() => setEditor({})}>
+        <h2 className="supplement-heading">
+          <button type="button" className="supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => {
+            setExpanded(!expanded)
+            if (expanded) setActionId(null)
+          }}>
+            <span id={heading}>Suplementos</span>
+            <small className="muted" aria-live="polite">{summary}</small>
+            <ChevronDown size={15} aria-hidden="true" />
+          </button>
+        </h2>
+        <button type="button" ref={register} className="diary-text-button supplement-register" onClick={() => setOverlay({ kind: 'register' })}>
           <Plus size={15} aria-hidden="true" />Registrar
         </button>
       </header>
-      {pending.length > 0 && <ul className="supplement-entries" aria-label="Suplementos pendientes">
-        {pending.map(({ id, name }) => <li key={id} className="diary-inline">
-          <span>{name}<small className="muted supplement-pending-label">Pendiente</small></span>
-          <button type="button" className="diary-text-button supplement-time-button" aria-label={`Registrar ${name}`} onClick={() => setEditor({ initialName: name })}>Registrar</button>
-        </li>)}
-      </ul>}
-      {intakes.length > 0 && (
-        <ul className="supplement-entries" aria-label="Tomas del día">
-          {intakes.map((item) => {
-            const name = names.get(item.supplementId)
-            return (
-              <li key={item.id} className="diary-inline">
-                <span>{name}</span>
-                <button type="button" className="diary-text-button supplement-time-button" onClick={() => setEditor({ intakeId: item.id })} aria-label={item.time ? `Editar hora de ${name}, ${item.time}` : `Añadir hora de ${name}`}>
-                  {item.time ? <time dateTime={item.time}>{item.time}</time> : 'Añadir hora'}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {editor && (!editor.intakeId || editing) && (
+      <div id={details} hidden={!expanded}>
+        {!pending.length && !intakes.length && <p className="muted diary-caption supplement-empty">Aún no hay tomas registradas.</p>}
+        {pending.length > 0 && <ul className="supplement-entries" aria-label="Suplementos pendientes">
+          {pending.map(({ id, name }) => <li key={id}>
+            <button type="button" className="diary-inline supplement-pending-row" aria-label={`Registrar ${name}`} onClick={() => setOverlay({ kind: 'register', initialName: name })}>
+              <span>{name}</span><small className="muted supplement-pending-label">Pendiente</small>
+            </button>
+          </li>)}
+        </ul>}
+        {intakes.length > 0 && (
+          <ul className="supplement-entries" aria-label="Tomas del día">
+            {intakes.map((item) => {
+              const name = names.get(item.supplementId)
+              const showActions = item.id === actionId
+              const editHour = () => setOverlay({ kind: 'edit', intakeId: item.id })
+              return (
+                <li key={item.id}>
+                  <div className="diary-inline supplement-intake-row">
+                    <span>{name}</span>
+                    <div className="supplement-intake-controls">
+                      <button type="button" className="diary-text-button supplement-time-button" onClick={editHour} aria-label={item.time ? `Editar hora de ${name}, ${item.time}` : `Añadir hora de ${name}`}>
+                        <Pencil size={13} aria-hidden="true" />{item.time ? <time dateTime={item.time}>{item.time}</time> : 'Añadir hora'}
+                      </button>
+                      <button type="button" className="diary-icon-button" aria-label={`Acciones de ${name}${item.time ? `, ${item.time}` : ''}`} aria-expanded={showActions} aria-controls={showActions ? actions : undefined} onClick={() => setActionId(showActions ? null : item.id)}>
+                        <MoreHorizontal size={17} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  {showActions && <div id={actions} className="supplement-intake-actions">
+                    <button type="button" className="diary-text-button" onClick={editHour}><Pencil size={14} aria-hidden="true" />Editar hora</button>
+                    <button type="button" className="diary-text-button supplement-delete" onClick={() => setOverlay({ kind: 'delete', intakeId: item.id })}><Trash2 size={14} aria-hidden="true" />Eliminar toma</button>
+                  </div>}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+      {(overlay?.kind === 'register' || (overlay?.kind === 'edit' && editing)) && (
         <SupplementDialog
           log={log}
           date={date}
           today={today}
           update={update}
           intake={editing}
-          intakeName={editing && names.get(editing.supplementId)}
-          initialName={editor.initialName}
-          onClose={() => setEditor(null)}
+          intakeName={intakeName}
+          initialName={overlay.kind === 'register' ? overlay.initialName : undefined}
+          onClose={close}
+          onSaved={() => { setExpanded(true); close() }}
         />
+      )}
+      {overlay?.kind === 'delete' && editing && (
+        <AppDialog title="Eliminar toma" onClose={close} closeDisabled={deleting}>
+          <DeleteDiaryItem message={`¿Quieres eliminar la toma de «${intakeName}»${editing.time ? ` de las ${editing.time}` : ''}?`}
+            label="Eliminar toma" onCancel={close} onConfirm={() => removeIntake(editing.id)} />
+        </AppDialog>
       )}
     </section>
   )
 }
 
-function SupplementDialog({ log, date, today, update, intake, intakeName, initialName, onClose }: {
+function SupplementDialog({ log, date, today, update, intake, intakeName, initialName, onClose, onSaved }: {
   log: SupplementLogData
   date: string
   today: string
@@ -78,6 +146,7 @@ function SupplementDialog({ log, date, today, update, intake, intakeName, initia
   intakeName?: string
   initialName?: string
   onClose: () => void
+  onSaved: () => void
 }) {
   const [time, setTime] = useState(intake?.time ?? '')
   const [selected, setSelected] = useState<string[]>(() => initialName ? [initialName] : [])
@@ -122,7 +191,7 @@ function SupplementDialog({ log, date, today, update, intake, intakeName, initia
         const intakes = currentLog.intakes.map((item) => item.id === intake.id ? { ...item, time: savedTime } : item)
         return { ...current, supplements: { ...currentLog, intakes } }
       })
-      if (saved) onClose()
+      if (saved) onSaved()
       else setError('No se pudo guardar. Intenta otra vez.')
     } finally {
       setSaving(false)

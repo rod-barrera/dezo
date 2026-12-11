@@ -10,10 +10,33 @@
   font-weight: 620;
 }
 
+.supplement-heading { flex: 1; min-width: 0; }
+
+.supplement-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .2rem 0;
+  border: 0;
+  border-radius: .35rem;
+  background: transparent;
+  text-align: start;
+}
+
+.supplement-toggle small { font-size: .74rem; font-weight: 400; }
+.supplement-toggle small:empty { display: none; }
+.supplement-toggle svg { color: var(--muted); }
+.supplement-toggle[aria-expanded='true'] svg { rotate: 180deg; }
+.supplement-empty { padding: .35rem 0 .65rem; }
+
 .diary-text-button.supplement-register {
   display: inline-flex;
   align-items: center;
   gap: .27rem;
+  flex: none;
   text-decoration: none;
 }
 
@@ -30,9 +53,33 @@
   font-size: .91rem;
 }
 
-.supplement-entries li > span,
+.supplement-pending-row {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .25rem 0;
+  border: 0;
+  border-radius: .35rem;
+  background: transparent;
+  text-align: start;
+}
+
+@media (hover: hover) {
+  .supplement-pending-row:hover { background: var(--surface-raised); }
+}
+
+.supplement-pending-row > span,
+.supplement-intake-row > span,
 .supplement-selected strong { overflow-wrap: anywhere; }
-.supplement-pending-label { display: block; font-size: .74rem; }
+.supplement-pending-label { flex: none; font-size: .74rem; }
+
+.supplement-intake-row { min-height: 2.75rem; }
+.supplement-intake-controls { display: flex; flex: none; align-items: center; }
+.supplement-intake-controls .supplement-time-button { display: inline-flex; align-items: center; gap: .27rem; }
+.supplement-intake-controls .diary-icon-button[aria-expanded='true'] { background: var(--surface-raised); }
+
+.supplement-intake-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .15rem .55rem; }
+.supplement-intake-actions .diary-text-button { display: inline-flex; align-items: center; gap: .27rem; padding-inline: .28rem; text-decoration: none; }
+.supplement-intake-actions .supplement-delete { color: #f0c1b9; }
 
 .diary-text-button.supplement-time-button {
   flex: none;

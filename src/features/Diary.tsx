@@ -7,6 +7,7 @@ import {
 import type { AppData, Food, GoalKind, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
 import { countLoggingStreak, shiftCivilDate } from '../calendar'
 import { AppDialog as DiaryDialog } from './AppDialog'
+import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { DiaryCalendar } from './DiaryCalendar'
 import { DiaryTimeField } from './DiaryTimeField'
 import { FoodEditor } from './Foods'
@@ -401,7 +402,6 @@ function MealCard({ meal, title, foods, onAddFood, onEdit, onEditQuantity, onCop
               <button className="diary-food-amount" type="button" aria-label={`Editar ${UNIT_NAMES[entry.unit]} de ${label}, ${amount}`} onClick={() => onEditQuantity(entry)}>
                 <span>{label}</span>
                 <strong>{amount}</strong>
-                <Pencil size={14} aria-hidden="true" />
               </button>
             </li>
           )
@@ -625,33 +625,6 @@ function SaveTemplate({ meal, title, update, onDone }: { meal: Meal; title: stri
       {error && <p className="diary-error" role="alert">{error}</p>}
       <button type="submit" className="button primary" disabled={saving || !name.trim()}>Guardar plantilla</button>
     </form>
-  )
-}
-
-export function DeleteDiaryItem({ message, label, onConfirm, onCancel }: {
-  message: string
-  label: string
-  onConfirm: () => Promise<boolean>
-  onCancel: () => void
-}) {
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  return (
-    <div className="stack">
-      <p>{message}</p>
-      {error && <p className="diary-error" role="alert">{error}</p>}
-      <div className="diary-inline diary-confirm-actions">
-        <button className="button quiet" type="button" disabled={saving} onClick={onCancel}>Cancelar</button>
-        <button
-          className="button primary" type="button" disabled={saving}
-          onClick={async () => {
-            setSaving(true)
-            if (!await onConfirm()) setError('No se pudo borrar. Intenta otra vez.')
-            setSaving(false)
-          }}
-        >{label}</button>
-      </div>
-    </div>
   )
 }
 

@@ -318,11 +318,6 @@
   background: var(--surface-raised);
 }
 
-.diary-food-amount svg {
-  flex: 0 0 auto;
-  color: var(--muted);
-}
-
 .diary-meal-foods li > span,
 .diary-food-amount > span {
   flex: 1;
