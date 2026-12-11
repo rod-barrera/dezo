@@ -5,12 +5,12 @@
   background: var(--surface);
 }
 
-.supplement-diary h2 {
+.supplement-heading {
+  flex: 1;
+  min-width: 0;
   font-size: .92rem;
   font-weight: 620;
 }
-
-.supplement-heading { flex: 1; min-width: 0; }
 
 .supplement-toggle {
   display: flex;
