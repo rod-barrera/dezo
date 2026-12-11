@@ -34,25 +34,23 @@
   justify-self: end;
 }
 
-.diary-streak {
-  display: grid;
-  justify-items: center;
-  gap: .28rem;
+.diary-streak-count {
+  display: flex;
+  align-items: center;
+  gap: .24rem;
   color: var(--muted);
   font-size: .78rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.diary-streak p {
-  display: flex;
-  align-items: center;
-  gap: .24rem;
-}
-
-.diary-streak strong {
+.diary-streak-count strong {
   color: var(--text);
   font-size: .94rem;
+}
+
+.diary-streak-count[data-active='true'] > svg {
+  color: #e8b956;
 }
 
 .diary-streak-label {
@@ -111,11 +109,6 @@
 
 .diary-full-width {
   width: 100%;
-}
-
-.diary-daily-totals {
-  display: grid;
-  gap: .2rem;
 }
 
 .diary-energy {
@@ -249,62 +242,6 @@
 
 .diary-nutrition-line dd {
   margin-top: .14rem;
-}
-
-.diary-indicators {
-  padding-inline: .25rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.diary-indicators summary {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  min-height: 2.75rem;
-  cursor: pointer;
-  font-size: .86rem;
-  font-weight: 590;
-  list-style: none;
-}
-
-.diary-indicators summary::-webkit-details-marker {
-  display: none;
-}
-
-.diary-indicators summary > svg {
-  margin-inline-start: auto;
-  color: var(--muted);
-}
-
-.diary-indicators[open] summary > svg {
-  rotate: 180deg;
-}
-
-.diary-indicators dl {
-  padding-bottom: .55rem;
-  font-size: .89rem;
-}
-
-.diary-indicators dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: .65rem;
-  padding-block: .45rem;
-  border-top: 1px solid var(--border);
-}
-
-.diary-indicators dl small {
-  color: var(--muted);
-}
-
-.diary-indicators .diary-indicator-warning {
-  color: #f0c1b9;
-  font-weight: 560;
-}
-
-.diary-indicators dd {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
 }
 
 .diary-meals.stack {

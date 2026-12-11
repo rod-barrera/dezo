@@ -1,13 +1,10 @@
 import { z } from "zod";
-import { BASE_NUTRIENTS, NUTRIENT_FIELDS, type AppData, type Food } from "./model.ts";
+import { BASE_NUTRIENTS, NUTRIENT_FIELDS, WEEKDAYS, isCivilDate, searchableName, type AppData, type Food } from "./model.ts";
 
 const amount = z.number().min(0).max(Number.MAX_SAFE_INTEGER);
 const id = z.string().min(1);
 const requiredText = z.string().trim().min(1);
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
-  const instant = new Date(value + "T00:00:00Z");
-  return Number.isFinite(instant.getTime()) && instant.toISOString().slice(0, 10) === value;
-});
+const date = z.string().refine(isCivilDate);
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).nullable();
 const nutrient = z.enum(NUTRIENT_FIELDS.map((field) => field.key));
 const nutrition = z.partialRecord(nutrient, amount);
@@ -81,27 +78,76 @@ const currentDataSchema = settings.extend({
   templates: z.array(template),
 }).refine(hasValidReferences, { message: invalidReferences });
 const scheduledDataSchema = currentDataSchema.safeExtend({ goalRules: z.record(date, goalRule).optional() });
+const supplementLog = z.strictObject({
+  catalog: z.array(z.strictObject({ id, name: requiredText })),
+  intakes: z.array(z.strictObject({ id, supplementId: id, date, time })),
+}).refine(({ catalog, intakes }) => {
+  const supplementIds = new Set(catalog.map((item) => item.id));
+  const names = new Set(catalog.map((item) => searchableName(item.name)));
+  const intakeIds = new Set(intakes.map((item) => item.id));
+  return supplementIds.size === catalog.length && !names.has("") && names.size === catalog.length
+    && intakeIds.size === intakes.length && intakes.every(({ supplementId }) => supplementIds.has(supplementId));
+}, { message: "Hay suplementos duplicados o tomas con referencias inválidas." });
+const supplementDataSchema = scheduledDataSchema.safeExtend({ supplements: supplementLog.optional() });
+const weekday = z.enum(WEEKDAYS);
+function daySchedule<T extends z.ZodType>(value: T) {
+  return z.discriminatedUnion('mode', [
+    z.strictObject({ mode: z.literal('general'), value }),
+    z.strictObject({ mode: z.literal('weekly'), days: z.partialRecord(weekday, value) }),
+  ]);
+}
+const goalPlan = z.strictObject({
+  dayType: daySchedule(goalKind).nullable(),
+  nutrition: goalRule.nullable().optional(),
+  supplements: z.record(id, daySchedule(z.literal(true))),
+});
+const planChanges = goalPlan.partial().refine(
+  (changes) => Object.values(changes).some((value) => value !== undefined),
+);
+const planningState = supplementDataSchema.safeExtend({
+  dayOverrides: z.record(date, goalKind).optional(),
+});
+function hasValidPlans({ goalPlans, supplements }: Pick<AppData, 'goalPlans' | 'supplements'>) {
+  const catalog = new Set(supplements?.catalog.map(({ id }) => id));
+  return Object.values(goalPlans ?? {}).every((version) => {
+    const schedule = ('changes' in version ? version.changes : version).supplements;
+    return Object.keys(schedule ?? {}).every((id) => catalog.has(id));
+  });
+}
+const invalidPlans = 'La programación contiene suplementos que no existen en el catálogo.';
+const fullPlanDataSchema = planningState.safeExtend({ goalPlans: z.record(date, goalPlan).optional() })
+  .refine(hasValidPlans, { message: invalidPlans });
+const goalPlanDataSchema = planningState.safeExtend({
+  goalPlans: z.record(date, z.union([goalPlan, z.strictObject({ changes: planChanges })])).optional(),
+}).refine(hasValidPlans, { message: invalidPlans });
+const profileDataSchema = goalPlanDataSchema.safeExtend({
+  profile: z.strictObject({ name: requiredText.optional(), heightCm: amount.gt(0).optional() }).optional(),
+});
 const legacyDataSchema = settings.extend({
   foods: z.array(legacyFood),
   meals: z.array(mealFields.extend({ entries: z.array(legacyEntry) })),
   templates: z.array(legacyTemplate),
 }).refine(hasValidReferences, { message: invalidReferences });
 
-export const appDataSchema = z.union([scheduledDataSchema, legacyDataSchema]);
+export const appDataSchema = z.union([profileDataSchema, legacyDataSchema]);
 
 const backupFields = z.strictObject({
   app: z.literal("dezo"),
   exportedAt: z.iso.datetime(),
 });
-const currentBackupSchema = backupFields.extend({ version: z.literal(3), data: scheduledDataSchema });
+const currentBackupSchema = backupFields.extend({ version: z.literal(7), data: profileDataSchema });
+const independentPlansBackupSchema = backupFields.extend({ version: z.literal(6), data: goalPlanDataSchema });
+const fullPlanBackupSchema = backupFields.extend({ version: z.literal(5), data: fullPlanDataSchema });
+const supplementBackupSchema = backupFields.extend({ version: z.literal(4), data: supplementDataSchema });
+const scheduledBackupSchema = backupFields.extend({ version: z.literal(3), data: scheduledDataSchema });
 const portionBackupSchema = backupFields.extend({ version: z.literal(2), data: currentDataSchema });
 const legacyBackupSchema = backupFields.extend({ version: z.literal(1), data: legacyDataSchema });
-const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, portionBackupSchema, legacyBackupSchema]);
+const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
 
 export type Backup = z.infer<typeof currentBackupSchema>;
 
 export function createBackup(data: AppData, now = new Date()): Backup {
-  return { app: "dezo", version: 3, exportedAt: now.toISOString(), data };
+  return { app: "dezo", version: 7, exportedAt: now.toISOString(), data };
 }
 
 export function readBackup(text: string): Backup {
@@ -116,5 +162,5 @@ export function readBackup(text: string): Backup {
   if (!parsed.success) {
     throw new Error("El respaldo tiene una versión incompatible o contiene registros inválidos.");
   }
-  return { ...parsed.data, version: 3 };
+  return { ...parsed.data, version: 7 };
 }

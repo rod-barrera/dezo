@@ -1,3 +1,5 @@
+import { mondayOffset } from './calendar.ts';
+
 export const NUTRIENT_FIELDS = [
   { key: "calories", label: "Energía", unit: "kcal", required: true },
   { key: "protein", label: "Proteínas", unit: "g", required: true },
@@ -56,22 +58,43 @@ export type Meal = {
 
 export type MealTemplate = Omit<Meal, "date">;
 
+export type Supplement = { id: string; name: string };
+export type SupplementIntake = { id: string; supplementId: string; date: string; time: string | null };
+
+export type SupplementLogData = {
+  catalog: Supplement[];
+  intakes: SupplementIntake[];
+};
+
 export type GoalKind = "training" | "rest";
 export type GoalTargets = { calories: number; protein?: number; carbs?: number; fat?: number };
 export type DailyGoal = { preset: GoalKind; targets: GoalTargets; manual?: boolean };
 export type GoalRule =
   | { mode: "daily"; targets: GoalTargets }
   | { mode: "by-day"; presets: Record<GoalKind, GoalTargets> };
+export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+export type DaySchedule<T> = { mode: 'general'; value: T } | { mode: 'weekly'; days: Partial<Record<Weekday, T>> };
+export type GoalPlan = {
+  dayType: DaySchedule<GoalKind> | null;
+  nutrition?: GoalRule | null;
+  supplements: Record<string, DaySchedule<true>>;
+};
+export type GoalPlanVersion = GoalPlan | { changes: Partial<GoalPlan> };
 export type NutrientLimit = { min?: number; max?: number };
 
 export type AppData = {
   foods: Food[];
   meals: Meal[];
   templates: MealTemplate[];
+  supplements?: SupplementLogData;
   goalPresets: Record<GoalKind, GoalTargets | null>;
   dailyGoals: Record<string, DailyGoal>;
   goalRules?: Record<string, GoalRule>;
+  goalPlans?: Record<string, GoalPlanVersion>;
+  dayOverrides?: Record<string, GoalKind>;
   currentWeightKg: number | null;
+  profile?: { name?: string; heightCm?: number };
   trackedNutrients: NutrientKey[];
   nutrientLimits?: Partial<Record<NutrientKey, NutrientLimit>>;
 };
@@ -102,28 +125,83 @@ export function todayKey(date = new Date()): string {
   return year + "-" + month + "-" + day;
 }
 
+export function searchableName(text: string): string {
+  return text.trim().normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es-CL");
+}
+
+export function isValidTime(value: string): boolean {
+  return value === "" || /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
 export function sameGoalTargets(left: GoalTargets, right: GoalTargets): boolean {
   return left.calories === right.calories && left.protein === right.protein && left.carbs === right.carbs && left.fat === right.fat;
 }
 
-export function goalStateForDate(data: AppData, date: string): {
-  rule?: GoalRule;
-  goal?: { preset: GoalKind | "daily"; targets: GoalTargets };
-  presets: AppData["goalPresets"] | null;
-} {
-  let rule: GoalRule | undefined;
+export function isCivilDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const instant = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(instant.getTime()) && instant.toISOString().slice(0, 10) === value;
+}
+
+function effectiveOn<T>(versions: Record<string, T> | undefined, date: string): T | undefined {
+  let effective: T | undefined;
   let effectiveDate = "";
-  for (const [start, candidate] of Object.entries(data.goalRules ?? {})) {
+  for (const [start, candidate] of Object.entries(versions ?? {})) {
     if (start > date || start <= effectiveDate) continue;
     effectiveDate = start;
-    rule = candidate;
+    effective = candidate;
+  }
+  return effective;
+}
+
+export function scheduleValue<T>(schedule: DaySchedule<T> | null | undefined, date: string): T | undefined {
+  return schedule?.mode === 'weekly' ? schedule.days[WEEKDAYS[mondayOffset(date)]] : schedule?.value;
+}
+
+function goalPlanOn(versions: AppData['goalPlans'], date: string): GoalPlan | undefined {
+  if (!versions) return undefined;
+  let plan: GoalPlan | undefined;
+  const dates = Object.keys(versions).filter((start) => start <= date).sort();
+  for (const start of dates) {
+    const version = versions[start];
+    plan = 'changes' in version ? { ...(plan ?? { dayType: null, supplements: {} }), ...version.changes } : version;
+  }
+  return plan;
+}
+
+export function goalStateForDate(data: AppData, date: string) {
+  const plan = goalPlanOn(data.goalPlans, date);
+  const legacyRule = effectiveOn(data.goalRules, date);
+  const assigned = data.dailyGoals[date];
+  if (!plan) {
+    if (legacyRule?.mode === 'daily') {
+      return { plan, rule: legacyRule, goal: { preset: 'daily' as const, targets: legacyRule.targets }, presets: null, dayKind: undefined };
+    }
+    const goal = legacyRule && assigned ? { preset: assigned.preset, targets: legacyRule.presets[assigned.preset] } : assigned;
+    return { plan, rule: legacyRule, goal, presets: legacyRule?.presets ?? data.goalPresets, dayKind: assigned?.preset };
   }
 
-  if (rule?.mode === "daily") return { rule, goal: { preset: "daily", targets: rule.targets }, presets: null };
+  const rule = plan.nutrition === undefined ? legacyRule : plan.nutrition ?? undefined;
+  const dayKind = data.dayOverrides?.[date]
+    ?? (assigned?.manual ? assigned.preset : undefined)
+    ?? scheduleValue(plan.dayType, date)
+    ?? assigned?.preset;
+  const presets = rule?.mode === 'daily' || plan.nutrition === null ? null : rule?.presets ?? data.goalPresets;
+  const targets = dayKind && (rule?.mode === 'by-day' ? rule.presets[dayKind]
+    : plan.nutrition === null ? undefined
+    : (assigned?.preset === dayKind ? assigned.targets : presets?.[dayKind]));
+  const goal = rule?.mode === 'daily' ? { preset: 'daily' as const, targets: rule.targets }
+    : dayKind && targets ? { preset: dayKind, targets } : undefined;
+  return { plan, rule, goal, presets, dayKind };
+}
 
-  const assigned = data.dailyGoals[date];
-  const goal = assigned && rule ? { preset: assigned.preset, targets: rule.presets[assigned.preset] } : assigned;
-  return { rule, goal, presets: rule?.presets ?? data.goalPresets };
+export function setGoalPlan(data: AppData, from: string, plan: GoalPlanVersion, today = todayKey()): AppData {
+  if (!isCivilDate(from) || from < today) throw new Error('Elige una vigencia desde hoy.');
+  const existing = data.goalPlans?.[from];
+  if ('changes' in plan && existing) {
+    plan = 'changes' in existing ? { changes: { ...existing.changes, ...plan.changes } } : { ...existing, ...plan.changes };
+  }
+  return { ...data, goalPlans: { ...data.goalPlans, [from]: plan } };
 }
 
 export function setGoalRule(data: AppData, from: string, rule: GoalRule): AppData {

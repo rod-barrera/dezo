@@ -1,9 +1,9 @@
 import { Apple, Bookmark, CalendarDays, Target } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { createBackup, readBackup, type Backup } from "./backup";
 import { AppDialog } from "./features/AppDialog";
-import { Diary } from "./features/Diary";
+import { Diary, DiaryStreakCount } from "./features/Diary";
 import { Foods } from "./features/Foods";
 import { Goals } from "./features/Goals";
 import { SavedMeals } from "./features/SavedMeals";
@@ -50,6 +50,7 @@ function RestoreDialog({ backup, onClose, onRestore }: {
         <dl className="restore-summary">
           <div><dt>Alimentos</dt><dd>{backup.data.foods.length}</dd></div>
           <div><dt>Comidas</dt><dd>{backup.data.meals.length}</dd></div>
+          {!!backup.data.supplements?.intakes.length && <div><dt>Tomas de suplementos</dt><dd>{backup.data.supplements.intakes.length}</dd></div>}
           <div><dt>Guardadas</dt><dd>{backup.data.templates.length}</dd></div>
           <div><dt>Metas asignadas por fecha</dt><dd>{Object.keys(backup.data.dailyGoals).length}</dd></div>
           {goalConfigurations > 0 && <div><dt>Configuraciones de metas</dt><dd>{goalConfigurations}</dd></div>}
@@ -74,6 +75,9 @@ export function App() {
   const [loadError, setLoadError] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [backup, setBackup] = useState<Backup | null>(null);
+  const today = todayKey();
+  const meals = data?.meals;
+  const loggedDates = useMemo(() => new Set(meals?.filter((meal) => meal.entries.length > 0).map((meal) => meal.date)), [meals]);
   const channel = useRef<BroadcastChannel | null>(null);
   const updateRequested = useRef(false);
   const reloadAfterUpdate = useCallback(() => {
@@ -195,8 +199,8 @@ export function App() {
           goTo("diary");
         }} aria-label="Dezo, ir a Hoy">
           <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="29" height="29" />
-          <span>Dezo</span>
         </a>
+        {page === "diary" && data && !loadError && <DiaryStreakCount today={today} loggedDates={loggedDates} />}
         <SectionSwitcher />
       </header>
       <main className="app-main" id="contenido">
@@ -215,7 +219,7 @@ export function App() {
         ) : !data ? (
           <p className="app-loading muted" role="status">Abriendo Dezo…</p>
         ) : page === "diary" ? (
-          <Diary data={data} update={update} date={date} setDate={setDate} />
+          <Diary data={data} update={update} date={date} today={today} loggedDates={loggedDates} setDate={setDate} />
         ) : page === "foods" ? (
           <Foods data={data} update={update} />
         ) : page === "saved" ? (
@@ -224,7 +228,7 @@ export function App() {
             goTo("diary");
           }} />
         ) : (
-          <Goals data={data} update={update} date={date} onExport={exportBackup} onRestore={selectBackup} />
+          <Goals data={data} update={update} onExport={exportBackup} onRestore={selectBackup} />
         )}
       </main>
       <nav className="app-nav" aria-label="Secciones de Dezo">

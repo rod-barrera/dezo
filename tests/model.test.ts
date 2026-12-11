@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
+import { addSupplementIntakes, addSupplementToCatalog, pendingSupplements, recentSupplements } from "../src/supplements.ts";
 import { calculateNutrition, emptyData, formatMacro, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, recentDiaryFoods, todayKey, type Food, type Meal } from "../src/model.ts";
 import type { MealEntry } from "../src/model.ts";
-import { goalStateForDate, setGoalRule } from "../src/model.ts";
+import { goalStateForDate, setGoalPlan, setGoalRule, type GoalPlan } from "../src/model.ts";
 
 const yogurt: Food = {
   id: "yogur",
@@ -178,10 +179,11 @@ test("el respaldo conserva los vínculos y rechaza referencias, fechas o version
   }];
   const backup = createBackup(data, new Date("2026-12-06T15:21:00Z"));
 
-  assert.equal(backup.version, 3);
+  assert.equal(backup.version, 7);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
+  assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 3 })), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 2 })), backup);
-  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 4 })), /incompatible/);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 8 })), /incompatible/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 1 })), /inválidos/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, data: { ...data, foods: [] } })), /inválidos/);
   const meals = [{ ...data.meals[0], date: "2026-02-29" }];
@@ -209,7 +211,7 @@ test("los datos y respaldos antiguos conservan los gramos de cada comida y plant
   for (const item of [...migrated.meals, ...migrated.templates]) {
     assert.deepEqual(item.entries, [{ id: legacyEntry.id, foodId: yogurt.id, quantity: 125.5, unit: "g" }]);
   }
-  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 3, data: migrated });
+  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 7, data: migrated });
   assert.deepEqual(appDataSchema.parse(migrated), migrated);
 });
 
@@ -232,10 +234,101 @@ test("el respaldo guarda las vigencias y distingue los macros vacíos de un cero
   const data = setGoalRule(emptyData(), "2026-12-10", { mode: "daily", targets: { calories: 2100, fat: 0 } });
   const backup = createBackup(data);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
+  assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 3 })), backup);
   assert.equal(appDataSchema.safeParse({
     ...data, goalRules: { "2026-12-10": { mode: "by-day", presets: { training: { calories: 2150 } } } },
   }).success, false);
   assert.equal(appDataSchema.safeParse({
     ...data, goalRules: { "2026-12-10": { mode: "daily", targets: { protein: 100 } } },
   }).success, false);
+});
+
+test("las tomas conservan su fecha y hora opcional, comparten el catálogo y se incluyen en el respaldo", () => {
+  let data = addSupplementIntakes(emptyData(), "2026-12-10", "08:30", [" Creatina ", "Magnesio", "creatína"]);
+  data = addSupplementIntakes(data, "2026-12-10", null, ["CREATINA"]);
+  data = addSupplementIntakes(data, "2026-12-11", null, ["Omega-3"]);
+  const log = data.supplements!;
+  const [creatine, magnesium, omega] = log.catalog;
+  assert.deepEqual(log.catalog.map(({ name }) => name), ["Creatina", "Magnesio", "Omega-3"]);
+  assert.deepEqual(log.intakes.map(({ date, time, supplementId }) => [date, time, supplementId]), [
+    ["2026-12-10", "08:30", creatine.id],
+    ["2026-12-10", "08:30", magnesium.id],
+    ["2026-12-10", null, creatine.id],
+    ["2026-12-11", null, omega.id],
+  ]);
+  assert.deepEqual(recentSupplements(log, "2026-12-10"), [creatine, magnesium]);
+  assert.deepEqual(recentSupplements(log, "2026-12-11"), [omega, creatine, magnesium]);
+  assert.deepEqual(data.meals, []);
+  assert.deepEqual(readBackup(JSON.stringify(createBackup(data))).data, data);
+  assert.deepEqual(readBackup(JSON.stringify({ ...createBackup(data), version: 4 })).data, data);
+  assert.equal(appDataSchema.safeParse({ ...data, supplements: { ...log, catalog: [] } }).success, false);
+  assert.equal(appDataSchema.safeParse({ ...data, supplements: { ...log, intakes: [{ ...log.intakes[0], time: "24:00" }] } }).success, false);
+});
+
+test('la programación semanal y general conserva el historial y respeta un cambio manual de tipo de día', () => {
+  const today = '2026-12-10';
+  const old = setGoalRule(emptyData(), '2026-12-01', { mode: 'daily', targets: { calories: 1900 } });
+  const catalogued = addSupplementToCatalog(addSupplementToCatalog(old, 'Creatina'), 'Magnesio');
+  const [{ id: creatine }, { id: magnesium }] = catalogued.supplements!.catalog;
+  const byDay = { training: { calories: 2500, protein: 150 }, rest: { calories: 2200, carbs: 200 } };
+  const plan: GoalPlan = {
+    dayType: { mode: 'weekly', days: { thu: 'training', fri: 'training', sat: 'rest' } },
+    nutrition: { mode: 'by-day', presets: byDay },
+    supplements: { [creatine]: { mode: 'weekly', days: { thu: true, sat: true } }, [magnesium]: { mode: 'general', value: true } },
+  };
+  const scheduled = setGoalPlan(catalogued, today, plan, today);
+  const future = setGoalPlan(scheduled, '2026-12-18', {
+    dayType: { mode: 'general', value: 'rest' }, nutrition: { mode: 'daily', targets: { calories: 2300 } }, supplements: {},
+  }, today);
+  assert.throws(() => setGoalPlan(future, '2026-12-09', plan, today), /desde hoy/);
+  assert.deepEqual(goalStateForDate(future, '2026-12-09').goal, { preset: 'daily', targets: { calories: 1900 } });
+  assert.deepEqual(goalStateForDate(future, '2026-12-10').goal?.targets, byDay.training);
+  assert.deepEqual(goalStateForDate(future, '2026-12-12').goal?.targets, byDay.rest);
+  assert.deepEqual(goalStateForDate(future, '2026-12-17').goal?.targets, byDay.training);
+  assert.deepEqual(goalStateForDate({ ...future, dayOverrides: { [today]: 'rest' } }, today).goal?.targets, byDay.rest);
+  assert.equal(goalStateForDate(future, '2026-12-18').dayKind, 'rest');
+  assert.equal(goalStateForDate(future, '2026-12-18').goal?.targets.calories, 2300);
+
+  const recorded = addSupplementIntakes(future, today, null, ['Creatina']);
+  const log = recorded.supplements!;
+  const pendingOn = (date: string) => pendingSupplements(log, goalStateForDate(recorded, date).plan, date).map(({ name }) => name);
+  assert.deepEqual(pendingOn('2026-12-09'), []);
+  assert.deepEqual(pendingOn(today), ['Magnesio']);
+  assert.deepEqual(pendingOn('2026-12-12'), ['Creatina', 'Magnesio']);
+  assert.deepEqual(pendingOn('2026-12-18'), []);
+  assert.deepEqual(readBackup(JSON.stringify(createBackup(recorded))).data, recorded);
+  assert.deepEqual(readBackup(JSON.stringify({ ...createBackup(recorded), version: 5 })).data, recorded);
+  assert.equal(appDataSchema.safeParse({ ...recorded, supplements: { catalog: [], intakes: [] } }).success, false);
+});
+
+test('cada sección puede cambiar de vigencia sin sobrescribir los planes de las otras', () => {
+  const today = '2026-12-10';
+  const initial = addSupplementToCatalog(emptyData(), 'Creatina');
+  const { id } = initial.supplements!.catalog[0];
+  const supplementSchedule = { [id]: { mode: 'general', value: true } } as const;
+  let data = setGoalPlan(initial, '2026-12-15', { changes: { supplements: supplementSchedule } }, today);
+  data = setGoalPlan(data, today, { changes: { dayType: { mode: 'general', value: 'training' } } }, today);
+  data = setGoalPlan(data, today, { changes: { nutrition: { mode: 'daily', targets: { calories: 2250 } } } }, today);
+  data = setGoalPlan(data, '2026-12-16', { changes: { nutrition: null } }, today);
+  assert.equal(goalStateForDate(data, '2026-12-09').plan, undefined);
+  assert.equal(goalStateForDate(data, today).goal?.targets.calories, 2250);
+  assert.deepEqual(goalStateForDate(data, today).plan?.supplements, {});
+  assert.deepEqual(goalStateForDate(data, '2026-12-15').plan?.supplements, supplementSchedule);
+  assert.equal(goalStateForDate(data, '2026-12-15').goal?.targets.calories, 2250);
+  const after = goalStateForDate(data, '2026-12-16');
+  assert.equal(after.dayKind, 'training');
+  assert.equal(after.goal, undefined);
+  assert.deepEqual(after.plan?.supplements, supplementSchedule);
+  assert.deepEqual(readBackup(JSON.stringify(createBackup(data))).data, data);
+});
+
+test('el perfil opcional se incluye en el respaldo y conserva el peso de versiones anteriores', () => {
+  const old = { ...emptyData(), currentWeightKg: 72.4 };
+  const oldBackup = { ...createBackup(old), version: 6 };
+  assert.deepEqual(readBackup(JSON.stringify(oldBackup)).data, old);
+  assert.deepEqual(appDataSchema.parse(old), old);
+  const data = { ...old, profile: { name: 'Alex', heightCm: 174.5 } };
+  const backup = createBackup(data);
+  assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
+  assert.equal(appDataSchema.safeParse({ ...data, profile: { heightCm: 0 } }).success, false);
 });

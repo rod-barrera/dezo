@@ -1,0 +1,86 @@
+.supplement-diary {
+  padding-inline: .7rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--surface);
+}
+
+.supplement-diary h2 {
+  font-size: .92rem;
+  font-weight: 620;
+}
+
+.diary-text-button.supplement-register {
+  display: inline-flex;
+  align-items: center;
+  gap: .27rem;
+  text-decoration: none;
+}
+
+.supplement-entries,
+.supplement-selected {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.supplement-entries li {
+  min-height: 2.75rem;
+  border-top: 1px solid var(--border);
+  font-size: .91rem;
+}
+
+.supplement-entries li > span,
+.supplement-selected strong { overflow-wrap: anywhere; }
+.supplement-pending-label { display: block; font-size: .74rem; }
+
+.diary-text-button.supplement-time-button {
+  flex: none;
+  min-width: 2.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  text-decoration: none;
+}
+
+.app-dialog.supplement-dialog {
+  --dialog-max-width: 25rem;
+  --dialog-bottom-gap: 0px;
+  top: calc(var(--dialog-center-y, 50dvh) + var(--dialog-viewport-height, 100dvh) / 2);
+  transform: translate(-50%, -100%);
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 1rem 1rem 0 0;
+  background: var(--surface);
+}
+
+.supplement-dialog .app-dialog-heading { padding-block: .35rem; }
+.supplement-dialog .app-dialog-heading h2 { font-size: 1.15rem; }
+.supplement-form.stack, .supplement-fields.stack { gap: .55rem; }
+
+.supplement-fields {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.supplement-fields input { background: var(--background); }
+.supplement-fields .diary-time-actions button { text-decoration: none; }
+
+.supplement-selected {
+  padding-inline: .55rem .1rem;
+  border: 1px solid var(--border);
+  border-radius: .62rem;
+  background: var(--surface-raised);
+}
+
+.supplement-selected li + li { border-top: 1px solid var(--border); }
+.supplement-selected strong { font-size: .91rem; font-weight: 610; }
+.diary-search-results.supplement-results { padding: 0; border: 0; }
+.supplement-results svg { color: var(--muted); }
+.button.supplement-create { font-size: .82rem; }
+
+.supplement-new {
+  gap: .28rem;
+  padding-top: .55rem;
+  border-top: 1px solid var(--border);
+}

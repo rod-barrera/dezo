@@ -37,12 +37,20 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 
 - Al abrir Dezo, **Hoy** toma la fecha local del iPhone. Si pasa la medianoche con esa pantalla abierta, el día se actualiza al volver a abrir la app. También se puede elegir otra fecha para consultar o corregir el historial.
 - El encabezado muestra **Hoy** para la fecha actual y una fecha abreviada bajo **Ayer** y **Mañana**. Para los demás días muestra la fecha como título. Deslizar a la derecha muestra el día anterior y deslizar a la izquierda muestra el siguiente con una transición breve. Un gesto corto vuelve al punto de partida. **Volver a Hoy** lleva a la fecha actual.
-- El **Calendario** marca en verde hoy y los días pasados con al menos un alimento guardado. Una comida anotada para el futuro se marca cuando llega su fecha. El calendario también permite saltar a una fecha exacta. En el centro del encabezado, una llama acompaña el número de días de racha. Los siete puntos muestran los registros de la última semana móvil. El aro más grande indica **Hoy** y pasa a verde con la primera comida registrada. La racha cuenta desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
+- El **Calendario** marca en verde hoy y los días pasados con al menos un alimento guardado. Una comida anotada para el futuro se marca cuando llega su fecha. El calendario también permite saltar a una fecha exacta. La llama y el número de días de racha se muestran en el centro de la barra superior. La llama es ámbar a partir de un día de racha y gris en cero. Los siete puntos entre el título de la fecha y el calendario muestran los registros de los últimos siete días. El aro más grande indica **Hoy** y pasa a verde con la primera comida registrada. La racha cuenta desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
 - Cada fecha admite tantas comidas como se necesiten. El nombre es opcional y las comidas sin nombre se muestran como **Comida 1**, **Comida 2**, según su posición del día. La hora se muestra junto al título cuando se registra.
 - El botón **+** junto a las acciones de cada comida muestra un buscador y hasta tres alimentos recientes del Diario. Al escribir, aparecen las coincidencias por nombre o marca. Puedes crear una ficha y añadir varios alimentos en gramos o mililitros. Al guardar, se actualizan el subtotal de la comida y el total del día.
 - Toca un alimento para editar directamente su cantidad o elige **Quitar de la comida** y confirma en el mismo cuadro. Los cambios recalculan el subtotal de la comida y el total del día. Si quitas la última porción, la comida queda disponible para añadir otro alimento.
 - Al editar una cantidad válida desde el formulario de una comida, Dezo recalcula en el momento las calorías y macros del alimento y el subtotal de la comida. **Guardar comida** confirma el registro y actualiza el total del diario.
-- Calorías, selector de meta y macros del día comparten un bloque compacto. Debajo se encuentran los **Indicadores** plegados y **Comidas del día**.
+- Calorías, selector de meta y macros del día comparten un bloque compacto. Debajo se encuentran **Suplementos** y **Comidas del día**.
+
+### Bitácora de suplementos
+
+La tarjeta **Suplementos**, debajo del resumen nutricional, muestra las tomas registradas para la fecha abierta en el Diario. El mismo suplemento puede aparecer más de una vez. La bitácora está disponible aunque todavía no haya comidas para ese día.
+
+**Registrar** abre un panel con el mismo flujo de **Añadir comida**. Se puede buscar en el catálogo por nombre, elegir entre hasta tres recientes o crear un suplemento. Se pueden seleccionar varios tomados juntos, dejar la hora vacía o indicar una hora común, con **Usar hora actual** como atajo. Las tomas de momentos distintos se registran por separado. Al pulsar la hora de una toma se puede corregir o quitar. **Añadir hora** permite completar una toma que se guardó sin hora.
+
+Un suplemento programado que aún no tiene una toma para la fecha aparece como **Pendiente**. Su botón **Registrar** abre el mismo panel con ese suplemento ya seleccionado y la hora opcional. Al guardar, la toma aparece en la bitácora de ese día.
 
 ### Copiar entre fechas
 
@@ -75,9 +83,8 @@ La ficha puede incluir fibra, grasas saturadas, trans, monoinsaturadas y poliins
 - **Corregir la cantidad de una entrada** recalcula solo esa entrada y los subtotales que la incluyen.
 - Si la ficha corresponde a otra marca, cambia la fórmula del producto o necesitas una base distinta para un alimento ya usado, se puede duplicar. Archivar una ficha la retira del buscador y conserva sus aportes en las comidas registradas.
 - Un cero informado se guarda como `0`. Un valor desconocido queda ausente y se muestra como tal. La propuesta para un dato obligatorio faltante es dejar la ficha como borrador e indicar qué campo falta para completarla.
-- Los indicadores adicionales se calculan con los valores disponibles. Si faltan datos, se muestra un total parcial. Azúcares y tipos de grasa se presentan como desgloses de sus macros.
 
-En **Metas → Indicadores nutricionales** puedes elegir qué nutrientes mostrar y configurar un mínimo o máximo diario opcional. El Diario indica cuántos están fuera de tus referencias. Un aporte parcial puede superar un máximo y solo se compara con un mínimo cuando todas las entradas tienen ese dato.
+En **Metas → Indicadores nutricionales** puedes elegir los nutrientes que quieres seguir y configurar un mínimo o máximo diario opcional.
 
 ## Comidas guardadas
 
@@ -87,10 +94,12 @@ La plantilla conserva referencias al catálogo. Una corrección de la ficha se r
 
 ## Metas y perfil
 
-- En **Metas** puedes guardar una **Meta diaria** o dos metas para **Entreno y Descanso**. Las kcal quedan visibles en cada meta y son obligatorias. Proteínas, carbohidratos y grasas se editan en **Macros opcionales**, que aparece plegado al abrir la pantalla. Dos metas iguales se guardan como una meta diaria.
-- Una configuración se aplica desde hoy en adelante. La **Meta diaria** aparece automáticamente en el Diario. Con metas de **Entreno y Descanso**, cada día queda disponible para elegir con **Asignar meta**. Después puedes alternar el tipo con un toque. El Diario siempre muestra cuánto consumiste de cada macro y añade la meta de los macros que configuraste.
-- En **Metas** puedes anticipar el tipo de día para una semana, un mes o un rango desde hoy. Los ajustes manuales se conservan por defecto. Los días anteriores usan la configuración que estaba vigente y la selección de cada fecha. Los días que quedaron pendientes aparecen como **Sin meta asignada** y se pueden corregir desde el Diario cuando tienen metas disponibles.
-- El perfil admite un **peso actual opcional y editable**. Las metas se pueden configurar manualmente. La idea de usar datos personales para sugerir metas queda sujeta a elección y confirmación del usuario. La fórmula y los demás datos de perfil aún están por definir.
+- Al abrir **Metas** aparecen **Entreno y Descanso**, **Calorías y macros** y **Suplementos** en ese orden. Cada sección muestra su configuración vigente y tiene su propio panel para configurar o editar. El panel guarda los cambios de su sección y permite elegir su vigencia. Las próximas vigencias se muestran debajo del resumen con acceso al panel correspondiente.
+- En **Programación** puedes elegir un patrón **Semanal** de Entreno y Descanso o un tipo habitual en **Meta general**. También puedes elegir el tipo de día directamente en el Diario.
+- **Calorías y macros** admite una **Meta única** para todos los días o dos metas por tipo de día. Las kcal son obligatorias al configurar una meta nutricional y los macros son opcionales. El Diario usa el tipo de día para resolver las metas y un ajuste manual afecta solo esa fecha.
+- En **Suplementos** cada suplemento puede programarse en ciertos días de la semana o todos los días. Esta pauta se configura por separado del tipo de día y de las metas nutricionales.
+- La fecha **Vigente desde** admite hoy o una fecha futura. Las programaciones futuras guardadas siguen disponibles para editar. Las fechas anteriores conservan su programación y el tipo de día queda de solo lectura. Los ajustes manuales conservan prioridad sobre el patrón.
+- **Perfil** muestra el nombre o apodo, el peso actual en kg y la estatura en cm. Los tres son opcionales, se editan en un panel aparte y quedan en el respaldo. Las metas se configuran manualmente.
 
 ## Cuadros emergentes
 
@@ -133,23 +142,19 @@ El repositorio público contiene el código de Dezo. Los datos personales se reg
 
 - Mantener la interfaz, las reglas de cálculo y el acceso a IndexedDB en módulos identificables. El modelo incluye alimentos, comidas y entradas, plantillas y sus alimentos, perfiles de meta, metas por fecha y perfil personal.
 - Usar identificadores estables y guardar las fechas del diario como fechas civiles locales. El cálculo de cada nutriente es `valor por 100 × cantidad consumida / 100`, usando gramos o mililitros según la ficha. La unidad se guarda también en cada entrada y el redondeo se aplica al mostrar.
-- Guardar copias y cambios de metas por rango en transacciones completas. Añadir versiones al esquema local para actualizar la app conservando registros existentes.
-- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos nuevos usan la versión 3 para guardar las vigencias de las metas. Se pueden restaurar respaldos de las versiones 1 y 2, con sus cantidades y metas previas.
+- Guardar copias y cambios de programación en transacciones completas. Añadir versiones al esquema local para actualizar la app conservando registros existentes.
+- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos nuevos usan la versión 7 e incluyen los datos opcionales de Perfil. Se pueden restaurar respaldos de las versiones 1 a 6.
 
 ## Orden de trabajo
 
 1. **Cerrar las pantallas pendientes.** Crear y editar alimentos, creación desde una comida, aviso al corregir una ficha usada, copia a fechas con registros, solapamiento de metas y restauración.
 2. **Construir el recorrido principal.** Abrir Hoy, crear un alimento, registrar una comida, ajustar la cantidad en vivo, guardar y corregir la ficha para verificar el recálculo histórico.
-3. **Completar el uso diario.** Comidas guardadas, copias entre fechas, metas por períodos, indicadores nutricionales y respaldo restaurable.
+3. **Completar el uso diario.** Comidas guardadas, copias entre fechas, programación de metas, indicadores nutricionales y respaldo restaurable.
 4. **Probar la instalación real.** Publicar la PWA y probarla en el iPhone desde Inicio. Verificar apertura sin conexión tras la primera carga, persistencia al cerrar y reabrir, comportamiento de Hoy a medianoche y restauración de un respaldo.
 
 Antes de dar por lista la primera versión, comprobar que una corrección del catálogo llega al historial y a las copias, que un cambio de cantidad afecta la entrada correcta, que los ceros se distinguen de datos faltantes y que un respaldo restaurado conserva los vínculos y totales.
 
 ## Futuro e ideas por evaluar
-
-### Más datos en el perfil
-
-Añadir nombre o apodo y altura en cm como campos opcionales. Se propuso también un objetivo personal opcional. La hora y la fecha del pesaje pueden consultarse desde el último registro de **Peso** cuando exista esa sección.
 
 ### Peso
 

@@ -42,27 +42,34 @@ svg { flex-shrink: 0; }
 }
 
 .app-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: .4rem;
   min-height: 4.25rem;
   margin-bottom: .3rem;
 }
 
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: .6rem;
+  display: grid;
+  grid-column: 1;
+  justify-self: start;
+  place-items: center;
+  min-width: 2.75rem;
   min-height: 2.75rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -.035em;
-  text-decoration: none;
+  border-radius: .65rem;
+}
+
+.app-header > .diary-streak-count {
+  grid-column: 2;
+}
+
+.app-header > .section-switcher-trigger {
+  grid-column: 3;
+  justify-self: end;
 }
 
 .brand-mark {
-  flex: 0 0 auto;
   width: 1.8rem;
   height: 1.8rem;
   border: 1px solid var(--border);

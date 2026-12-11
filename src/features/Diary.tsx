@@ -1,14 +1,16 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
-import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Flame, MoreHorizontal, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowRightLeft, Bookmark, Copy, Flame, MoreHorizontal, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import {
-  calculateNutrition, createId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, NUTRIENT_FIELDS, parseNumber, recentDiaryFoods, sameGoalTargets, todayKey,
+  calculateNutrition, createId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isValidTime, parseNumber, recentDiaryFoods, sameGoalTargets, searchableName, todayKey,
 } from '../model'
 import type { AppData, Food, GoalKind, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
 import { countLoggingStreak, shiftCivilDate } from '../calendar'
 import { AppDialog as DiaryDialog } from './AppDialog'
 import { DiaryCalendar } from './DiaryCalendar'
+import { DiaryTimeField } from './DiaryTimeField'
 import { FoodEditor } from './Foods'
+import { SupplementDiary } from './SupplementDiary'
 import './diary.css'
 
 export { DiaryDialog }
@@ -38,22 +40,9 @@ function mealLabel(meal: Pick<Meal, 'id' | 'name'>, meals: Meal[]) {
   return position === -1 ? 'Comida' : `Comida ${position + 1}`
 }
 
-function localTime() {
-  const now = new Date()
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-}
-
 export function foodLabel(food: Food | undefined) {
   if (!food) return 'Alimento sin ficha'
   return food.brand ? `${food.name} · ${food.brand}` : food.name
-}
-
-function searchable(text: string) {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es-CL')
-}
-
-function isValidTime(value: string) {
-  return value === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
 }
 
 function quantityOf(value: string) {
@@ -109,9 +98,9 @@ export function MealComposer({
   const searchId = useId()
   const foodsById = useMemo(() => new Map(foodCatalog.map((food) => [food.id, food])), [foodCatalog])
   const availableFoods = foodCatalog.filter((food) => !food.archived && !food.draft)
-  const filter = searchable(query.trim())
+  const filter = searchableName(query)
   const showingRecents = appendTo && filter === ''
-  const results = showingRecents ? recentFoods : availableFoods.filter((food) => searchable(foodLabel(food)).includes(filter))
+  const results = showingRecents ? recentFoods : availableFoods.filter((food) => searchableName(foodLabel(food)).includes(filter))
   const previews = entries.flatMap((entry) => {
     const quantity = quantityOf(entry.quantity)
     return quantity === null ? [] : [{ ...entry, quantity }]
@@ -185,16 +174,7 @@ export function MealComposer({
           <span>Nombre {nameOptional && <span className="muted">(opcional)</span>}</span>
           <input autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} required={!nameOptional} />
         </label>
-        <div>
-          <label className="field">
-            Hora <span className="muted">(opcional)</span>
-            <input type="time" value={time} onChange={(event) => setTime(event.target.value)} />
-          </label>
-          <div className="diary-time-actions">
-            <button type="button" className="diary-text-button" onClick={() => setTime(localTime())}>Usar hora actual</button>
-            {time && <button type="button" className="diary-text-button" onClick={() => setTime('')}>Quitar hora</button>}
-          </div>
-        </div>
+        <DiaryTimeField value={time} onChange={setTime} />
       </div>}
 
       {entries.map((entry, index) => {
@@ -272,46 +252,40 @@ export function MealComposer({
   )
 }
 
-function DayGoals({ data, date, today, update, entries }: {
+function DayGoals({ data, date, today, update, entries, state }: {
   data: AppData
   date: string
   today: string
   update: UpdateData
   entries: MealEntry[]
+  state: ReturnType<typeof goalStateForDate>
 }) {
   const [choosingGoal, setChoosingGoal] = useState(false)
   const [savingGoal, setSavingGoal] = useState(false)
   const nutrition = calculateNutrition(entries, data.foods)
-  const indicators = NUTRIENT_FIELDS.filter(({ key }) => data.trackedNutrients.includes(key)).map((field) => {
-    const { key } = field
-    const missing = nutrition.missing[key] ?? 0
-    const total = nutrition.totals[key]
-    const { min, max } = data.nutrientLimits?.[key] ?? {}
-    const warning = max !== undefined && total > max ? 'Sobre el máximo'
-      : min !== undefined && missing === 0 && total < min ? 'Bajo el mínimo' : ''
-    const amount = MACROS.some((macro) => macro.key === key) ? formatMacro(total) : formatNumber(total, 2)
-    return { ...field, missing, amount, warning }
-  })
-  const warnings = indicators.filter(({ warning }) => warning).length
-  const { goal, presets: availablePresets } = goalStateForDate(data, date)
+  const { goal, plan, dayKind, presets: availablePresets } = state
   const historical = date < today
+  const hasDayPlan = Boolean(plan?.dayType || plan?.nutrition?.mode === 'by-day' || (plan && dayKind))
   const presets = (['training', 'rest'] as const).flatMap((preset) => {
-    const targets = availablePresets?.[preset]
-    return targets ? [{ preset, targets }] : []
+    const targets = goal?.preset === 'daily' ? goal.targets : availablePresets?.[preset]
+    return targets || hasDayPlan ? [{ preset, targets }] : []
   })
   const onlyPreset = presets.length === 1 ? presets[0].preset : undefined
-  const alternative = goal?.preset === 'training' ? 'rest' : 'training'
+  const alternative = dayKind === 'training' ? 'rest' : 'training'
   const calorieTarget = goal?.targets.calories
   const currentPreset = goal?.preset === 'daily' ? undefined : goal?.preset
   const currentTargets = currentPreset && availablePresets?.[currentPreset]
-  const goalChanged = goal && currentTargets && !sameGoalTargets(goal.targets, currentTargets)
+  const goalChanged = !historical && goal && currentTargets && !sameGoalTargets(goal.targets, currentTargets)
 
   async function selectGoal(preset: GoalKind) {
-    if (savingGoal) return
+    if (savingGoal || historical) return
     setSavingGoal(true)
     try {
       const saved = await update((current) => {
-        const targets = goalStateForDate(current, date).presets?.[preset]
+        if (date < todayKey()) throw new Error('Las metas anteriores se conservan.')
+        const effective = goalStateForDate(current, date)
+        if (effective.plan) return { ...current, dayOverrides: { ...current.dayOverrides, [date]: preset } }
+        const targets = effective.presets?.[preset]
         if (!targets) throw new Error('La meta seleccionada ya no está disponible.')
         return {
           ...current,
@@ -325,7 +299,7 @@ function DayGoals({ data, date, today, update, entries }: {
   }
 
   return (
-    <div className="diary-daily-totals">
+    <>
       <section className="diary-energy" aria-label="Totales de alimentación">
         <div className="diary-inline">
           <div className="diary-energy-heading">
@@ -337,29 +311,28 @@ function DayGoals({ data, date, today, update, entries }: {
               </span>
             </p>
           </div>
-          {goal ? (
-            availablePresets?.[alternative] ? (
+          {dayKind ? (
+            !historical && presets.some(({ preset }) => preset === alternative) ? (
               <button
                 className="button quiet diary-goal-toggle"
                 type="button"
-                aria-label={`Meta actual, ${GOAL_LABELS[goal.preset]}. Cambiar a ${GOAL_LABELS[alternative]}`}
+                aria-label={`Tipo de día, ${GOAL_LABELS[dayKind]}. Cambiar a ${GOAL_LABELS[alternative]}`}
                 onClick={() => void selectGoal(alternative)}
                 disabled={savingGoal}
               >
-                {GOAL_LABELS[goal.preset]} <ArrowRightLeft size={15} aria-hidden="true" />
+                {GOAL_LABELS[dayKind]} <ArrowRightLeft size={15} aria-hidden="true" />
               </button>
-            ) : <span className="muted diary-caption">{GOAL_LABELS[goal.preset]}</span>
-          ) : presets.length > 0 ? (
+            ) : <span className="muted diary-caption">{GOAL_LABELS[dayKind]}</span>
+          ) : !historical && (hasDayPlan || (goal?.preset !== 'daily' && presets.length > 0)) ? (
             <button
               className="button quiet diary-goal-toggle"
               type="button"
-              aria-label={historical ? 'Sin meta asignada. Asignar meta de este día' : undefined}
-              onClick={() => onlyPreset && !historical ? void selectGoal(onlyPreset) : setChoosingGoal(true)}
+              onClick={() => onlyPreset ? void selectGoal(onlyPreset) : setChoosingGoal(true)}
               disabled={savingGoal}
             >
-              {historical ? 'Sin meta asignada' : onlyPreset ? `Asignar ${GOAL_LABELS[onlyPreset]}` : 'Asignar meta'}
+              {onlyPreset ? `Asignar ${GOAL_LABELS[onlyPreset]}` : 'Asignar meta'}
             </button>
-          ) : historical && <span className="muted diary-caption">Sin meta asignada</span>}
+          ) : historical && !goal && <span className="muted diary-caption">Sin meta asignada</span>}
         </div>
         {calorieTarget !== undefined && (
           <>
@@ -374,33 +347,16 @@ function DayGoals({ data, date, today, update, entries }: {
           })}
         </dl>
       </section>
-      {entries.length > 0 && indicators.length > 0 && (
-        <details className="diary-indicators" key={date}>
-          <summary><span>Indicadores</span>{warnings > 0 && <small className="diary-indicator-warning">{warnings} por revisar</small>}<ChevronDown size={16} aria-hidden="true" /></summary>
-          <dl>
-            {indicators.map(({ key, label, unit, missing, amount, warning }) => (
-              <div key={key}>
-                <dt>{label}</dt>
-                <dd>
-                  {missing === entries.length ? 'Sin datos' : `${amount} ${unit}`}
-                  {missing > 0 && missing < entries.length && <small> · parcial</small>}
-                  {warning && <small className="diary-indicator-warning"> · {warning}</small>}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      )}
       {choosingGoal && <DiaryDialog title="Asignar meta del día" onClose={() => setChoosingGoal(false)} closeDisabled={savingGoal}>
         <div className="stack">
           {presets.map(({ preset, targets }) => (
             <button type="button" className="button" key={preset} disabled={savingGoal} onClick={() => void selectGoal(preset)}>
-              {GOAL_LABELS[preset]} · {formatNumber(targets.calories, 0)} kcal
+              {GOAL_LABELS[preset]}{targets && ` · ${formatNumber(targets.calories, 0)} kcal`}
             </button>
           ))}
         </div>
       </DiaryDialog>}
-    </div>
+    </>
   )
 }
 
@@ -713,8 +669,19 @@ type DaySwipe = {
   offset: number
 }
 
-function DiaryStreak({ today, loggedDates }: { today: string; loggedDates: ReadonlySet<string> }) {
+export function DiaryStreakCount({ today, loggedDates }: { today: string; loggedDates: ReadonlySet<string> }) {
   const streak = countLoggingStreak(today, loggedDates)
+
+  return (
+    <p className="diary-streak-count" data-active={streak > 0} role="status" aria-label="Racha">
+      <Flame size={15} strokeWidth={1.7} aria-hidden="true" />
+      <strong>{formatNumber(streak, 0)}</strong>
+      <span className="diary-streak-label"> {streak === 1 ? 'día seguido' : 'días seguidos'}</span>
+    </p>
+  )
+}
+
+function DiaryStreakDays({ today, loggedDates }: { today: string; loggedDates: ReadonlySet<string> }) {
   const recent = Array.from({ length: 7 }, (_, index) => shiftCivilDate(today, index - 6))
   const todayLogged = loggedDates.has(today)
   const previousTodayLogged = useRef(todayLogged)
@@ -728,26 +695,21 @@ function DiaryStreak({ today, loggedDates }: { today: string; loggedDates: Reado
   }, [todayLogged])
 
   return (
-    <div className="diary-streak">
-      <p role="status" aria-label="Racha">
-        <Flame size={15} strokeWidth={1.7} aria-hidden="true" />
-        <strong>{formatNumber(streak, 0)}</strong>
-        <span className="diary-streak-label"> {streak === 1 ? 'día seguido' : 'días seguidos'}</span>
-      </p>
-      <div className="diary-streak-dots" role="img" aria-label={`Últimos siete días. ${recent.map((day) => `${day === today ? 'Hoy, ' : ''}${dayLabel(day)} ${loggedDates.has(day) ? 'con registro' : 'sin registro'}`).join(', ')}`}>
-        {recent.map((day) => {
-          const isToday = day === today
-          return <span key={day} ref={isToday ? currentDot : undefined} data-today={isToday ? '' : undefined} data-logged={loggedDates.has(day)} aria-hidden="true" />
-        })}
-      </div>
+    <div className="diary-streak-dots" role="img" aria-label={`Últimos siete días. ${recent.map((day) => `${day === today ? 'Hoy, ' : ''}${dayLabel(day)} ${loggedDates.has(day) ? 'con registro' : 'sin registro'}`).join(', ')}`}>
+      {recent.map((day) => {
+        const isToday = day === today
+        return <span key={day} ref={isToday ? currentDot : undefined} data-today={isToday ? '' : undefined} data-logged={loggedDates.has(day)} aria-hidden="true" />
+      })}
     </div>
   )
 }
 
-export function Diary({ data, update, date, setDate }: {
+export function Diary({ data, update, date, today, loggedDates, setDate }: {
   data: AppData
   update: UpdateData
   date: string
+  today: string
+  loggedDates: ReadonlySet<string>
   setDate: (date: string) => void
 }) {
   const [overlay, setOverlay] = useState<DiaryOverlay | null>(null)
@@ -759,8 +721,7 @@ export function Diary({ data, update, date, setDate }: {
   const meals = data.meals.filter((meal) => meal.date === date)
   const mealsWithFood = meals.filter((meal) => meal.entries.length > 0)
   const entries = meals.flatMap((meal) => meal.entries)
-  const loggedDates = useMemo(() => new Set(data.meals.filter((meal) => meal.entries.length > 0).map((meal) => meal.date)), [data.meals])
-  const today = todayKey()
+  const dayGoals = goalStateForDate(data, date)
   const relativeDate = today === date ? 'Hoy' : date === shiftCivilDate(today, -1) ? 'Ayer' : date === shiftCivilDate(today, 1) ? 'Mañana' : null
   const dateFormatter = relativeDate ? abbreviatedDate : date.slice(0, 4) === today.slice(0, 4) ? shortDate : shortDateWithYear
   const formattedDate = dateFormatter.format(new Date(`${date}T00:00:00Z`))
@@ -883,14 +844,15 @@ export function Diary({ data, update, date, setDate }: {
             <h1>{relativeDate ?? <time dateTime={date}>{formattedDate}</time>}</h1>
             {relativeDate && date !== today && <time className="muted" dateTime={date}>{formattedDate}</time>}
           </div>
-          <DiaryStreak today={today} loggedDates={loggedDates} />
+          <DiaryStreakDays today={today} loggedDates={loggedDates} />
           <div className="diary-date-actions">
             {date !== today && <button type="button" className="diary-icon-button" title="Volver a Hoy" aria-label="Volver a Hoy" onClick={() => setDate(today)}><Undo2 size={17} aria-hidden="true" /></button>}
             <DiaryCalendar date={date} today={today} loggedDates={loggedDates} setDate={setDate} />
           </div>
         </header>
 
-        <DayGoals key={date} data={data} update={update} date={date} today={today} entries={entries} />
+        <DayGoals key={date} data={data} update={update} date={date} today={today} entries={entries} state={dayGoals} />
+        <SupplementDiary key={`supplements-${date}`} log={data.supplements} plan={dayGoals.plan} date={date} today={today} update={update} />
 
         <section className="stack diary-meals" aria-label="Comidas del día">
           <div className="diary-inline diary-meals-heading">
