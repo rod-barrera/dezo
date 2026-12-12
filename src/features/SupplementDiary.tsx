@@ -1,7 +1,7 @@
 import { ChevronDown, Circle, CircleCheck, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { automaticDiaryTime, compareDiaryTimes, isValidTime, searchableName } from '../model'
+import { automaticDiaryTime, compareDiaryTimes, isValidTime, requireToday, searchableName } from '../model'
 import type { GoalPlan, SupplementIntake, SupplementLogData, UpdateData } from '../model'
 import { addSupplementIntakes, recentSupplements, supplementScheduleProgress } from '../supplements'
 import { AppDialog } from './AppDialog'
@@ -32,9 +32,11 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
   const intakes = log.intakes.filter((item) => item.date === date).sort(compareDiaryTimes)
   const { total, pending } = supplementScheduleProgress(log, plan, date)
   const done = total - pending.length
-  const status = date > today ? 'future' : pending.length ? 'pending' : 'complete'
+  const editable = date === today
+  const status = date > today ? 'future' : !pending.length ? 'complete' : editable ? 'pending' : 'missed'
   const ProgressIcon = status === 'complete' ? CircleCheck : Circle
   const editing = overlay?.kind === 'edit' ? intakes.find((item) => item.id === overlay.intakeId) : undefined
+  const Row = editable ? 'button' : 'div'
 
   function close() { setOverlay(null) }
 
@@ -52,18 +54,18 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
             <ChevronDown className="supplement-chevron" size={15} aria-hidden="true" />
           </button>
         </h2>
-        <button type="button" ref={register} className="diary-icon-button" aria-label="Registrar suplemento" title="Registrar suplemento" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'register' })}>
+        {editable && <button type="button" ref={register} className="diary-icon-button" aria-label="Registrar suplemento" title="Registrar suplemento" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'register' })}>
           <Plus size={18} aria-hidden="true" />
-        </button>
+        </button>}
       </header>
       <div id={details} hidden={!expanded}>
         {!pending.length && !intakes.length && <p className="muted diary-caption supplement-empty">Aún no hay tomas registradas.</p>}
-        {pending.length > 0 && <ul className="supplement-entries" aria-label="Suplementos pendientes">
+        {pending.length > 0 && <ul className="supplement-entries" aria-label={status === 'missed' ? 'Suplementos sin registrar' : 'Suplementos pendientes'}>
           {pending.map(({ id, name }) => <li key={id}>
-            <button type="button" className="supplement-row" aria-haspopup="dialog" aria-label={`${name}, pendiente. Registrar toma`} onClick={() => setOverlay({ kind: 'register', initialName: name })}>
+            <Row className="supplement-row" {...(editable && { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `${name}, pendiente. Registrar toma`, onClick: () => setOverlay({ kind: 'register', initialName: name }) })}>
               <Circle className="supplement-status" size={16} aria-hidden="true" />
               <span>{name}</span>
-            </button>
+            </Row>
           </li>)}
         </ul>}
         {intakes.length > 0 && (
@@ -72,18 +74,18 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
               const name = names.get(item.supplementId) ?? 'Suplemento'
               return (
                 <li key={item.id}>
-                  <button type="button" className="supplement-row" aria-haspopup="dialog" aria-label={`${name}, registrado${item.time ? ` a las ${item.time}` : ''}. Editar toma`} onClick={() => setOverlay({ kind: 'edit', intakeId: item.id })}>
+                  <Row className="supplement-row" {...(editable && { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `${name}, registrado${item.time ? ` a las ${item.time}` : ''}. Editar toma`, onClick: () => setOverlay({ kind: 'edit', intakeId: item.id }) })}>
                     <CircleCheck className="supplement-status supplement-status-logged" size={16} aria-hidden="true" />
                     <span>{name}</span>
                     {item.time && <time className="diary-entry-time" dateTime={item.time}>{item.time}</time>}
-                  </button>
+                  </Row>
                 </li>
               )
             })}
           </ul>
         )}
       </div>
-      {overlay?.kind === 'register' && (
+      {editable && overlay?.kind === 'register' && (
         <SupplementDialog
           log={log}
           date={date}
@@ -95,7 +97,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
           onSaved={() => { setExpanded(true); close() }}
         />
       )}
-      {editing && (
+      {editable && editing && (
         <EditSupplementIntake
           key={editing.id}
           intake={editing}
@@ -156,7 +158,10 @@ function SupplementDialog({ log, date, today, autoTime, update, initialName, onC
     setSaving(true)
     setError('')
     try {
-      const saved = await update((current) => addSupplementIntakes(current, date, savedTime, selected))
+      const saved = await update((current) => {
+        requireToday(date)
+        return addSupplementIntakes(current, date, savedTime, selected)
+      })
       if (saved) onSaved()
       else setError('No se pudo guardar. Intenta otra vez.')
     } finally {
@@ -244,7 +249,9 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved }: {
     try {
       const saved = await update((current) => {
         const log = current.supplements
-        if (!log?.intakes.some(({ id }) => id === intake.id)) throw new Error('La toma ya no existe.')
+        const latest = log?.intakes.find(({ id }) => id === intake.id)
+        if (!log || !latest) throw new Error('La toma ya no existe.')
+        requireToday(latest.date)
         const intakes = log.intakes.map((item) => item.id === intake.id ? { ...item, time: time || null } : item)
         return { ...current, supplements: { ...log, intakes } }
       })
@@ -260,7 +267,9 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved }: {
     try {
       const saved = await update((current) => {
         const log = current.supplements
-        if (!log) return current
+        const latest = log?.intakes.find(({ id }) => id === intake.id)
+        if (!log || !latest) return current
+        requireToday(latest.date)
         const intakes = log.intakes.filter(({ id }) => id !== intake.id)
         return { ...current, supplements: { ...log, intakes } }
       })

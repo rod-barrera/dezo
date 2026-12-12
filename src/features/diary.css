@@ -1,5 +1,8 @@
 .diary-view {
   --diary-logged: #79cfa0;
+  flex: 1;
+  align-content: start;
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   overflow-x: clip;
   overflow-clip-margin: .4rem;
   touch-action: pan-y pinch-zoom;
@@ -29,9 +32,14 @@
 }
 
 .diary-date-heading h1 {
+  display: flex;
+  align-items: center;
+  gap: .2rem;
   font-size: clamp(1rem, 4.75vw, 1.65rem);
   overflow-wrap: anywhere;
 }
+
+.diary-date-lock { color: var(--muted); }
 
 .diary-date-short,
 .diary-date-year {
@@ -294,13 +302,25 @@
 }
 
 .diary-meal-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: .35rem;
 }
 
-.diary-meal-label {
-  flex: 1;
-  min-width: 0;
+.diary-meal-time {
+  grid-column: 2;
+  justify-self: end;
+  min-width: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: .35rem;
+  background: transparent;
+  text-align: end;
+  white-space: nowrap;
 }
+
+button.diary-meal-time { min-height: 2.75rem; }
+.diary-meal-add { grid-column: 3; }
 
 .diary-meal-header h3 {
   font-size: 1rem;
@@ -318,20 +338,7 @@
   overflow-wrap: anywhere;
 }
 
-.diary-meal-label[data-has-time='true'] .diary-meal-title {
-  min-height: 1.5rem;
-}
-
 .diary-meal-title:active { background: var(--surface-raised); }
-
-.diary-meal-time {
-  display: block;
-  min-height: 1.5rem;
-  padding: 0 0 .2rem;
-  border: 0;
-  background: transparent;
-  text-align: start;
-}
 
 .diary-entry-time {
   color: var(--muted);
@@ -694,6 +701,7 @@
 
 @media (hover: hover) {
   .diary-meal-title:hover,
+  button.diary-meal-time:hover,
   .diary-icon-button:hover,
   .diary-text-button:hover {
     background: var(--surface-raised);

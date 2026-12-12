@@ -25,7 +25,7 @@ export function SectionSwitcher() {
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
-        <CurrentIcon size={18} strokeWidth={1.65} aria-hidden="true" />
+        <CurrentIcon size={20} strokeWidth={1.65} aria-hidden="true" />
       </button>
       {open && (
         <AppDialog title="Secciones" className="section-switcher-dialog" onClose={() => setOpen(false)}>

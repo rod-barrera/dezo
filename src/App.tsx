@@ -75,7 +75,7 @@ export function App() {
   const [loadError, setLoadError] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [backup, setBackup] = useState<Backup | null>(null);
-  const today = todayKey();
+  const [today, setToday] = useState(todayKey);
   const meals = data?.meals;
   const foods = data?.foods;
   const loggedDates = useMemo(() => new Set(meals?.filter((meal) => meal.entries.length > 0).map((meal) => meal.date)), [meals]);
@@ -88,6 +88,24 @@ export function App() {
     window.location.reload();
   }, []);
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({ onNeedReload: reloadAfterUpdate });
+
+  useEffect(() => {
+    let timer: number;
+    function refreshToday() {
+      const now = new Date();
+      setToday(todayKey(now));
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refreshToday, midnight.getTime() - now.getTime());
+    }
+    refreshToday();
+    document.addEventListener("visibilitychange", refreshToday);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refreshToday);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -200,15 +218,17 @@ export function App() {
           setDate(todayKey());
           goTo("diary");
         }} aria-label="Dezo, ir a Hoy">
-          <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="35" height="35" />
+          <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="44" height="44" />
         </a>
         <SectionSwitcher />
       </header>
-      <main className="app-main" id="contenido">
+      <main className={`app-main${page === "diary" && data && !loadError ? " app-main-diary" : ""}`} id="contenido">
         {needRefresh && (
-          <div className="app-update panel row">
-            <p>Hay una versión nueva.</p>
-            <button className="button" onClick={() => void applyUpdate()}>Actualizar</button>
+          <div className="app-update-slot">
+            <div className="app-update panel row">
+              <p>Hay una versión nueva.</p>
+              <button className="button" onClick={() => void applyUpdate()}>Actualizar</button>
+            </div>
           </div>
         )}
         {loadError ? (
@@ -222,9 +242,9 @@ export function App() {
         ) : page === "diary" ? (
           <Diary data={data} update={update} date={date} today={today} loggedDates={loggedDates} recentFoods={recentFoods} setDate={setDate} />
         ) : page === "foods" ? (
-          <Foods data={data} update={update} />
+          <Foods data={data} update={update} today={today} />
         ) : page === "saved" ? (
-          <SavedMeals data={data} update={update} date={date} recentFoods={recentFoods} onOpenDiary={(target) => {
+          <SavedMeals data={data} update={update} recentFoods={recentFoods} onOpenDiary={(target) => {
             setDate(target);
             goTo("diary");
           }} />

@@ -1,5 +1,5 @@
-import { Archive, ArchiveRestore, ChevronRight, Copy, Plus, Search } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { Archive, ArchiveRestore, ChevronRight, Copy, Lock, Plus, Search } from 'lucide-react'
+import { useId, useMemo, useRef, useState } from 'react'
 import {
   BASE_NUTRIENTS,
   NUTRIENT_FIELDS,
@@ -7,8 +7,10 @@ import {
   formatMacro,
   formatNumber,
   formatNumberInput,
+  historicalFoodIds,
   parseMacroNumber,
   parseNumber,
+  todayKey,
   type AppData,
   type Food,
   type NutrientKey,
@@ -22,6 +24,7 @@ type FoodEditorProps = {
   food?: Food
   affectedEntries?: number
   unitLocked?: boolean
+  readOnly?: boolean
   busy?: boolean
   onSave: (food: Food) => void | Promise<void>
   onCancel: () => void
@@ -34,6 +37,7 @@ export function FoodEditor({
   food,
   affectedEntries = 0,
   unitLocked = false,
+  readOnly = false,
   busy = false,
   onSave,
   onCancel,
@@ -60,7 +64,7 @@ export function FoodEditor({
   const unitConflict = unitLocked && unit !== food?.unit
 
   async function saveEditor(draft = false) {
-    if (saving || busy || unitConflict) return
+    if (readOnly || saving || busy || unitConflict) return
 
     const nextErrors: FieldErrors = {}
     const nutrition: Food['nutrition'] = {}
@@ -150,14 +154,16 @@ export function FoodEditor({
       }}
       noValidate
     >
-      {affectedEntries > 0 && (
+      {readOnly ? (
+        <p className="food-impact">Esta ficha se usó en un día anterior. Puedes duplicarla para crear una versión nueva.</p>
+      ) : affectedEntries > 0 && (
         <p className="food-impact">
           Al corregir los valores, se {affectedEntries === 1 ? 'recalculará' : 'recalcularán'}{' '}
           {formatNumber(affectedEntries, 0)} {affectedEntries === 1 ? 'registro del diario' : 'registros del diario'}.
           Para una marca o fórmula distinta, puedes duplicar la ficha.
         </p>
       )}
-      <fieldset disabled={saving || busy} className="stack food-fieldset">
+      <fieldset disabled={readOnly || saving || busy} className="stack food-fieldset">
         <label className="field food-label" htmlFor={`${inputId}-name`}>
           <span>Nombre</span>
           <input
@@ -181,14 +187,14 @@ export function FoodEditor({
               id={`${inputId}-unit`}
               value={unit}
               disabled={unitLocked}
-              aria-describedby={unitLocked ? `${inputId}-unit-note` : undefined}
+              aria-describedby={unitLocked && !readOnly ? `${inputId}-unit-note` : undefined}
               onChange={(event) => setUnit(event.target.value === 'ml' ? 'ml' : 'g')}
             >
               <option value="g">Por 100 g</option>
               <option value="ml">Por 100 ml</option>
             </select>
           </div>
-          {unitLocked && (
+          {unitLocked && !readOnly && (
             <p id={`${inputId}-unit-note`} className="food-unit-note muted">
               {unitConflict
                 ? 'Esta ficha cambió mientras la editabas. Vuelve a abrirla para guardar.'
@@ -207,11 +213,11 @@ export function FoodEditor({
             </div>
           </details>
         </section>
-        {Object.keys(errors).length > 0 && (
+        {!readOnly && Object.keys(errors).length > 0 && (
           <p className="food-error" role="alert">Revisa los campos marcados antes de guardar.</p>
         )}
-        {saveError && <p className="food-error" role="alert">No se pudo guardar el alimento. Inténtalo otra vez.</p>}
-        <div className="food-actions">
+        {!readOnly && saveError && <p className="food-error" role="alert">No se pudo guardar el alimento. Inténtalo otra vez.</p>}
+        {!readOnly && <div className="food-actions">
           <button type="button" className="button quiet" onClick={onCancel}>Cancelar</button>
           {canSaveDraft && (
             <button type="button" className="button" onClick={() => void saveEditor(true)}>
@@ -219,7 +225,7 @@ export function FoodEditor({
             </button>
           )}
           <button className="button primary" type="submit" disabled={unitConflict}>Guardar alimento</button>
-        </div>
+        </div>}
       </fieldset>
     </form>
   )
@@ -230,7 +236,7 @@ type Selection =
   | { kind: 'edit'; id: string }
   | { kind: 'duplicate'; food: Food }
 
-type FoodsProps = { data: AppData; update: UpdateData }
+type FoodsProps = { data: AppData; update: UpdateData; today: string }
 
 function searchText(value: string) {
   return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es-CL')
@@ -241,7 +247,7 @@ function foodIsUsed(data: AppData, foodId: string) {
     || data.templates.some(({ entries }) => entries.some((entry) => entry.foodId === foodId))
 }
 
-function FoodRow({ food, onEdit }: { food: Food; onEdit: () => void }) {
+function FoodRow({ food, readOnly, onOpen }: { food: Food; readOnly: boolean; onOpen: () => void }) {
   const { calories, protein, carbs, fat } = food.nutrition
   const macros = [
     { name: 'Proteínas', label: 'Prot.', amount: protein },
@@ -251,13 +257,14 @@ function FoodRow({ food, onEdit }: { food: Food; onEdit: () => void }) {
 
   return (
     <li>
-      <button type="button" className="food-row" aria-haspopup="dialog" onClick={onEdit}>
+      <button type="button" className="food-row" aria-haspopup="dialog" onClick={onOpen}>
         <span className="food-row-header">
           <span className="food-row-title">
             <span className="food-row-name">{food.name}</span>
             {food.brand && <span className="food-row-brand muted"> · {food.brand}</span>}
           </span>
           <span className="food-row-meta">
+            {readOnly && <><Lock size={12} aria-hidden="true" /><span className="visually-hidden">Solo lectura</span></>}
             {food.draft && <small className="muted">Borrador</small>}
             <span className="food-row-energy">
               {calories !== undefined && <strong>{formatNumber(calories, 2)} kcal</strong>}
@@ -279,17 +286,19 @@ function FoodRow({ food, onEdit }: { food: Food; onEdit: () => void }) {
   )
 }
 
-export function Foods({ data, update }: FoodsProps) {
+export function Foods({ data, update, today }: FoodsProps) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Selection | null>(null)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const lockedFoods = useMemo(() => historicalFoodIds(data.meals, today), [data.meals, today])
 
   const selectedFood = selected?.kind === 'edit'
     ? data.foods.find((food) => food.id === selected.id)
     : selected?.kind === 'duplicate'
       ? selected.food
       : undefined
+  const readOnly = selected?.kind === 'edit' && lockedFoods.has(selected.id)
   const affectedEntries = selected?.kind === 'edit' && selectedFood
     ? data.meals.reduce(
         (count, meal) => count + meal.entries.filter((entry) => entry.foodId === selectedFood.id).length,
@@ -324,6 +333,9 @@ export function Foods({ data, update }: FoodsProps) {
     try {
       const ok = await update((current) => {
         const existing = current.foods.find((item) => item.id === food.id)
+        if (existing && historicalFoodIds(current.meals, todayKey()).has(food.id)) {
+          throw new Error('La ficha ya se usó en un día anterior.')
+        }
         if (existing && existing.unit !== food.unit && foodIsUsed(current, food.id)) {
           throw new Error('La ficha ya tiene porciones registradas con su unidad actual.')
         }
@@ -395,7 +407,7 @@ export function Foods({ data, update }: FoodsProps) {
       {notice && <p role="status" className="muted food-notice">{notice}</p>}
       {active.length > 0 && (
         <ul className="food-list" aria-label="Alimentos del catálogo">
-          {active.map((food) => <FoodRow key={food.id} food={food} onEdit={() => edit(food)} />)}
+          {active.map((food) => <FoodRow key={food.id} food={food} readOnly={lockedFoods.has(food.id)} onOpen={() => edit(food)} />)}
         </ul>
       )}
       {matches.length === 0 && (
@@ -407,7 +419,7 @@ export function Foods({ data, update }: FoodsProps) {
         <details className="food-extras" open={terms.length > 0 || active.length === 0}>
           <summary>Archivados ({archived.length})</summary>
           <ul className="food-list">
-            {archived.map((food) => <FoodRow key={food.id} food={food} onEdit={() => edit(food)} />)}
+            {archived.map((food) => <FoodRow key={food.id} food={food} readOnly={lockedFoods.has(food.id)} onOpen={() => edit(food)} />)}
           </ul>
         </details>
       )}
@@ -421,7 +433,7 @@ export function Foods({ data, update }: FoodsProps) {
       </button>
       {selected && (
         <AppDialog
-          title={selected.kind === 'duplicate' ? 'Duplicar alimento' : selected.kind === 'edit' ? 'Editar alimento' : 'Nuevo alimento'}
+          title={readOnly ? 'Ficha de alimento' : selected.kind === 'duplicate' ? 'Duplicar alimento' : selected.kind === 'edit' ? 'Editar alimento' : 'Nuevo alimento'}
           onClose={closeEditor}
           closeDisabled={busy}
         >
@@ -431,6 +443,7 @@ export function Foods({ data, update }: FoodsProps) {
               food={selectedFood}
               affectedEntries={affectedEntries}
               unitLocked={selected.kind === 'edit' && selectedFood ? foodIsUsed(data, selectedFood.id) : false}
+              readOnly={readOnly}
               busy={busy}
               onSave={save}
               onCancel={closeEditor}

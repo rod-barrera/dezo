@@ -127,6 +127,14 @@ export function todayKey(date = new Date()): string {
   return year + "-" + month + "-" + day;
 }
 
+export function requireToday(date: string, today = todayKey()): void {
+  if (date !== today) throw new Error("Solo puedes cambiar los registros de Hoy.");
+}
+
+export function historicalFoodIds(meals: readonly Meal[], today: string): Set<string> {
+  return new Set(meals.filter((meal) => meal.date < today).flatMap((meal) => meal.entries.map(({ foodId }) => foodId)));
+}
+
 export function localTime(date = new Date()): string {
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");

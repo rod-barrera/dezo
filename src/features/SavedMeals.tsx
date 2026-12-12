@@ -1,26 +1,28 @@
 import { useState } from 'react'
 import { Bookmark, Plus } from 'lucide-react'
-import { createId, formatNumber } from '../model'
+import { createId, formatNumber, requireToday, todayKey } from '../model'
 import type { AppData, Food, MealTemplate, UpdateData } from '../model'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
-import { DiaryDialog, MealComposer, NutritionLine, foodLabel, freshEntries } from './Diary'
+import { DiaryDialog, MealComposer, NutritionLine, dayLabel, foodLabel, freshEntries } from './Diary'
 
-type SavedMealAction = { kind: 'create' } | { kind: 'edit' | 'use' | 'delete'; template: MealTemplate }
+type SavedMealAction = { kind: 'create' } | { kind: 'edit' | 'delete'; template: MealTemplate }
+  | { kind: 'use'; template: MealTemplate; date: string }
 
-export function SavedMeals({ data, update, date, recentFoods, onOpenDiary }: {
+export function SavedMeals({ data, update, recentFoods, onOpenDiary }: {
   data: AppData
   update: UpdateData
-  date: string
   recentFoods: Food[]
   onOpenDiary: (date: string) => void
 }) {
   const [action, setAction] = useState<SavedMealAction | null>(null)
-  const [destination, setDestination] = useState(date)
   const foodsById = new Map(data.foods.map((food) => [food.id, food]))
   const close = () => setAction(null)
 
   function addFood(food: Food) {
-    return update((current) => ({ ...current, foods: [...current.foods, food] }))
+    return update((current) => {
+      if (action?.kind === 'use') requireToday(action.date)
+      return { ...current, foods: [...current.foods, food] }
+    })
   }
 
   return (
@@ -51,10 +53,7 @@ export function SavedMeals({ data, update, date, recentFoods, onOpenDiary }: {
           </ul>
           <NutritionLine entries={template.entries} foods={data.foods} />
           <div className="diary-inline diary-confirm-actions">
-            <button className="button primary" type="button" onClick={() => {
-              setDestination(date)
-              setAction({ kind: 'use', template })
-            }}>Usar comida</button>
+            <button className="button primary" type="button" onClick={() => setAction({ kind: 'use', template, date: todayKey() })}>Usar comida</button>
             <button className="button quiet" type="button" onClick={() => setAction({ kind: 'edit', template })}>Editar</button>
             <button className="button quiet" type="button" onClick={() => setAction({ kind: 'delete', template })}>Borrar</button>
           </div>
@@ -70,11 +69,10 @@ export function SavedMeals({ data, update, date, recentFoods, onOpenDiary }: {
         </DiaryDialog>
       ) : action && (
         <DiaryDialog title={{ create: 'Nueva comida guardada', edit: 'Editar comida guardada', use: 'Usar comida guardada' }[action.kind]} onClose={close}>
+          {action.kind === 'use' && <p className="diary-caption diary-composer-date">Destino · <time dateTime={action.date}>{dayLabel(action.date)}</time></p>}
           <MealComposer
             initial={action.kind === 'create' ? undefined : action.template}
-            date={action.kind === 'use' ? destination : undefined}
-            setDate={action.kind === 'use' ? setDestination : undefined}
-            autoTimeDate={action.kind === 'use' && data.diaryPreferences?.mealTime ? destination : undefined}
+            autoTimeDate={action.kind === 'use' && data.diaryPreferences?.mealTime ? action.date : undefined}
             foodCatalog={data.foods}
             recentFoods={recentFoods}
             onAddFood={addFood}
@@ -82,11 +80,14 @@ export function SavedMeals({ data, update, date, recentFoods, onOpenDiary }: {
             submitLabel={action.kind === 'use' ? 'Añadir al diario' : 'Guardar plantilla'}
             onSave={async (fields) => {
               if (action.kind === 'use') {
-                const meal = { ...fields, id: createId(), date: destination, entries: freshEntries(fields.entries) }
-                const saved = await update((current) => ({ ...current, meals: [...current.meals, meal] }))
+                const meal = { ...fields, id: createId(), date: action.date, entries: freshEntries(fields.entries) }
+                const saved = await update((current) => {
+                  requireToday(meal.date)
+                  return { ...current, meals: [...current.meals, meal] }
+                })
                 if (saved) {
                   close()
-                  onOpenDiary(destination)
+                  onOpenDiary(meal.date)
                 }
                 return saved
               }

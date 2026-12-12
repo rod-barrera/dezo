@@ -36,6 +36,7 @@
 }
 
 .supplement-progress[data-status='pending'] svg { color: var(--amber); }
+.supplement-progress[data-status='missed'] svg { color: #ee9c99; }
 .supplement-progress[data-status='complete'] svg { color: var(--diary-logged); }
 .supplement-chevron { color: var(--muted); }
 .supplement-toggle[aria-expanded='true'] .supplement-chevron { rotate: 180deg; }
@@ -71,7 +72,7 @@
 }
 
 @media (hover: hover) {
-  .supplement-row:hover { background: var(--surface-raised); }
+  button.supplement-row:hover { background: var(--surface-raised); }
 }
 
 .supplement-row > span,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
 import { addSupplementIntakes, addSupplementToCatalog, recentSupplements, supplementScheduleProgress } from "../src/supplements.ts";
-import { automaticDiaryTime, calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, recentDiaryFoods, todayKey, type Food, type Meal } from "../src/model.ts";
+import { automaticDiaryTime, calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, historicalFoodIds, parseMacroNumber, parseNumber, recentDiaryFoods, requireToday, todayKey, type Food, type Meal } from "../src/model.ts";
 import type { MealEntry } from "../src/model.ts";
 import { goalStateForDate, setGoalPlan, setGoalRule, type GoalPlan } from "../src/model.ts";
 
@@ -20,6 +20,19 @@ const milk: Food = {
   unit: "ml",
   nutrition: { calories: 52, protein: 3.2, fat: 1.9, carbs: 5.2, sugar: 5.2, sodium: 42 },
 };
+
+test("el historial protege las fichas usadas antes de hoy y el Diario solo admite cambios en hoy", () => {
+  const today = "2026-12-12";
+  const meal = (date: string, foodId: string): Meal => ({
+    id: date, date, name: "", time: null, entries: [{ id: date, foodId, quantity: 100, unit: "g" }],
+  });
+  const meals = [meal("2026-12-10", "avena"), meal("2026-12-11", "fruta"), meal(today, "fruta"), meal(today, "pan"), meal("2026-12-13", "arroz")];
+
+  assert.deepEqual(historicalFoodIds(meals, today), new Set(["avena", "fruta"]));
+  assert.doesNotThrow(() => requireToday(today, today));
+  assert.throws(() => requireToday("2026-12-11", today), /registros de Hoy/);
+  assert.throws(() => requireToday("2026-12-13", today), /registros de Hoy/);
+});
 
 test("los recientes toman hasta cinco alimentos disponibles y distintos de las últimas fechas registradas", () => {
   const third = { ...yogurt, id: "avena" };

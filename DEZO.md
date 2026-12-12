@@ -35,10 +35,10 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 
 ## Diario
 
-- Al abrir Dezo, **Hoy** toma la fecha local del iPhone. Si pasa la medianoche con esa pantalla abierta, el día se actualiza al volver a abrir la app. También se puede elegir otra fecha para consultar o corregir el historial.
-- El encabezado muestra **Ayer**, **Hoy** o **Mañana** en una sola línea. Para los demás días usa una fecha corta, por ejemplo **14 dic**, con el año si es distinto del actual. **Volver a Hoy** aparece junto al título al consultar otra fecha. Deslizar a la derecha muestra el día anterior y deslizar a la izquierda muestra el siguiente con una transición breve. Un gesto corto vuelve al punto de partida.
+- **Hoy** usa la fecha local del dispositivo. Solo se pueden añadir, modificar o eliminar registros de Hoy, incluidos el tipo de día, las comidas, sus cantidades y las tomas de suplementos. Las demás fechas se pueden consultar. El candado delante de la fecha identifica el historial.
+- El encabezado muestra **Ayer**, **Hoy** o **Mañana** en una sola línea. Para los demás días usa una fecha corta, por ejemplo **14 dic**, con el año si es distinto del actual. **Volver a Hoy** aparece junto al título al consultar otra fecha. Deslizar a la derecha muestra el día anterior y deslizar a la izquierda muestra el siguiente con una transición breve. El gesto funciona en toda la superficie del Diario, incluido el fondo vacío y los controles pulsables. Un deslizamiento cancela el toque. Un gesto corto vuelve al punto de partida.
 - La tira de racha va al centro del encabezado del Diario, sobre el fondo. Muestra seis días pasados, **Hoy** con el aro más grande y dos días futuros con aros punteados. Un día pasa a verde cuando tiene al menos un alimento guardado y llega su fecha. Al tocar la tira se abre el **Calendario** para consultar registros o saltar a una fecha exacta. La llama y el número de días de racha se muestran a la derecha del mismo encabezado. La llama es ámbar a partir de un día de racha y gris en cero. La racha cuenta desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
-- Cada fecha admite tantas comidas como se necesiten. El nombre es opcional y las comidas sin nombre se muestran como **Comida 1**, **Comida 2**, según su posición del día. La hora aparece debajo del nombre. Las comidas con hora se ordenan de la más temprana a la más tarde. Las que tienen la misma hora y las que quedan sin hora conservan el orden de registro dentro de su grupo. Las comidas sin hora van al final.
+- Cada fecha admite tantas comidas como se necesiten. El nombre es opcional y las comidas sin nombre se muestran como **Comida 1**, **Comida 2**, según su posición del día. La hora aparece a la derecha del nombre, antes del botón **+** cuando está disponible. Las comidas con hora se ordenan de la más temprana a la más tarde. Las que tienen la misma hora y las que quedan sin hora conservan el orden de registro dentro de su grupo. Las comidas sin hora van al final.
 - Los selectores del Diario y de Comidas guardadas muestran hasta cinco alimentos recientes distintos con el buscador vacío. Al escribir, buscan coincidencias en el catálogo disponible por nombre o marca. **Mis alimentos** muestra el catálogo completo. Puedes crear una ficha y añadir varios alimentos en gramos o mililitros. Al guardar, se actualizan el subtotal de la comida y el total del día.
 - En **Comidas del día**, el **+** de la cabecera abre una comida nueva. En cada tarjeta, tocar el nombre abre sus acciones, tocar la hora abre la edición y el **+** añade un alimento. Las tarjetas tienen la misma separación que los bloques de calorías y suplementos.
 - Toca un alimento para editar directamente su cantidad o elige **Quitar de la comida** y confirma en el mismo cuadro. Los cambios recalculan el subtotal de la comida y el total del día. Si quitas la última porción, la comida queda disponible para añadir otro alimento.
@@ -47,7 +47,7 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 
 ### Bitácora de suplementos
 
-La tarjeta **Suplementos** muestra el progreso de la pauta del día, por ejemplo **2/3**. El aro es ámbar mientras quedan tomas y se convierte en un check verde al completar la pauta. Las fechas futuras muestran un aro gris. En días sin pauta solo se muestra el título. Al tocarlo se despliega la bitácora de la fecha abierta. El botón **+** está disponible en el encabezado y el mismo suplemento puede aparecer más de una vez.
+La tarjeta **Suplementos** muestra el progreso de la pauta del día, por ejemplo **2/3**. El aro es ámbar mientras quedan tomas en Hoy, rojo cuando quedó una pauta incompleta en el historial y gris para fechas futuras. La pauta completa de Hoy o de una fecha pasada lleva un check verde. En días sin pauta solo se muestra el título. Al tocarlo se despliega la bitácora de la fecha abierta. El botón **+** está disponible en Hoy y el mismo suplemento puede aparecer más de una vez.
 
 El botón **+** abre el registro. Se puede buscar en el catálogo por nombre, elegir entre hasta tres recientes o crear un suplemento. Se pueden seleccionar varios tomados juntos, dejar la hora vacía o indicar una hora común, con **Ahora** como atajo. Las tomas de momentos distintos se registran por separado.
 
@@ -57,7 +57,7 @@ Al tocar una toma registrada se abre el panel donde puedes agregar, cambiar o qu
 
 ### Copiar entre fechas
 
-Se puede copiar un día completo desde el ícono a la derecha de **Comidas del día**, o copiar una comida o alimentos seleccionados. Se elige la fecha de destino y se pueden ajustar cantidades y horas antes de guardar. Las copias son entradas nuevas que conservan la referencia al alimento original del catálogo. La propuesta para una fecha que ya tiene comidas es agregar la copia y mostrar lo que se va a agregar antes de confirmar.
+Se puede copiar un día completo desde el ícono a la derecha de **Comidas del día**, o copiar una comida o alimentos seleccionados. El destino es **Hoy**. Se pueden ajustar las cantidades y horas de la copia antes de guardar. Las copias son entradas nuevas que conservan la referencia al alimento original del catálogo y se agregan junto a las comidas de Hoy.
 
 ## Mis alimentos
 
@@ -82,7 +82,7 @@ La ficha puede incluir fibra, grasas saturadas, trans, monoinsaturadas y poliins
 
 ### Correcciones y datos faltantes
 
-- **Corregir una ficha** recalcula todas las entradas históricas que la usan, incluidas las copias, con las cantidades anotadas en cada fecha. Si cambia la marca o la composición real del producto, corresponde crear una ficha distinta.
+- Una ficha usada en **Ayer o antes** se puede consultar, archivar o duplicar. Se usa otra ficha para registrar una corrección o una composición distinta desde Hoy. Las entradas históricas conservan su referencia a la ficha original y sus valores. Las fichas sin uso anterior a Hoy siguen siendo editables.
 - **Corregir la cantidad de una entrada** recalcula solo esa entrada y los subtotales que la incluyen.
 - Si la ficha corresponde a otra marca, cambia la fórmula del producto o necesitas una base distinta para un alimento ya usado, se puede duplicar. Archivar una ficha la retira del buscador y conserva sus aportes en las comidas registradas.
 - Un cero informado se guarda como `0`. Un valor desconocido queda ausente y se muestra como tal. La propuesta para un dato obligatorio faltante es dejar la ficha como borrador e indicar qué campo falta para completarla.
@@ -91,14 +91,14 @@ En **Perfil → Indicadores nutricionales** puedes elegir los nutrientes que qui
 
 ## Comidas guardadas
 
-Se puede crear una comida predeterminada desde cero o guardar una comida ya registrada como plantilla, por ejemplo, «Desayuno habitual». Al usarla en el diario, se cargan sus alimentos y cantidades en sus unidades originales. Puedes ajustar las cantidades y la hora antes de guardar.
+Se puede crear una comida predeterminada desde cero o guardar una comida ya registrada como plantilla, por ejemplo, «Desayuno habitual». Al usarla en el diario, se cargan sus alimentos y cantidades en sus unidades originales. Puedes ajustar las cantidades y la hora antes de guardar el registro en **Hoy**.
 
-La plantilla conserva referencias al catálogo. Una corrección de la ficha se refleja al volver a usarla. Cada uso genera su propia comida en la fecha seleccionada.
+La plantilla conserva referencias al catálogo. Una corrección de una ficha editable se refleja al volver a usarla. Cada uso genera su propia comida.
 
 ## Perfil y metas
 
 - Al abrir **Perfil** aparecen primero los datos personales. Debajo, **Metas** agrupa **Entreno y Descanso**, **Calorías y macros** y **Suplementos** en ese orden. Cada sección muestra su configuración vigente y tiene su propio panel para configurar o editar. El panel guarda los cambios de su sección y permite elegir su vigencia. Las próximas vigencias se muestran debajo del resumen con acceso al panel correspondiente.
-- En **Programación** puedes elegir un patrón **Semanal** de Entreno y Descanso o un tipo habitual en **Meta general**. También puedes elegir el tipo de día directamente en el Diario.
+- En **Programación** puedes elegir un patrón **Semanal** de Entreno y Descanso o un tipo habitual en **Meta general**. También puedes elegir el tipo de día directamente en **Hoy**.
 - **Calorías y macros** admite una **Meta única** para todos los días o dos metas por tipo de día. Las kcal son obligatorias al configurar una meta nutricional y los macros son opcionales. El Diario usa el tipo de día para resolver las metas y un ajuste manual afecta solo esa fecha.
 - En **Suplementos** cada suplemento puede programarse en ciertos días de la semana o todos los días. Esta pauta se configura por separado del tipo de día y de las metas nutricionales.
 - La fecha **Vigente desde** admite hoy o una fecha futura. Las programaciones futuras guardadas siguen disponibles para editar. Las fechas anteriores conservan su programación y el tipo de día queda de solo lectura. Los ajustes manuales conservan prioridad sobre el patrón.
@@ -152,11 +152,11 @@ El repositorio público contiene el código de Dezo. Los datos personales se reg
 ## Orden de trabajo
 
 1. **Cerrar las pantallas pendientes.** Crear y editar alimentos, creación desde una comida, aviso al corregir una ficha usada, copia a fechas con registros, solapamiento de metas y restauración.
-2. **Construir el recorrido principal.** Abrir Hoy, crear un alimento, registrar una comida, ajustar la cantidad en vivo, guardar y corregir la ficha para verificar el recálculo histórico.
+2. **Construir el recorrido principal.** Abrir Hoy, crear un alimento, registrar una comida, ajustar la cantidad en vivo y comprobar el recálculo al corregir una ficha editable.
 3. **Completar el uso diario.** Comidas guardadas, copias entre fechas, programación de metas, indicadores nutricionales y respaldo restaurable.
 4. **Probar la instalación real.** Publicar la PWA y probarla en el iPhone desde Inicio. Verificar apertura sin conexión tras la primera carga, persistencia al cerrar y reabrir, comportamiento de Hoy a medianoche y restauración de un respaldo.
 
-Antes de dar por lista la primera versión, comprobar que una corrección del catálogo llega al historial y a las copias, que un cambio de cantidad afecta la entrada correcta, que los ceros se distinguen de datos faltantes y que un respaldo restaurado conserva los vínculos y totales.
+Antes de dar por lista la primera versión, comprobar que las fichas del historial conservan sus valores al duplicarlas o archivarlas, que un cambio de cantidad afecta la entrada correcta, que los ceros se distinguen de datos faltantes y que un respaldo restaurado conserva los vínculos y totales.
 
 ## Futuro e ideas por evaluar
 
