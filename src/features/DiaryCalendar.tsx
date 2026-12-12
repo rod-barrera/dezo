@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { civilDateAsUTC, getCalendarWeeks, mondayOffset, shiftCivilDate, shiftCivilMonth } from '../calendar'
 import { AppDialog } from './AppDialog'
 import './diary-calendar.css'
@@ -131,11 +131,37 @@ function CalendarPicker({ date, today, loggedDates, setDate, onClose }: Calendar
 
 export function DiaryCalendar({ date, today, loggedDates, setDate }: CalendarProps) {
   const [open, setOpen] = useState(false)
+  const daysDescription = useId()
+  const todayLogged = loggedDates.has(today)
+  const previousTodayLogged = useRef(todayLogged)
+  const currentDot = useRef<HTMLSpanElement>(null)
+  const days = Array.from({ length: 9 }, (_, index) => {
+    const offset = index - 6
+    const date = shiftCivilDate(today, offset)
+    return {
+      offset,
+      date,
+      logged: offset <= 0 && loggedDates.has(date),
+    }
+  })
+
+  useLayoutEffect(() => {
+    if (todayLogged && !previousTodayLogged.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      currentDot.current?.animate([{ scale: '1' }, { scale: '1.2' }, { scale: '1' }], { duration: 300 })
+    }
+    previousTodayLogged.current = todayLogged
+  }, [todayLogged])
+
   return (
     <>
-      <button type="button" className="diary-icon-button diary-calendar-open" title="Calendario" aria-label="Calendario" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        <CalendarDays size={20} aria-hidden="true" />
+      <button type="button" className="diary-streak-dots" title="Abrir calendario" aria-label="Abrir calendario del Diario" aria-describedby={daysDescription} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        {days.map(({ offset, logged }) => (
+          <span key={offset} ref={offset === 0 ? currentDot : undefined} data-today={offset === 0 ? '' : undefined} data-future={offset > 0 ? '' : undefined} data-logged={logged} aria-hidden="true" />
+        ))}
       </button>
+      <span id={daysDescription} hidden>
+        {days.map(({ offset, date, logged }) => `${offset === 0 ? 'Hoy, ' : ''}${dateFormatter.format(civilDateAsUTC(date))}, ${offset > 0 ? 'día futuro' : logged ? 'con registro' : 'sin registro'}`).join('. ')}.
+      </span>
       {open && <CalendarPicker date={date} today={today} loggedDates={loggedDates} setDate={setDate} onClose={() => setOpen(false)} />}
     </>
   )

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
 import { addSupplementIntakes, addSupplementToCatalog, pendingSupplements, recentSupplements } from "../src/supplements.ts";
-import { calculateNutrition, emptyData, formatMacro, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, recentDiaryFoods, todayKey, type Food, type Meal } from "../src/model.ts";
+import { calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, recentDiaryFoods, todayKey, type Food, type Meal } from "../src/model.ts";
 import type { MealEntry } from "../src/model.ts";
 import { goalStateForDate, setGoalPlan, setGoalRule, type GoalPlan } from "../src/model.ts";
 
@@ -21,25 +21,44 @@ const milk: Food = {
   nutrition: { calories: 52, protein: 3.2, fat: 1.9, carbs: 5.2, sugar: 5.2, sodium: 42 },
 };
 
-test("los recientes toman hasta tres alimentos disponibles y distintos de las últimas fechas registradas", () => {
+test("los recientes toman hasta cinco alimentos disponibles y distintos de las últimas fechas registradas", () => {
   const third = { ...yogurt, id: "avena" };
   const older = { ...yogurt, id: "pan" };
+  const oldest = { ...yogurt, id: "fruta" };
+  const outsideLimit = { ...yogurt, id: "arroz" };
   const archived = { ...yogurt, id: "archivado", archived: true };
+  const draft = { ...yogurt, id: "borrador", draft: true };
   const planned = { ...yogurt, id: "planificado" };
   const makeMeal = (id: string, date: string, foods: Food[]): Meal => ({
     id, date, name: "", time: null,
     entries: foods.map(({ id: foodId, unit }, index) => ({ id: String(index), foodId, unit, quantity: 100 })),
   });
   const meals = [
-    makeMeal("hoy", "2026-12-10", [milk, yogurt, yogurt, archived]),
+    makeMeal("hoy", "2026-12-10", [milk, yogurt, yogurt, archived, draft]),
     makeMeal("ayer", "2026-12-09", [third]),
     makeMeal("mañana", "2026-12-11", [planned]),
     makeMeal("anterior", "2026-12-08", [older]),
+    makeMeal("más antiguo", "2026-12-07", [outsideLimit, oldest]),
   ];
-  const foods = [yogurt, milk, third, older, archived, planned];
+  const foods = [yogurt, milk, third, older, oldest, outsideLimit, archived, draft, planned];
 
-  assert.deepEqual(recentDiaryFoods(meals, foods, "2026-12-10"), [yogurt, milk, third]);
+  assert.deepEqual(recentDiaryFoods(meals, foods, "2026-12-10"), [yogurt, milk, third, older, oldest]);
   assert.deepEqual(recentDiaryFoods([], foods, "2026-12-10"), []);
+});
+
+test("las comidas y las tomas se ordenan por hora, con empates y registros sin hora en su orden original", () => {
+  const entries = [
+    { id: "sin-hora-1", time: null },
+    { id: "noche", time: "23:59" },
+    { id: "mañana-1", time: "08:30" },
+    { id: "sin-hora-2", time: null },
+    { id: "mañana-2", time: "08:30" },
+    { id: "medianoche", time: "00:00" },
+  ];
+
+  assert.deepEqual(entries.sort(compareDiaryTimes).map(({ id }) => id), [
+    "medianoche", "mañana-1", "mañana-2", "noche", "sin-hora-1", "sin-hora-2",
+  ]);
 });
 
 test("al cambiar los gramos se recalcula el aporte sin redondear las entradas", () => {

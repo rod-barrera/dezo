@@ -1,15 +1,16 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Download, Upload } from 'lucide-react'
-import { formatNumberInput, NUTRIENT_FIELDS, parseNumber, todayKey } from '../model'
+import { formatNumberInput, NUTRIENT_FIELDS, parseNumber } from '../model'
 import type { AppData, NutrientKey, NutrientLimit, UpdateData } from '../model'
 import { GoalPlanning } from './GoalPlanning'
 import { PersonalProfile } from './PersonalProfile'
 import './goals.css'
 
-interface GoalsProps {
+interface ProfileProps {
   data: AppData
   update: UpdateData
+  today: string
   onExport: () => void
   onRestore: (file: File) => void | Promise<void>
 }
@@ -64,10 +65,9 @@ function IndicatorEditor({ indicator, limit, update, onClose }: {
   )
 }
 
-export function Goals({ data, update, onExport, onRestore }: GoalsProps) {
+export function Profile({ data, update, today, onExport, onRestore }: ProfileProps) {
   const [editingIndicator, setEditingIndicator] = useState<NutrientKey | null>(null)
   const upload = useRef<HTMLInputElement>(null)
-  const today = todayKey()
 
   function setTracked(key: NutrientKey, enabled: boolean) {
     if (!enabled && editingIndicator === key) setEditingIndicator(null)
@@ -78,12 +78,10 @@ export function Goals({ data, update, onExport, onRestore }: GoalsProps) {
   }
 
   return (
-    <div className="goals-page stack">
-      <header className="goals-heading">
-        <h1>Metas</h1>
-      </header>
-      <GoalPlanning data={data} update={update} today={today} />
+    <div className="profile-page stack">
+      <h1>Perfil</h1>
       <PersonalProfile data={data} update={update} />
+      <GoalPlanning data={data} update={update} today={today} />
 
       <details className="panel goals-panel goals-indicators">
         <summary className="goals-summary">Indicadores nutricionales</summary>

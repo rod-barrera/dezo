@@ -7,10 +7,11 @@ import { DiaryDialog, MealComposer, NutritionLine, foodLabel, freshEntries } fro
 
 type SavedMealAction = { kind: 'create' } | { kind: 'edit' | 'use' | 'delete'; template: MealTemplate }
 
-export function SavedMeals({ data, update, date, onOpenDiary }: {
+export function SavedMeals({ data, update, date, recentFoods, onOpenDiary }: {
   data: AppData
   update: UpdateData
   date: string
+  recentFoods: Food[]
   onOpenDiary: (date: string) => void
 }) {
   const [action, setAction] = useState<SavedMealAction | null>(null)
@@ -74,6 +75,7 @@ export function SavedMeals({ data, update, date, onOpenDiary }: {
             date={action.kind === 'use' ? destination : undefined}
             setDate={action.kind === 'use' ? setDestination : undefined}
             foodCatalog={data.foods}
+            recentFoods={recentFoods}
             onAddFood={addFood}
             nameOptional={action.kind === 'use'}
             submitLabel={action.kind === 'use' ? 'Añadir al diario' : 'Guardar plantilla'}

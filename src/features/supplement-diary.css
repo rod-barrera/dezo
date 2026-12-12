@@ -32,14 +32,6 @@
 .supplement-toggle[aria-expanded='true'] svg { rotate: 180deg; }
 .supplement-empty { padding: .35rem 0 .65rem; }
 
-.diary-text-button.supplement-register {
-  display: inline-flex;
-  align-items: center;
-  gap: .27rem;
-  flex: none;
-  text-decoration: none;
-}
-
 .supplement-entries,
 .supplement-selected {
   margin: 0;
@@ -55,7 +47,7 @@
 
 .supplement-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-content: center;
   align-items: start;
   gap: .45rem;
@@ -78,8 +70,8 @@
 .supplement-status { margin-top: .1rem; color: var(--muted); }
 .supplement-status-logged { color: var(--diary-logged); }
 .supplement-row time {
-  display: block;
-  margin-top: .12rem;
+  align-self: center;
+  justify-self: end;
 }
 
 .supplement-dialog { --dialog-max-width: 25rem; }
@@ -94,7 +86,6 @@
 }
 
 .supplement-fields input { background: var(--background); }
-.supplement-fields .diary-time-actions button { text-decoration: none; }
 
 .supplement-selected {
   padding-inline: .55rem .1rem;

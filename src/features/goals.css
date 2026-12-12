@@ -1,4 +1,4 @@
-.goals-page .goals-panel {
+.profile-page .goals-panel {
   gap: .75rem;
   min-width: 0;
 }
@@ -72,11 +72,11 @@
   opacity: .56;
 }
 
-.goals-page .field {
+.profile-page .field {
   min-width: 0;
 }
 
-.goals-page .field :is(input, select) {
+.profile-page .field :is(input, select) {
   min-width: 0;
   width: 100%;
 }

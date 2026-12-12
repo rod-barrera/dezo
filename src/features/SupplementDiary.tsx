@@ -1,7 +1,7 @@
 import { ChevronDown, Circle, CircleCheck, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { isValidTime, searchableName } from '../model'
+import { compareDiaryTimes, isValidTime, searchableName } from '../model'
 import type { GoalPlan, SupplementIntake, SupplementLogData, UpdateData } from '../model'
 import { addSupplementIntakes, pendingSupplements, recentSupplements } from '../supplements'
 import { AppDialog } from './AppDialog'
@@ -28,7 +28,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
   const [expanded, setExpanded] = useState(false)
   const [overlay, setOverlay] = useState<SupplementOverlay | null>(null)
   const names = new Map(log.catalog.map((item) => [item.id, item.name]))
-  const intakes = log.intakes.filter((item) => item.date === date)
+  const intakes = log.intakes.filter((item) => item.date === date).sort(compareDiaryTimes)
   const pending = pendingSupplements(log, plan, date)
   const editing = overlay?.kind === 'edit' ? intakes.find((item) => item.id === overlay.intakeId) : undefined
   const summary = pending.length ? `${pending.length} por tomar`
@@ -46,8 +46,8 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
             <ChevronDown size={15} aria-hidden="true" />
           </button>
         </h2>
-        <button type="button" ref={register} className="diary-text-button supplement-register" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'register' })}>
-          <Plus size={15} aria-hidden="true" />Registrar
+        <button type="button" ref={register} className="diary-icon-button" aria-label="Registrar suplemento" title="Registrar suplemento" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'register' })}>
+          <Plus size={18} aria-hidden="true" />
         </button>
       </header>
       <div id={details} hidden={!expanded}>
@@ -68,10 +68,8 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
                 <li key={item.id}>
                   <button type="button" className="supplement-row" aria-haspopup="dialog" aria-label={`${name}, registrado${item.time ? ` a las ${item.time}` : ''}. Editar toma`} onClick={() => setOverlay({ kind: 'edit', intakeId: item.id })}>
                     <CircleCheck className="supplement-status supplement-status-logged" size={16} aria-hidden="true" />
-                    <span>
-                      {name}
-                      {item.time && <time className="diary-entry-time" dateTime={item.time}>{item.time}</time>}
-                    </span>
+                    <span>{name}</span>
+                    {item.time && <time className="diary-entry-time" dateTime={item.time}>{item.time}</time>}
                   </button>
                 </li>
               )

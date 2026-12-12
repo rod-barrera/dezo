@@ -22,7 +22,7 @@ export function PersonalProfile({ data, update }: ProfileProps) {
   return (
     <section className="panel goals-panel stack" aria-labelledby="goals-profile">
       <div className="row planning-heading">
-        <h2 id="goals-profile">Perfil</h2>
+        <h2 id="goals-profile">Datos personales</h2>
         <button className="planning-action" type="button" aria-label={configured ? 'Editar perfil' : 'Configurar perfil'} onClick={() => setEditing(true)}>
           {configured ? 'Editar' : 'Configurar'}
         </button>

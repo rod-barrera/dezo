@@ -1,21 +1,21 @@
-import { Apple, Bookmark, CalendarDays, Target } from "lucide-react";
+import { Apple, Bookmark, CalendarDays, UserRound } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { createBackup, readBackup, type Backup } from "./backup";
 import { AppDialog } from "./features/AppDialog";
 import { Diary, DiaryStreakCount } from "./features/Diary";
 import { Foods } from "./features/Foods";
-import { Goals } from "./features/Goals";
+import { Profile } from "./features/Profile";
 import { SavedMeals } from "./features/SavedMeals";
 import { SectionSwitcher } from "./features/SectionSwitcher";
-import { todayKey, type AppData, type UpdateData } from "./model";
+import { recentDiaryFoods, todayKey, type AppData, type UpdateData } from "./model";
 import { loadData, saveData } from "./storage";
 
 const pages = [
   { id: "diary", label: "Diario", icon: CalendarDays },
   { id: "foods", label: "Alimentos", icon: Apple },
   { id: "saved", label: "Guardadas", icon: Bookmark },
-  { id: "goals", label: "Metas", icon: Target },
+  { id: "profile", label: "Perfil", icon: UserRound },
 ] as const;
 
 type Page = (typeof pages)[number]["id"];
@@ -77,7 +77,9 @@ export function App() {
   const [backup, setBackup] = useState<Backup | null>(null);
   const today = todayKey();
   const meals = data?.meals;
+  const foods = data?.foods;
   const loggedDates = useMemo(() => new Set(meals?.filter((meal) => meal.entries.length > 0).map((meal) => meal.date)), [meals]);
+  const recentFoods = useMemo(() => meals && foods ? recentDiaryFoods(meals, foods, today) : [], [meals, foods, today]);
   const channel = useRef<BroadcastChannel | null>(null);
   const updateRequested = useRef(false);
   const reloadAfterUpdate = useCallback(() => {
@@ -219,16 +221,16 @@ export function App() {
         ) : !data ? (
           <p className="app-loading muted" role="status">Abriendo Dezo…</p>
         ) : page === "diary" ? (
-          <Diary data={data} update={update} date={date} today={today} loggedDates={loggedDates} setDate={setDate} />
+          <Diary data={data} update={update} date={date} today={today} loggedDates={loggedDates} recentFoods={recentFoods} setDate={setDate} />
         ) : page === "foods" ? (
           <Foods data={data} update={update} />
         ) : page === "saved" ? (
-          <SavedMeals data={data} update={update} date={date} onOpenDiary={(target) => {
+          <SavedMeals data={data} update={update} date={date} recentFoods={recentFoods} onOpenDiary={(target) => {
             setDate(target);
             goTo("diary");
           }} />
         ) : (
-          <Goals data={data} update={update} onExport={exportBackup} onRestore={selectBackup} />
+          <Profile data={data} update={update} today={today} onExport={exportBackup} onRestore={selectBackup} />
         )}
       </main>
       <nav className="app-nav" aria-label="Secciones de Dezo">

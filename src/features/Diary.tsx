@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
 import { ArrowRightLeft, Bookmark, Copy, Flame, MoreHorizontal, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import {
-  calculateNutrition, createId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isValidTime, parseNumber, recentDiaryFoods, sameGoalTargets, searchableName, todayKey,
+  calculateNutrition, compareDiaryTimes, createId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isValidTime, parseNumber, sameGoalTargets, searchableName, todayKey,
 } from '../model'
 import type { AppData, Food, GoalKind, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
 import { countLoggingStreak, shiftCivilDate } from '../calendar'
@@ -71,14 +71,14 @@ type MealFields = Pick<Meal, 'name' | 'time' | 'entries'>
 type DraftEntry = Omit<MealEntry, 'quantity'> & { quantity: string }
 
 export function MealComposer({
-  date, setDate, foodCatalog, initial, appendTo, recentFoods = [], nameOptional = false, allowEmpty = false, onSave, onAddFood, submitLabel,
+  date, setDate, foodCatalog, initial, appendTo, recentFoods, nameOptional = false, allowEmpty = false, onSave, onAddFood, submitLabel,
 }: {
   date?: string
   setDate?: (date: string) => void
   foodCatalog: Food[]
   initial?: MealFields
   appendTo?: boolean
-  recentFoods?: Food[]
+  recentFoods: Food[]
   nameOptional?: boolean
   allowEmpty?: boolean
   onSave: (meal: MealFields) => Promise<boolean>
@@ -98,7 +98,7 @@ export function MealComposer({
   const foodsById = useMemo(() => new Map(foodCatalog.map((food) => [food.id, food])), [foodCatalog])
   const availableFoods = foodCatalog.filter((food) => !food.archived && !food.draft)
   const filter = searchableName(query)
-  const showingRecents = appendTo && filter === ''
+  const showingRecents = filter === ''
   const results = showingRecents ? recentFoods : availableFoods.filter((food) => searchableName(foodLabel(food)).includes(filter))
   const previews = entries.flatMap((entry) => {
     const quantity = quantityOf(entry.quantity)
@@ -171,39 +171,41 @@ export function MealComposer({
         <DiaryTimeField value={time} onChange={setTime} />
       </div>}
 
-      {entries.map((entry, index) => {
-        const food = foodsById.get(entry.foodId)
-        const preview = previews.find((candidate) => candidate.id === entry.id)
-        return (
-          <article className="diary-ingredient" key={entry.id}>
-            <div className="diary-inline">
-              <div>
-                <strong>{food?.name ?? 'Alimento sin ficha'}</strong>
-                {food?.brand && <p className="muted diary-caption">{food.brand}</p>}
+      {entries.length > 0 && <div className="stack diary-ingredients">
+        {entries.map((entry, index) => {
+          const food = foodsById.get(entry.foodId)
+          const preview = previews.find((candidate) => candidate.id === entry.id)
+          return (
+            <article className="diary-ingredient" key={entry.id}>
+              <div className="diary-inline">
+                <div>
+                  <strong>{food?.name ?? 'Alimento sin ficha'}</strong>
+                  {food?.brand && <p className="muted diary-caption">{food.brand}</p>}
+                </div>
+                <button
+                  type="button"
+                  className="diary-icon-button"
+                  aria-label={`Quitar ${foodLabel(food)}`}
+                  onClick={() => setEntries((previous) => previous.filter((candidate) => candidate.id !== entry.id))}
+                ><X size={17} aria-hidden="true" /></button>
               </div>
-              <button
-                type="button"
-                className="diary-icon-button"
-                aria-label={`Quitar ${foodLabel(food)}`}
-                onClick={() => setEntries((previous) => previous.filter((candidate) => candidate.id !== entry.id))}
-              ><X size={17} aria-hidden="true" /></button>
-            </div>
-            <label className="field">
-              Cantidad en {UNIT_NAMES[entry.unit]}
-              <input
-                aria-label={`${UNIT_LABELS[entry.unit]} de ${foodLabel(food)} (${index + 1})`}
-                inputMode="decimal"
-                value={entry.quantity}
-                placeholder="0"
-                onChange={(event) => setEntries((previous) => previous.map((candidate) => (
-                  candidate.id === entry.id ? { ...candidate, quantity: event.target.value } : candidate
-                )))}
-              />
-            </label>
-            {preview && <NutritionLine entries={[preview]} foods={foodCatalog} />}
-          </article>
-        )
-      })}
+              <label className="field">
+                Cantidad en {UNIT_NAMES[entry.unit]}
+                <input
+                  aria-label={`${UNIT_LABELS[entry.unit]} de ${foodLabel(food)} (${index + 1})`}
+                  inputMode="decimal"
+                  value={entry.quantity}
+                  placeholder="0"
+                  onChange={(event) => setEntries((previous) => previous.map((candidate) => (
+                    candidate.id === entry.id ? { ...candidate, quantity: event.target.value } : candidate
+                  )))}
+                />
+              </label>
+              {preview && <NutritionLine entries={[preview]} foods={foodCatalog} />}
+            </article>
+          )
+        })}
+      </div>}
 
       <div className="diary-food-picker">
         <label className="field" htmlFor={searchId}>{entries.length ? 'Añadir otro alimento' : 'Alimentos'}</label>
@@ -652,35 +654,13 @@ export function DiaryStreakCount({ today, loggedDates }: { today: string; logged
   )
 }
 
-function DiaryStreakDays({ today, loggedDates }: { today: string; loggedDates: ReadonlySet<string> }) {
-  const recent = Array.from({ length: 7 }, (_, index) => shiftCivilDate(today, index - 6))
-  const todayLogged = loggedDates.has(today)
-  const previousTodayLogged = useRef(todayLogged)
-  const currentDot = useRef<HTMLSpanElement>(null)
-
-  useLayoutEffect(() => {
-    if (todayLogged && !previousTodayLogged.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      currentDot.current?.animate([{ scale: '1' }, { scale: '1.2' }, { scale: '1' }], { duration: 300 })
-    }
-    previousTodayLogged.current = todayLogged
-  }, [todayLogged])
-
-  return (
-    <div className="diary-streak-dots" role="img" aria-label={`Últimos siete días. ${recent.map((day) => `${day === today ? 'Hoy, ' : ''}${dayLabel(day)} ${loggedDates.has(day) ? 'con registro' : 'sin registro'}`).join(', ')}`}>
-      {recent.map((day) => {
-        const isToday = day === today
-        return <span key={day} ref={isToday ? currentDot : undefined} data-today={isToday ? '' : undefined} data-logged={loggedDates.has(day)} aria-hidden="true" />
-      })}
-    </div>
-  )
-}
-
-export function Diary({ data, update, date, today, loggedDates, setDate }: {
+export function Diary({ data, update, date, today, loggedDates, recentFoods, setDate }: {
   data: AppData
   update: UpdateData
   date: string
   today: string
   loggedDates: ReadonlySet<string>
+  recentFoods: Food[]
   setDate: (date: string) => void
 }) {
   const [overlay, setOverlay] = useState<DiaryOverlay | null>(null)
@@ -689,7 +669,7 @@ export function Diary({ data, update, date, today, loggedDates, setDate }: {
   const swipeOrigin = useRef<DaySwipe | null>(null)
   const swipeAnimation = useRef<Animation | null>(null)
   const nextSlide = useRef<{ date: string; direction: number } | null>(null)
-  const meals = data.meals.filter((meal) => meal.date === date)
+  const meals = data.meals.filter((meal) => meal.date === date).sort(compareDiaryTimes)
   const mealsWithFood = meals.filter((meal) => meal.entries.length > 0)
   const entries = meals.flatMap((meal) => meal.entries)
   const dayGoals = goalStateForDate(data, date)
@@ -815,11 +795,8 @@ export function Diary({ data, update, date, today, loggedDates, setDate }: {
             <h1>{relativeDate ?? <time dateTime={date}>{formattedDate}</time>}</h1>
             {relativeDate && date !== today && <time className="muted" dateTime={date}>{formattedDate}</time>}
           </div>
-          <DiaryStreakDays today={today} loggedDates={loggedDates} />
-          <div className="diary-date-actions">
-            {date !== today && <button type="button" className="diary-icon-button" title="Volver a Hoy" aria-label="Volver a Hoy" onClick={() => setDate(today)}><Undo2 size={17} aria-hidden="true" /></button>}
-            <DiaryCalendar date={date} today={today} loggedDates={loggedDates} setDate={setDate} />
-          </div>
+          <DiaryCalendar date={date} today={today} loggedDates={loggedDates} setDate={setDate} />
+          {date !== today && <button type="button" className="diary-icon-button diary-return-today" title="Volver a Hoy" aria-label="Volver a Hoy" onClick={() => setDate(today)}><Undo2 size={17} aria-hidden="true" /></button>}
         </header>
 
         <DayGoals key={date} data={data} update={update} date={date} today={today} entries={entries} state={dayGoals} />
@@ -828,7 +805,11 @@ export function Diary({ data, update, date, today, loggedDates, setDate }: {
         <section className="stack diary-meals" aria-label="Comidas del día">
           <div className="diary-inline diary-meals-heading">
             <h2>Comidas del día</h2>
-            {mealsWithFood.length > 0 && <button className="diary-text-button diary-copy-day" type="button" onClick={() => setOverlay({ kind: 'copy', meals: mealsWithFood })}><Copy size={15} aria-hidden="true" />Copiar día</button>}
+            {mealsWithFood.length > 0 && (
+              <button className="diary-icon-button" type="button" aria-label="Copiar día" title="Copiar día" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'copy', meals: mealsWithFood })}>
+                <Copy size={18} aria-hidden="true" />
+              </button>
+            )}
           </div>
           {meals.map((meal) => <MealCard
             key={meal.id}
@@ -851,7 +832,7 @@ export function Diary({ data, update, date, today, loggedDates, setDate }: {
         <MealComposer
           foodCatalog={data.foods}
           appendTo
-          recentFoods={recentDiaryFoods(data.meals, data.foods, today)}
+          recentFoods={recentFoods}
           onSave={({ entries }) => appendToMeal(overlay.meal, entries)}
           onAddFood={addFoodToCatalog}
           submitLabel="Guardar alimentos"
@@ -862,6 +843,7 @@ export function Diary({ data, update, date, today, loggedDates, setDate }: {
         <p className="muted diary-caption diary-composer-date">{dayLabel(date)}</p>
         <MealComposer
           foodCatalog={data.foods}
+          recentFoods={recentFoods}
           initial={overlay.meal}
           nameOptional
           allowEmpty={overlay.meal?.entries.length === 0}

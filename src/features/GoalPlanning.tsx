@@ -125,7 +125,6 @@ export function GoalPlanning({ data, update, today }: PlanningProps) {
     const frequency = supplementScheduleSummary(plan?.supplements[id])
     return frequency ? [{ id, name, frequency }] : []
   })
-  const configured = Boolean(dayType || profiles.length || supplements.length)
   const future = Object.entries(data.goalPlans ?? {}).filter(([date]) => date > today).sort(([left], [right]) => left.localeCompare(right))
 
   function edit(date: string, section: PlanningSection) {
@@ -136,7 +135,7 @@ export function GoalPlanning({ data, update, today }: PlanningProps) {
   return (
     <section className="stack goal-planning" aria-labelledby={heading}>
       <header className="planning-overview-heading">
-        <h2 id={heading}>{configured ? 'Programación actual' : 'Configura tus metas'}</h2>
+        <h2 id={heading}>Metas</h2>
       </header>
       <section className="panel planning-block" aria-label="Entreno y Descanso">
         <div className="row planning-heading">

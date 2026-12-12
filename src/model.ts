@@ -133,6 +133,10 @@ export function isValidTime(value: string): boolean {
   return value === "" || /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
+export function compareDiaryTimes(left: { time: string | null }, right: { time: string | null }): number {
+  return (left.time || "24:00").localeCompare(right.time || "24:00");
+}
+
 export function sameGoalTargets(left: GoalTargets, right: GoalTargets): boolean {
   return left.calories === right.calories && left.protein === right.protein && left.carbs === right.carbs && left.fat === right.fat;
 }
@@ -223,7 +227,7 @@ export function recentDiaryFoods(meals: Meal[], foods: Food[], today: string): F
       const food = available.get(foodId);
       if (!food) continue;
       recent.push(food);
-      if (recent.length === 3) return recent;
+      if (recent.length === 5) return recent;
       available.delete(foodId);
     }
   }
