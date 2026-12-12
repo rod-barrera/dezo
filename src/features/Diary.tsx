@@ -642,7 +642,7 @@ type DaySwipe = {
   offset: number
 }
 
-export function DiaryStreakCount({ today, loggedDates }: { today: string; loggedDates: ReadonlySet<string> }) {
+function DiaryStreakCount({ today, loggedDates }: { today: string; loggedDates: ReadonlySet<string> }) {
   const streak = countLoggingStreak(today, loggedDates)
 
   return (
@@ -676,7 +676,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   const relativeDate = today === date ? 'Hoy' : date === shiftCivilDate(today, -1) ? 'Ayer' : date === shiftCivilDate(today, 1) ? 'Mañana' : null
   const year = date.slice(0, 4)
   const month = abbreviatedMonth.format(new Date(`${date}T00:00:00Z`)).replace(/\.$/, '')
-  const formattedDate = `${Number(date.slice(-2))} ${month}${year === today.slice(0, 4) ? '' : ` ${year}`}`
+  const formattedDate = `${Number(date.slice(-2))} ${month}`
   const close = () => setOverlay((current) => current === overlay ? null : current)
 
   useLayoutEffect(() => {
@@ -793,10 +793,16 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
       <div className="diary-day stack" ref={dayContent}>
         <header className="diary-page-header">
           <div className="diary-date-heading">
-            <h1><time dateTime={date}>{relativeDate ?? formattedDate}</time></h1>
+            <h1><time dateTime={date}>
+              {relativeDate ?? <>
+                <span className="diary-date-short">{formattedDate}</span>
+                {year !== today.slice(0, 4) && <> <span className="diary-date-year">{year}</span></>}
+              </>}
+            </time></h1>
             {date !== today && <button type="button" className="diary-icon-button" title="Volver a Hoy" aria-label="Volver a Hoy" onClick={() => setDate(today)}><Undo2 size={16} aria-hidden="true" /></button>}
           </div>
           <DiaryCalendar date={date} today={today} loggedDates={loggedDates} setDate={setDate} />
+          <DiaryStreakCount today={today} loggedDates={loggedDates} />
         </header>
 
         <DayGoals key={date} data={data} update={update} date={date} today={today} entries={entries} state={dayGoals} />

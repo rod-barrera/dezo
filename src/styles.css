@@ -43,9 +43,9 @@ svg { flex-shrink: 0; }
 }
 
 .app-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: .4rem;
   min-height: 4.25rem;
   margin-bottom: .3rem;
@@ -53,21 +53,10 @@ svg { flex-shrink: 0; }
 
 .brand {
   display: grid;
-  grid-column: 1;
-  justify-self: start;
   place-items: center;
   min-width: 2.75rem;
   min-height: 2.75rem;
   border-radius: .65rem;
-}
-
-.app-header > .diary-streak-count {
-  grid-column: 2;
-}
-
-.app-header > .section-switcher-trigger {
-  grid-column: 3;
-  justify-self: end;
 }
 
 .brand-mark {

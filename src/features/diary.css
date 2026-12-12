@@ -12,7 +12,7 @@
 
 .diary-page-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: .4rem;
 }
@@ -23,19 +23,35 @@
   min-width: 0;
 }
 
-.diary-date-heading h1,
 .diary-meals-heading h2 {
   font-size: clamp(1.25rem, 5vw, 1.65rem);
   letter-spacing: -.025em;
 }
 
 .diary-date-heading h1 {
+  font-size: clamp(1rem, 4.75vw, 1.65rem);
   overflow-wrap: anywhere;
+}
+
+.diary-date-short,
+.diary-date-year {
+  white-space: nowrap;
+}
+
+.diary-date-year {
+  color: var(--muted);
+  font-size: .75em;
+  font-weight: 520;
+}
+
+.diary-date-heading .diary-icon-button {
+  width: 2rem;
 }
 
 .diary-streak-count {
   display: flex;
   align-items: center;
+  justify-self: end;
   gap: .24rem;
   color: var(--muted);
   font-size: .78rem;
@@ -691,6 +707,15 @@
 }
 
 @media (max-width: 370px) {
+  .diary-date-heading .diary-icon-button {
+    width: 1.75rem;
+  }
+
+  .diary-streak-dots {
+    gap: .16rem;
+    padding-inline: .25rem;
+  }
+
   .diary-energy,
   .diary-meals .diary-meal {
     padding-inline: .75rem;

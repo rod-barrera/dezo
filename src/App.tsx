@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { createBackup, readBackup, type Backup } from "./backup";
 import { AppDialog } from "./features/AppDialog";
-import { Diary, DiaryStreakCount } from "./features/Diary";
+import { Diary } from "./features/Diary";
 import { Foods } from "./features/Foods";
 import { Profile } from "./features/Profile";
 import { SavedMeals } from "./features/SavedMeals";
@@ -202,7 +202,6 @@ export function App() {
         }} aria-label="Dezo, ir a Hoy">
           <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="35" height="35" />
         </a>
-        {page === "diary" && data && !loadError && <DiaryStreakCount today={today} loggedDates={loggedDates} />}
         <SectionSwitcher />
       </header>
       <main className="app-main" id="contenido">
