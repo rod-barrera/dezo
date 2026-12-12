@@ -1,7 +1,7 @@
 import { ChevronDown, Circle, CircleCheck, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { automaticDiaryTime, compareDiaryTimes, isValidTime, requireToday, searchableName } from '../model'
+import { automaticDiaryTime, compareDiaryTimes, isDiaryDateEditable, isValidTime, requireEditableDiaryDate, searchableName } from '../model'
 import type { GoalPlan, SupplementIntake, SupplementLogData, UpdateData } from '../model'
 import { addSupplementIntakes, recentSupplements, supplementScheduleProgress } from '../supplements'
 import { AppDialog } from './AppDialog'
@@ -32,8 +32,8 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
   const intakes = log.intakes.filter((item) => item.date === date).sort(compareDiaryTimes)
   const { total, pending } = supplementScheduleProgress(log, plan, date)
   const done = total - pending.length
-  const editable = date === today
-  const status = date > today ? 'future' : !pending.length ? 'complete' : editable ? 'pending' : 'missed'
+  const editable = isDiaryDateEditable(date, today)
+  const status = date > today ? 'future' : !pending.length ? 'complete' : date === today ? 'pending' : 'missed'
   const ProgressIcon = status === 'complete' ? CircleCheck : Circle
   const editing = overlay?.kind === 'edit' ? intakes.find((item) => item.id === overlay.intakeId) : undefined
   const Row = editable ? 'button' : 'div'
@@ -159,7 +159,7 @@ function SupplementDialog({ log, date, today, autoTime, update, initialName, onC
     setError('')
     try {
       const saved = await update((current) => {
-        requireToday(date)
+        requireEditableDiaryDate(date)
         return addSupplementIntakes(current, date, savedTime, selected)
       })
       if (saved) onSaved()
@@ -251,7 +251,7 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved }: {
         const log = current.supplements
         const latest = log?.intakes.find(({ id }) => id === intake.id)
         if (!log || !latest) throw new Error('La toma ya no existe.')
-        requireToday(latest.date)
+        requireEditableDiaryDate(latest.date)
         const intakes = log.intakes.map((item) => item.id === intake.id ? { ...item, time: time || null } : item)
         return { ...current, supplements: { ...log, intakes } }
       })
@@ -269,7 +269,7 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved }: {
         const log = current.supplements
         const latest = log?.intakes.find(({ id }) => id === intake.id)
         if (!log || !latest) return current
-        requireToday(latest.date)
+        requireEditableDiaryDate(latest.date)
         const intakes = log.intakes.filter(({ id }) => id !== intake.id)
         return { ...current, supplements: { ...log, intakes } }
       })

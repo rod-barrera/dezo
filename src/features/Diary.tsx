@@ -2,13 +2,14 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
 import { ArrowRightLeft, Bookmark, Copy, Flame, Lock, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import {
-  automaticDiaryTime, calculateNutrition, compareDiaryTimes, createId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isValidTime, parseNumber, requireToday, sameGoalTargets, searchableName, todayKey,
+  automaticDiaryTime, calculateNutrition, compareDiaryTimes, createId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isDiaryDateEditable, isValidTime, parseNumber, requireEditableDiaryDate, sameGoalTargets, searchableName,
 } from '../model'
 import type { AppData, Food, GoalKind, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
 import { countLoggingStreak, shiftCivilDate } from '../calendar'
 import { AppDialog as DiaryDialog } from './AppDialog'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { DiaryCalendar } from './DiaryCalendar'
+import { DiaryDestination } from './DiaryDestination'
 import { DiaryTimeField } from './DiaryTimeField'
 import { FoodEditor } from './Foods'
 import { SupplementDiary } from './SupplementDiary'
@@ -69,7 +70,7 @@ type MealFields = Pick<Meal, 'name' | 'time' | 'entries'>
 type DraftEntry = Omit<MealEntry, 'quantity'> & { quantity: string }
 
 export function MealComposer({
-  autoTimeDate, foodCatalog, initial, appendTo, recentFoods, nameOptional = false, allowEmpty = false, onSave, onAddFood, submitLabel,
+  autoTimeDate, foodCatalog, initial, appendTo, recentFoods, nameOptional = false, allowEmpty = false, canSave = true, onSave, onAddFood, submitLabel,
 }: {
   autoTimeDate?: string
   foodCatalog: Food[]
@@ -78,6 +79,7 @@ export function MealComposer({
   recentFoods: Food[]
   nameOptional?: boolean
   allowEmpty?: boolean
+  canSave?: boolean
   onSave: (meal: MealFields) => Promise<boolean>
   onAddFood: (food: Food) => Promise<boolean>
   submitLabel: string
@@ -113,7 +115,7 @@ export function MealComposer({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (saving) return
+    if (saving || !canSave) return
     if (!nameOptional && !appendTo && !name.trim()) { setError('Escribe el nombre de la comida.'); return }
     if (!isValidTime(time)) { setError('Escribe una hora válida.'); return }
     if (!allowEmpty && !entries.length) { setError('Añade al menos un alimento.'); return }
@@ -234,7 +236,7 @@ export function MealComposer({
         <NutritionLine entries={previews} foods={foodCatalog} />
       </div>}
       {error && <p className="diary-error" role="alert">{error}</p>}
-      {(!appendTo || entries.length > 0) && <button className="button primary diary-full-width" type="submit" disabled={saving}>{saving ? 'Guardando…' : submitLabel}</button>}
+      {(!appendTo || entries.length > 0) && <button className="button primary diary-full-width" type="submit" disabled={saving || !canSave}>{saving ? 'Guardando…' : submitLabel}</button>}
     </form>
   )
 }
@@ -247,103 +249,76 @@ function DayGoals({ data, date, today, update, entries, state }: {
   entries: MealEntry[]
   state: ReturnType<typeof goalStateForDate>
 }) {
-  const [choosingGoal, setChoosingGoal] = useState(false)
   const [savingGoal, setSavingGoal] = useState(false)
   const nutrition = calculateNutrition(entries, data.foods)
-  const { goal, plan, dayKind, presets: availablePresets } = state
-  const editable = date === today
-  const hasDayPlan = Boolean(plan?.dayType || plan?.nutrition?.mode === 'by-day' || (plan && dayKind))
-  const presets = (['training', 'rest'] as const).flatMap((preset) => {
-    const targets = goal?.preset === 'daily' ? goal.targets : availablePresets?.[preset]
-    return targets || hasDayPlan ? [{ preset, targets }] : []
-  })
-  const onlyPreset = presets.length === 1 ? presets[0].preset : undefined
+  const { goal, presets } = state
+  const editable = isDiaryDateEditable(date, today)
+  const dayKind = goal?.preset === 'daily' ? undefined : goal?.preset
   const alternative = dayKind === 'training' ? 'rest' : 'training'
   const calorieTarget = goal?.targets.calories
-  const currentPreset = goal?.preset === 'daily' ? undefined : goal?.preset
-  const currentTargets = currentPreset && availablePresets?.[currentPreset]
+  const currentTargets = dayKind && presets?.[dayKind]
   const goalChanged = editable && goal && currentTargets && !sameGoalTargets(goal.targets, currentTargets)
 
   async function selectGoal(preset: GoalKind) {
     if (savingGoal || !editable) return
     setSavingGoal(true)
     try {
-      const saved = await update((current) => {
-        requireToday(date)
+      await update((current) => {
+        requireEditableDiaryDate(date)
         const effective = goalStateForDate(current, date)
-        if (effective.plan) return { ...current, dayOverrides: { ...current.dayOverrides, [date]: preset } }
         const targets = effective.presets?.[preset]
-        if (!targets) throw new Error('La meta seleccionada ya no está disponible.')
+        if (!targets || !effective.goal || effective.goal.preset === 'daily') throw new Error('La meta seleccionada ya no está disponible.')
+        if (effective.plan) return { ...current, dayOverrides: { ...current.dayOverrides, [date]: preset } }
         return {
           ...current,
           dailyGoals: { ...current.dailyGoals, [date]: { preset, targets: { ...targets }, manual: true } },
         }
       })
-      if (saved) setChoosingGoal(false)
     } finally {
       setSavingGoal(false)
     }
   }
 
   return (
-    <>
-      <section className="diary-energy" aria-label="Totales de alimentación">
-        <div className="diary-inline">
-          <div className="diary-energy-heading">
-            <p className="muted diary-caption">Calorías del día</p>
-            <p className="diary-energy-total">
-              <strong>{formatNumber(nutrition.totals.calories, 0)}</strong>
-              <span role={calorieTarget === undefined ? undefined : 'status'} aria-label={calorieTarget === undefined ? undefined : `Meta de ${formatNumber(calorieTarget, 0)} kcal`}>
-                {calorieTarget === undefined ? ' kcal' : ` / ${formatNumber(calorieTarget, 0)} kcal`}
-              </span>
-            </p>
-          </div>
-          {dayKind ? (
-            editable && presets.some(({ preset }) => preset === alternative) ? (
-              <button
-                className="button quiet diary-goal-toggle"
-                type="button"
-                aria-label={`Tipo de día, ${GOAL_LABELS[dayKind]}. Cambiar a ${GOAL_LABELS[alternative]}`}
-                onClick={() => void selectGoal(alternative)}
-                disabled={savingGoal}
-              >
-                {GOAL_LABELS[dayKind]} <ArrowRightLeft size={15} aria-hidden="true" />
-              </button>
-            ) : <span className="muted diary-caption">{GOAL_LABELS[dayKind]}</span>
-          ) : editable && (hasDayPlan || (goal?.preset !== 'daily' && presets.length > 0)) ? (
+    <section className="diary-energy" aria-label="Totales de alimentación">
+      <div className="diary-inline">
+        <div className="diary-energy-heading">
+          <p className="muted diary-caption">Calorías del día</p>
+          <p className="diary-energy-total">
+            <strong>{formatNumber(nutrition.totals.calories, 0)}</strong>
+            <span role={calorieTarget === undefined ? undefined : 'status'} aria-label={calorieTarget === undefined ? undefined : `Meta de ${formatNumber(calorieTarget, 0)} kcal`}>
+              {calorieTarget === undefined ? ' kcal' : ` / ${formatNumber(calorieTarget, 0)} kcal`}
+            </span>
+          </p>
+        </div>
+        {goal?.preset === 'daily' && <span className="muted diary-caption">Meta única</span>}
+        {dayKind && (
+          editable && presets?.[alternative] ? (
             <button
               className="button quiet diary-goal-toggle"
               type="button"
-              onClick={() => onlyPreset ? void selectGoal(onlyPreset) : setChoosingGoal(true)}
+              aria-label={`Tipo de día, ${GOAL_LABELS[dayKind]}. Cambiar a ${GOAL_LABELS[alternative]}`}
+              onClick={() => void selectGoal(alternative)}
               disabled={savingGoal}
             >
-              {onlyPreset ? `Asignar ${GOAL_LABELS[onlyPreset]}` : 'Asignar meta'}
+              {GOAL_LABELS[dayKind]} <ArrowRightLeft size={15} aria-hidden="true" />
             </button>
-          ) : !editable && !goal && <span className="muted diary-caption">Sin meta asignada</span>}
-        </div>
-        {calorieTarget !== undefined && (
-          <>
-            <meter aria-label="Calorías consumidas" min={0} max={Math.max(1, calorieTarget)} value={Math.min(nutrition.totals.calories, Math.max(0, calorieTarget))} />
-            {goalChanged && currentPreset && <button type="button" className="diary-text-button" disabled={savingGoal} onClick={() => void selectGoal(currentPreset)}>Actualizar meta de este día</button>}
-          </>
+          ) : <span className="muted diary-caption">{GOAL_LABELS[dayKind]}</span>
         )}
-        <dl className="diary-macro-grid">
-          {MACROS.map(({ key, label }) => {
-            const target = goal?.targets[key]
-            return <div key={key}><dt>{label}</dt><dd>{formatMacro(nutrition.totals[key])}&nbsp;g{target !== undefined && <span> / {formatMacro(target)}&nbsp;g</span>}</dd></div>
-          })}
-        </dl>
-      </section>
-      {editable && choosingGoal && <DiaryDialog title="Asignar meta del día" onClose={() => setChoosingGoal(false)} closeDisabled={savingGoal}>
-        <div className="stack">
-          {presets.map(({ preset, targets }) => (
-            <button type="button" className="button" key={preset} disabled={savingGoal} onClick={() => void selectGoal(preset)}>
-              {GOAL_LABELS[preset]}{targets && ` · ${formatNumber(targets.calories, 0)} kcal`}
-            </button>
-          ))}
-        </div>
-      </DiaryDialog>}
-    </>
+      </div>
+      {calorieTarget !== undefined && (
+        <>
+          <meter aria-label="Calorías consumidas" min={0} max={Math.max(1, calorieTarget)} value={Math.min(nutrition.totals.calories, Math.max(0, calorieTarget))} />
+          {goalChanged && dayKind && <button type="button" className="diary-text-button" disabled={savingGoal} onClick={() => void selectGoal(dayKind)}>Actualizar meta de este día</button>}
+        </>
+      )}
+      <dl className="diary-macro-grid">
+        {MACROS.map(({ key, label }) => {
+          const target = goal?.targets[key]
+          return <div key={key}><dt>{label}</dt><dd>{formatMacro(nutrition.totals[key])}&nbsp;g{target !== undefined && <span> / {formatMacro(target)}&nbsp;g</span>}</dd></div>
+        })}
+      </dl>
+    </section>
   )
 }
 
@@ -454,7 +429,7 @@ function EditEntryQuantity({ meal, entry, foods, update, onClose }: {
       if (!latestMeal || !latestEntry || latestEntry.foodId !== entry.foodId || latestEntry.unit !== entry.unit) {
         throw new Error('El alimento cambió mientras lo editabas.')
       }
-      requireToday(latestMeal.date)
+      requireEditableDiaryDate(latestMeal.date)
       return {
         ...current,
         meals: current.meals.map((item) => item.id === meal.id ? {
@@ -518,14 +493,16 @@ type CopyDraft = {
   entries: (DraftEntry & { included: boolean })[]
 }
 
-function CopyMeals({ source, dateMeals, data, update, onDone }: {
+function CopyMeals({ source, dateMeals, date, today, data, update, onDone }: {
   source: Meal[]
   dateMeals: Meal[]
+  date: string
+  today: string
   data: AppData
   update: UpdateData
   onDone: (destination: string) => void
 }) {
-  const [destination] = useState(todayKey)
+  const [destination, setDestination] = useState(() => isDiaryDateEditable(date, today) ? date : today)
   const [drafts, setDrafts] = useState<CopyDraft[]>(() => source.map((meal) => ({
     id: meal.id,
     name: meal.name,
@@ -535,6 +512,7 @@ function CopyMeals({ source, dateMeals, data, update, onDone }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const destinationCount = data.meals.filter((meal) => meal.date === destination).length
+  const validDestination = isDiaryDateEditable(destination, today)
   const pickedMeals = drafts.filter((meal) => meal.entries.some((entry) => entry.included))
 
   function changeEntry(mealId: string, entryId: string, change: Partial<CopyDraft['entries'][number]>) {
@@ -547,7 +525,7 @@ function CopyMeals({ source, dateMeals, data, update, onDone }: {
     event.preventDefault()
     if (saving) return
     if (!pickedMeals.length) { setError('Elige al menos un alimento para copiar.'); return }
-    if (destination !== todayKey()) { setError('Cambió el día. Vuelve a abrir la copia para guardarla en Hoy.'); return }
+    if (!validDestination) return
     if (pickedMeals.some((meal) => !isValidTime(meal.time) || meal.entries.some((entry) => entry.included && quantityOf(entry.quantity) === null))) {
       setError('Revisa las horas y las cantidades de los alimentos seleccionados.')
       return
@@ -567,7 +545,7 @@ function CopyMeals({ source, dateMeals, data, update, onDone }: {
     setError('')
     try {
       if (await update((current) => {
-        requireToday(destination)
+        requireEditableDiaryDate(destination)
         return { ...current, meals: [...current.meals, ...copies] }
       })) onDone(destination)
       else setError('No se pudo guardar la copia. Intenta otra vez.')
@@ -578,8 +556,8 @@ function CopyMeals({ source, dateMeals, data, update, onDone }: {
 
   return (
     <form className="stack" noValidate onSubmit={submit}>
-      <p className="diary-caption">Destino · <time dateTime={destination}>{dayLabel(destination)}</time></p>
-      {destinationCount > 0 && <p className="diary-caption muted">El destino ya tiene {destinationCount} {destinationCount === 1 ? 'comida' : 'comidas'}. Se agregarán las nuevas comidas.</p>}
+      <DiaryDestination today={today} value={destination} onChange={setDestination} />
+      {validDestination && destinationCount > 0 && <p className="diary-caption muted">El destino ya tiene {destinationCount} {destinationCount === 1 ? 'comida' : 'comidas'}. Se agregarán las nuevas comidas.</p>}
       {drafts.map((meal) => (
         <fieldset className="diary-copy-meal" key={meal.id}>
           <legend>{mealLabel(meal, dateMeals)}</legend>
@@ -601,7 +579,7 @@ function CopyMeals({ source, dateMeals, data, update, onDone }: {
         </fieldset>
       ))}
       {error && <p className="diary-error" role="alert">{error}</p>}
-      <button className="button primary diary-full-width" type="submit" disabled={saving || !pickedMeals.length}>
+      <button className="button primary diary-full-width" type="submit" disabled={saving || !validDestination || !pickedMeals.length}>
         {saving ? 'Copiando…' : `Copiar ${pickedMeals.length} ${pickedMeals.length === 1 ? 'comida' : 'comidas'}`}
       </button>
     </form>
@@ -678,7 +656,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   const mealsWithFood = meals.filter((meal) => meal.entries.length > 0)
   const entries = meals.flatMap((meal) => meal.entries)
   const dayGoals = goalStateForDate(data, date)
-  const editable = date === today
+  const editable = isDiaryDateEditable(date, today)
   const relativeDate = today === date ? 'Hoy' : date === shiftCivilDate(today, -1) ? 'Ayer' : date === shiftCivilDate(today, 1) ? 'Mañana' : null
   const year = date.slice(0, 4)
   const month = abbreviatedMonth.format(new Date(`${date}T00:00:00Z`)).replace(/\.$/, '')
@@ -757,7 +735,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
 
   function addFoodToCatalog(food: Food) {
     return update((current) => {
-      requireToday(date)
+      requireEditableDiaryDate(date)
       return { ...current, foods: [...current.foods, food] }
     })
   }
@@ -776,7 +754,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   function saveMeal(fields: MealFields, existing?: Meal) {
     const meal: Meal = { ...fields, id: existing?.id ?? createId(), date: existing?.date ?? date }
     return commitMeal((current) => {
-      requireToday(meal.date)
+      requireEditableDiaryDate(meal.date)
       if (existing && !current.meals.some((candidate) => candidate.id === existing.id && candidate.date === meal.date)) {
         throw new Error('La comida que estás editando ya no está disponible.')
       }
@@ -791,7 +769,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
     return commitMeal((current) => {
       const existing = current.meals.find(({ id }) => id === meal.id)
       if (!existing || existing.date !== meal.date) throw new Error('La comida que estás editando ya no está disponible.')
-      requireToday(existing.date)
+      requireEditableDiaryDate(existing.date)
       return {
         ...current,
         meals: current.meals.map((item) => item.id === meal.id ? { ...item, entries: [...item.entries, ...addedEntries] } : item),
@@ -898,7 +876,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
         />
       </DiaryDialog>}
       {overlay?.kind === 'copy' && <DiaryDialog title={overlay.title} onClose={close}>
-        <CopyMeals data={data} dateMeals={meals} source={overlay.meals} update={update} onDone={(destination) => { setDate(destination); close() }} />
+        <CopyMeals data={data} dateMeals={meals} date={date} today={today} source={overlay.meals} update={update} onDone={(destination) => { setDate(destination); close() }} />
       </DiaryDialog>}
       {overlay?.kind === 'template' && <DiaryDialog title="Guardar como plantilla" onClose={close}>
         <SaveTemplate meal={overlay.meal} title={mealLabel(overlay.meal, meals)} update={update} onDone={close} />
@@ -912,7 +890,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
             const saved = await update((current) => {
               const meal = current.meals.find(({ id }) => id === overlay.meal.id)
               if (!meal) return current
-              requireToday(meal.date)
+              requireEditableDiaryDate(meal.date)
               return { ...current, meals: current.meals.filter(({ id }) => id !== meal.id) }
             })
             if (saved) close()

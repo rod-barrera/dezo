@@ -244,7 +244,7 @@ export function App() {
         ) : page === "foods" ? (
           <Foods data={data} update={update} today={today} />
         ) : page === "saved" ? (
-          <SavedMeals data={data} update={update} recentFoods={recentFoods} onOpenDiary={(target) => {
+          <SavedMeals data={data} update={update} date={date} today={today} recentFoods={recentFoods} onOpenDiary={(target) => {
             setDate(target);
             goTo("diary");
           }} />

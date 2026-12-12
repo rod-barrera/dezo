@@ -1,4 +1,4 @@
-import { mondayOffset } from './calendar.ts';
+import { mondayOffset, shiftCivilDate } from './calendar.ts';
 
 export const NUTRIENT_FIELDS = [
   { key: "calories", label: "Energía", unit: "kcal", required: true },
@@ -127,8 +127,12 @@ export function todayKey(date = new Date()): string {
   return year + "-" + month + "-" + day;
 }
 
-export function requireToday(date: string, today = todayKey()): void {
-  if (date !== today) throw new Error("Solo puedes cambiar los registros de Hoy.");
+export function isDiaryDateEditable(date: string, today = todayKey()): boolean {
+  return date === today || date === shiftCivilDate(today, 1);
+}
+
+export function requireEditableDiaryDate(date: string, today = todayKey()): void {
+  if (!isDiaryDateEditable(date, today)) throw new Error("Solo puedes cambiar los registros de Hoy y Mañana.");
 }
 
 export function historicalFoodIds(meals: readonly Meal[], today: string): Set<string> {
@@ -196,26 +200,31 @@ function goalPlanOn(versions: AppData['goalPlans'], date: string): GoalPlan | un
 export function goalStateForDate(data: AppData, date: string) {
   const plan = goalPlanOn(data.goalPlans, date);
   const legacyRule = effectiveOn(data.goalRules, date);
+  const rule = plan?.nutrition === undefined ? legacyRule : plan.nutrition ?? undefined;
   const assigned = data.dailyGoals[date];
+  if (rule?.mode === 'daily') {
+    return { plan, rule, goal: { preset: 'daily' as const, targets: rule.targets }, presets: null, dayKind: undefined };
+  }
   if (!plan) {
-    if (legacyRule?.mode === 'daily') {
-      return { plan, rule: legacyRule, goal: { preset: 'daily' as const, targets: legacyRule.targets }, presets: null, dayKind: undefined };
-    }
-    const goal = legacyRule && assigned ? { preset: assigned.preset, targets: legacyRule.presets[assigned.preset] } : assigned;
-    return { plan, rule: legacyRule, goal, presets: legacyRule?.presets ?? data.goalPresets, dayKind: assigned?.preset };
+    const goal = rule && assigned ? { preset: assigned.preset, targets: rule.presets[assigned.preset] } : assigned;
+    return { plan, rule, goal, presets: rule?.presets ?? data.goalPresets, dayKind: assigned?.preset };
+  }
+  if (plan.nutrition === null) {
+    return { plan, rule, goal: undefined, presets: null, dayKind: undefined };
   }
 
-  const rule = plan.nutrition === undefined ? legacyRule : plan.nutrition ?? undefined;
+  const scheduledKind = scheduleValue(plan.dayType, date) ?? (plan.dayType?.mode === 'weekly' ? 'rest' : undefined);
+  if (rule?.mode === 'by-day' && !scheduledKind) {
+    return { plan, rule, goal: undefined, presets: rule.presets, dayKind: undefined };
+  }
+
   const dayKind = data.dayOverrides?.[date]
     ?? (assigned?.manual ? assigned.preset : undefined)
-    ?? scheduleValue(plan.dayType, date)
+    ?? scheduledKind
     ?? assigned?.preset;
-  const presets = rule?.mode === 'daily' || plan.nutrition === null ? null : rule?.presets ?? data.goalPresets;
-  const targets = dayKind && (rule?.mode === 'by-day' ? rule.presets[dayKind]
-    : plan.nutrition === null ? undefined
-    : (assigned?.preset === dayKind ? assigned.targets : presets?.[dayKind]));
-  const goal = rule?.mode === 'daily' ? { preset: 'daily' as const, targets: rule.targets }
-    : dayKind && targets ? { preset: dayKind, targets } : undefined;
+  const presets = rule?.presets ?? data.goalPresets;
+  const targets = dayKind && (rule ? presets[dayKind] : assigned?.preset === dayKind ? assigned.targets : presets[dayKind]);
+  const goal = dayKind && targets ? { preset: dayKind, targets } : undefined;
   return { plan, rule, goal, presets, dayKind };
 }
 

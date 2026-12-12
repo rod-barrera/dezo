@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
 import { addSupplementIntakes, addSupplementToCatalog, recentSupplements, supplementScheduleProgress } from "../src/supplements.ts";
-import { automaticDiaryTime, calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, historicalFoodIds, parseMacroNumber, parseNumber, recentDiaryFoods, requireToday, todayKey, type Food, type Meal } from "../src/model.ts";
+import { automaticDiaryTime, calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, historicalFoodIds, parseMacroNumber, parseNumber, recentDiaryFoods, requireEditableDiaryDate, todayKey, type Food, type Meal } from "../src/model.ts";
 import type { MealEntry } from "../src/model.ts";
 import { goalStateForDate, setGoalPlan, setGoalRule, type GoalPlan } from "../src/model.ts";
 
@@ -21,7 +21,7 @@ const milk: Food = {
   nutrition: { calories: 52, protein: 3.2, fat: 1.9, carbs: 5.2, sugar: 5.2, sodium: 42 },
 };
 
-test("el historial protege las fichas usadas antes de hoy y el Diario solo admite cambios en hoy", () => {
+test("el historial protege las fichas usadas antes de hoy y el Diario admite cambios en hoy y mañana", () => {
   const today = "2026-12-12";
   const meal = (date: string, foodId: string): Meal => ({
     id: date, date, name: "", time: null, entries: [{ id: date, foodId, quantity: 100, unit: "g" }],
@@ -29,9 +29,11 @@ test("el historial protege las fichas usadas antes de hoy y el Diario solo admit
   const meals = [meal("2026-12-10", "avena"), meal("2026-12-11", "fruta"), meal(today, "fruta"), meal(today, "pan"), meal("2026-12-13", "arroz")];
 
   assert.deepEqual(historicalFoodIds(meals, today), new Set(["avena", "fruta"]));
-  assert.doesNotThrow(() => requireToday(today, today));
-  assert.throws(() => requireToday("2026-12-11", today), /registros de Hoy/);
-  assert.throws(() => requireToday("2026-12-13", today), /registros de Hoy/);
+  assert.doesNotThrow(() => requireEditableDiaryDate(today, today));
+  assert.doesNotThrow(() => requireEditableDiaryDate("2026-12-13", today));
+  assert.doesNotThrow(() => requireEditableDiaryDate("2027-01-01", "2026-12-31"));
+  assert.throws(() => requireEditableDiaryDate("2026-12-11", today), /registros de Hoy y Mañana/);
+  assert.throws(() => requireEditableDiaryDate("2026-12-14", today), /registros de Hoy y Mañana/);
 });
 
 test("los recientes toman hasta cinco alimentos disponibles y distintos de las últimas fechas registradas", () => {
@@ -318,7 +320,7 @@ test('la programación semanal y general conserva el historial y respeta un camb
   assert.deepEqual(goalStateForDate(future, '2026-12-12').goal?.targets, byDay.rest);
   assert.deepEqual(goalStateForDate(future, '2026-12-17').goal?.targets, byDay.training);
   assert.deepEqual(goalStateForDate({ ...future, dayOverrides: { [today]: 'rest' } }, today).goal?.targets, byDay.rest);
-  assert.equal(goalStateForDate(future, '2026-12-18').dayKind, 'rest');
+  assert.equal(goalStateForDate(future, '2026-12-18').dayKind, undefined);
   assert.equal(goalStateForDate(future, '2026-12-18').goal?.targets.calories, 2300);
 
   const firstIntake = addSupplementIntakes(future, today, null, ['Creatina']);
@@ -352,10 +354,35 @@ test('cada sección puede cambiar de vigencia sin sobrescribir los planes de las
   assert.deepEqual(goalStateForDate(data, '2026-12-15').plan?.supplements, supplementSchedule);
   assert.equal(goalStateForDate(data, '2026-12-15').goal?.targets.calories, 2250);
   const after = goalStateForDate(data, '2026-12-16');
-  assert.equal(after.dayKind, 'training');
+  assert.equal(after.dayKind, undefined);
   assert.equal(after.goal, undefined);
   assert.deepEqual(after.plan?.supplements, supplementSchedule);
   assert.deepEqual(readBackup(JSON.stringify(createBackup(data))).data, data);
+});
+
+test('las metas por tipo de día requieren una pauta, y los días sin marcar cuentan como descanso', () => {
+  const today = '2026-12-12';
+  const start = '2026-12-14';
+  const nutrition = { mode: 'by-day', presets: { training: { calories: 2100 }, rest: { calories: 1850 } } } as const;
+  const configured = setGoalPlan(emptyData(), today, { changes: { nutrition } }, today);
+  const scheduled = setGoalPlan(configured, start, { changes: { dayType: { mode: 'weekly', days: { mon: 'training' } } } }, today);
+  const overridden = { ...scheduled, dayOverrides: { '2026-12-15': 'training' } } as const;
+  const allRest = setGoalPlan(overridden, '2026-12-20', { changes: { dayType: { mode: 'weekly', days: {} } } }, today);
+  const single = setGoalPlan(allRest, '2026-12-21', { changes: { nutrition: { mode: 'daily', targets: { calories: 2000 } } } }, today);
+  const noGoal = setGoalPlan(single, '2026-12-22', { changes: { nutrition: null } }, today);
+  const restored = setGoalPlan(noGoal, '2026-12-23', { changes: { nutrition } }, today);
+  const unscheduled = setGoalPlan(restored, '2026-12-24', { changes: { dayType: null } }, today);
+
+  assert.equal(goalStateForDate(unscheduled, today).goal, undefined);
+  assert.deepEqual(goalStateForDate(unscheduled, start).goal, { preset: 'training', targets: nutrition.presets.training });
+  assert.deepEqual(goalStateForDate(unscheduled, '2026-12-15').goal, { preset: 'training', targets: nutrition.presets.training });
+  assert.deepEqual(goalStateForDate(unscheduled, '2026-12-16').goal, { preset: 'rest', targets: nutrition.presets.rest });
+  assert.equal(goalStateForDate(unscheduled, '2026-12-20').dayKind, 'rest');
+  assert.equal(goalStateForDate(unscheduled, '2026-12-21').dayKind, undefined);
+  assert.deepEqual(goalStateForDate(unscheduled, '2026-12-21').goal, { preset: 'daily', targets: { calories: 2000 } });
+  assert.equal(goalStateForDate(unscheduled, '2026-12-22').goal, undefined);
+  assert.equal(goalStateForDate(unscheduled, '2026-12-23').dayKind, 'rest');
+  assert.equal(goalStateForDate(unscheduled, '2026-12-24').goal, undefined);
 });
 
 test('el perfil opcional se incluye en el respaldo y conserva el peso de versiones anteriores', () => {

@@ -35,7 +35,7 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 
 ## Diario
 
-- **Hoy** usa la fecha local del dispositivo. Solo se pueden añadir, modificar o eliminar registros de Hoy, incluidos el tipo de día, las comidas, sus cantidades y las tomas de suplementos. Las demás fechas se pueden consultar. El candado delante de la fecha identifica el historial.
+- **Hoy** usa la fecha local del dispositivo. Se pueden añadir, modificar o eliminar registros de **Hoy** y **Mañana**, incluidas las comidas, sus cantidades y las tomas de suplementos. Las demás fechas se pueden consultar. El candado delante de la fecha identifica el historial.
 - El encabezado muestra **Ayer**, **Hoy** o **Mañana** en una sola línea. Para los demás días usa una fecha corta, por ejemplo **14 dic**, con el año si es distinto del actual. **Volver a Hoy** aparece junto al título al consultar otra fecha. Deslizar a la derecha muestra el día anterior y deslizar a la izquierda muestra el siguiente con una transición breve. El gesto funciona en toda la superficie del Diario, incluido el fondo vacío y los controles pulsables. Un deslizamiento cancela el toque. Un gesto corto vuelve al punto de partida.
 - La tira de racha va al centro del encabezado del Diario, sobre el fondo. Muestra seis días pasados, **Hoy** con el aro más grande y dos días futuros con aros punteados. Un día pasa a verde cuando tiene al menos un alimento guardado y llega su fecha. Al tocar la tira se abre el **Calendario** para consultar registros o saltar a una fecha exacta. La llama y el número de días de racha se muestran a la derecha del mismo encabezado. La llama es ámbar a partir de un día de racha y gris en cero. La racha cuenta desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
 - Cada fecha admite tantas comidas como se necesiten. El nombre es opcional y las comidas sin nombre se muestran como **Comida 1**, **Comida 2**, según su posición del día. La hora aparece a la derecha del nombre, antes del botón **+** cuando está disponible. Las comidas con hora se ordenan de la más temprana a la más tarde. Las que tienen la misma hora y las que quedan sin hora conservan el orden de registro dentro de su grupo. Las comidas sin hora van al final.
@@ -47,7 +47,7 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 
 ### Bitácora de suplementos
 
-La tarjeta **Suplementos** muestra el progreso de la pauta del día, por ejemplo **2/3**. El aro es ámbar mientras quedan tomas en Hoy, rojo cuando quedó una pauta incompleta en el historial y gris para fechas futuras. La pauta completa de Hoy o de una fecha pasada lleva un check verde. En días sin pauta solo se muestra el título. Al tocarlo se despliega la bitácora de la fecha abierta. El botón **+** está disponible en Hoy y el mismo suplemento puede aparecer más de una vez.
+La tarjeta **Suplementos** muestra el progreso de la pauta del día, por ejemplo **2/3**. El aro es ámbar mientras quedan tomas en Hoy, rojo cuando quedó una pauta incompleta en el historial y gris para fechas futuras. La pauta completa de Hoy o de una fecha pasada lleva un check verde. En días sin pauta solo se muestra el título. Al tocarlo se despliega la bitácora de la fecha abierta. El botón **+** está disponible en Hoy y Mañana. El mismo suplemento puede aparecer más de una vez.
 
 El botón **+** abre el registro. Se puede buscar en el catálogo por nombre, elegir entre hasta tres recientes o crear un suplemento. Se pueden seleccionar varios tomados juntos, dejar la hora vacía o indicar una hora común, con **Ahora** como atajo. Las tomas de momentos distintos se registran por separado.
 
@@ -57,7 +57,7 @@ Al tocar una toma registrada se abre el panel donde puedes agregar, cambiar o qu
 
 ### Copiar entre fechas
 
-Se puede copiar un día completo desde el ícono a la derecha de **Comidas del día**, o copiar una comida o alimentos seleccionados. El destino es **Hoy**. Se pueden ajustar las cantidades y horas de la copia antes de guardar. Las copias son entradas nuevas que conservan la referencia al alimento original del catálogo y se agregan junto a las comidas de Hoy.
+Se puede copiar un día completo desde el ícono a la derecha de **Comidas del día**, o copiar una comida o alimentos seleccionados. El destino puede ser **Hoy** o **Mañana**. Se pueden ajustar las cantidades y horas de la copia antes de guardar. Las copias son entradas nuevas que conservan la referencia al alimento original del catálogo y se agregan junto a las comidas de la fecha de destino.
 
 ## Mis alimentos
 
@@ -91,17 +91,17 @@ En **Perfil → Indicadores nutricionales** puedes elegir los nutrientes que qui
 
 ## Comidas guardadas
 
-Se puede crear una comida predeterminada desde cero o guardar una comida ya registrada como plantilla, por ejemplo, «Desayuno habitual». Al usarla en el diario, se cargan sus alimentos y cantidades en sus unidades originales. Puedes ajustar las cantidades y la hora antes de guardar el registro en **Hoy**.
+Se puede crear una comida predeterminada desde cero o guardar una comida ya registrada como plantilla, por ejemplo, «Desayuno habitual». Al usarla en el diario, se cargan sus alimentos y cantidades en sus unidades originales. Puedes ajustar las cantidades y la hora antes de guardar el registro en **Hoy** o **Mañana**.
 
 La plantilla conserva referencias al catálogo. Una corrección de una ficha editable se refleja al volver a usarla. Cada uso genera su propia comida.
 
 ## Perfil y metas
 
 - Al abrir **Perfil** aparecen primero los datos personales. Debajo, **Metas** agrupa **Entreno y Descanso**, **Calorías y macros** y **Suplementos** en ese orden. Cada sección muestra su configuración vigente y tiene su propio panel para configurar o editar. El panel guarda los cambios de su sección y permite elegir su vigencia. Las próximas vigencias se muestran debajo del resumen con acceso al panel correspondiente.
-- En **Programación** puedes elegir un patrón **Semanal** de Entreno y Descanso o un tipo habitual en **Meta general**. También puedes elegir el tipo de día directamente en **Hoy**.
-- **Calorías y macros** admite una **Meta única** para todos los días o dos metas por tipo de día. Las kcal son obligatorias al configurar una meta nutricional y los macros son opcionales. El Diario usa el tipo de día para resolver las metas y un ajuste manual afecta solo esa fecha.
+- **Calorías y macros** admite **Meta única**, **Sin meta** o **Metas por tipo de día**. Con una meta única, el Diario muestra la etiqueta y el objetivo común. Con **Sin meta**, muestra solo lo consumido. Las kcal son obligatorias al configurar un objetivo y los macros son opcionales.
+- **Metas por tipo de día** habilita **Entreno y Descanso**. En **Semanal**, los días marcados son de Entreno y el resto de Descanso. Desde la fecha de vigencia, el Diario usa la pauta para mostrar el tipo de día y su meta. En Hoy o Mañana puedes cambiar el tipo para esa fecha. Con **Sin programación** o sin una pauta guardada, el Diario muestra solo lo consumido.
 - En **Suplementos** cada suplemento puede programarse en ciertos días de la semana o todos los días. Esta pauta se configura por separado del tipo de día y de las metas nutricionales.
-- La fecha **Vigente desde** admite hoy o una fecha futura. Las programaciones futuras guardadas siguen disponibles para editar. Las fechas anteriores conservan su programación y el tipo de día queda de solo lectura. Los ajustes manuales conservan prioridad sobre el patrón.
+- La fecha **Vigente desde** admite hoy o una fecha futura. Las programaciones futuras guardadas se pueden ajustar desde Perfil. En el Diario, el tipo de día se puede cambiar en Hoy o Mañana. Los ajustes manuales de cada fecha conservan prioridad sobre el patrón.
 - **Perfil** muestra el nombre o apodo, el peso actual en kg y la estatura en cm. Los tres son opcionales, se editan en un panel aparte y quedan en el respaldo. Las metas se configuran manualmente.
 - En **Preferencias del Diario**, dos interruptores permiten sugerir la hora actual al registrar una comida o un suplemento de Hoy. Empiezan apagados y la hora sugerida se puede cambiar o borrar antes de guardar.
 

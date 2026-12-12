@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { Bookmark, Plus } from 'lucide-react'
-import { createId, formatNumber, requireToday, todayKey } from '../model'
+import { createId, formatNumber, isDiaryDateEditable, requireEditableDiaryDate } from '../model'
 import type { AppData, Food, MealTemplate, UpdateData } from '../model'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
-import { DiaryDialog, MealComposer, NutritionLine, dayLabel, foodLabel, freshEntries } from './Diary'
+import { DiaryDialog, MealComposer, NutritionLine, foodLabel, freshEntries } from './Diary'
+import { DiaryDestination } from './DiaryDestination'
 
 type SavedMealAction = { kind: 'create' } | { kind: 'edit' | 'delete'; template: MealTemplate }
   | { kind: 'use'; template: MealTemplate; date: string }
 
-export function SavedMeals({ data, update, recentFoods, onOpenDiary }: {
+export function SavedMeals({ data, update, date, today, recentFoods, onOpenDiary }: {
   data: AppData
   update: UpdateData
+  date: string
+  today: string
   recentFoods: Food[]
   onOpenDiary: (date: string) => void
 }) {
@@ -20,7 +23,7 @@ export function SavedMeals({ data, update, recentFoods, onOpenDiary }: {
 
   function addFood(food: Food) {
     return update((current) => {
-      if (action?.kind === 'use') requireToday(action.date)
+      if (action?.kind === 'use') requireEditableDiaryDate(action.date)
       return { ...current, foods: [...current.foods, food] }
     })
   }
@@ -53,7 +56,7 @@ export function SavedMeals({ data, update, recentFoods, onOpenDiary }: {
           </ul>
           <NutritionLine entries={template.entries} foods={data.foods} />
           <div className="diary-inline diary-confirm-actions">
-            <button className="button primary" type="button" onClick={() => setAction({ kind: 'use', template, date: todayKey() })}>Usar comida</button>
+            <button className="button primary" type="button" onClick={() => setAction({ kind: 'use', template, date: isDiaryDateEditable(date, today) ? date : today })}>Usar comida</button>
             <button className="button quiet" type="button" onClick={() => setAction({ kind: 'edit', template })}>Editar</button>
             <button className="button quiet" type="button" onClick={() => setAction({ kind: 'delete', template })}>Borrar</button>
           </div>
@@ -69,7 +72,9 @@ export function SavedMeals({ data, update, recentFoods, onOpenDiary }: {
         </DiaryDialog>
       ) : action && (
         <DiaryDialog title={{ create: 'Nueva comida guardada', edit: 'Editar comida guardada', use: 'Usar comida guardada' }[action.kind]} onClose={close}>
-          {action.kind === 'use' && <p className="diary-caption diary-composer-date">Destino · <time dateTime={action.date}>{dayLabel(action.date)}</time></p>}
+          {action.kind === 'use' && <div className="diary-composer-date">
+            <DiaryDestination today={today} value={action.date} onChange={(destination) => setAction({ ...action, date: destination })} />
+          </div>}
           <MealComposer
             initial={action.kind === 'create' ? undefined : action.template}
             autoTimeDate={action.kind === 'use' && data.diaryPreferences?.mealTime ? action.date : undefined}
@@ -77,12 +82,13 @@ export function SavedMeals({ data, update, recentFoods, onOpenDiary }: {
             recentFoods={recentFoods}
             onAddFood={addFood}
             nameOptional={action.kind === 'use'}
+            canSave={action.kind !== 'use' || isDiaryDateEditable(action.date, today)}
             submitLabel={action.kind === 'use' ? 'Añadir al diario' : 'Guardar plantilla'}
             onSave={async (fields) => {
               if (action.kind === 'use') {
                 const meal = { ...fields, id: createId(), date: action.date, entries: freshEntries(fields.entries) }
                 const saved = await update((current) => {
-                  requireToday(meal.date)
+                  requireEditableDiaryDate(meal.date)
                   return { ...current, meals: [...current.meals, meal] }
                 })
                 if (saved) {
