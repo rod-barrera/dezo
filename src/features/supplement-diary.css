@@ -26,10 +26,19 @@
   text-align: start;
 }
 
-.supplement-toggle small { font-size: .74rem; font-weight: 400; }
-.supplement-toggle small:empty { display: none; }
-.supplement-toggle svg { color: var(--muted); }
-.supplement-toggle[aria-expanded='true'] svg { rotate: 180deg; }
+.supplement-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  font-size: .74rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.supplement-progress[data-status='pending'] svg { color: var(--amber); }
+.supplement-progress[data-status='complete'] svg { color: var(--diary-logged); }
+.supplement-chevron { color: var(--muted); }
+.supplement-toggle[aria-expanded='true'] .supplement-chevron { rotate: 180deg; }
 .supplement-empty { padding: .35rem 0 .65rem; }
 
 .supplement-entries,

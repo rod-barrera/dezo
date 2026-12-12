@@ -9,6 +9,7 @@
   --frame: #515151;
   --text: #f5f5f5;
   --muted: #bcbcbc;
+  --amber: #e8b956;
   --action: #eeeeee;
   --action-text: #151515;
   --content-width: 37.5rem;
@@ -70,8 +71,6 @@ svg { flex-shrink: 0; }
 }
 
 .brand-mark {
-  width: 1.8rem;
-  height: 1.8rem;
   border: 1px solid var(--border);
   border-radius: .55rem;
 }
@@ -137,6 +136,15 @@ svg { flex-shrink: 0; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-width: 0; }
 .panel { padding: .95rem; border: 1px solid var(--border); border-radius: .9rem; background: var(--surface); }
 .muted { color: var(--muted); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .button {
   display: inline-flex;

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { formatNumberInput, NUTRIENT_FIELDS, parseNumber } from '../model'
-import type { AppData, NutrientKey, NutrientLimit, UpdateData } from '../model'
+import type { AppData, DiaryPreferences, NutrientKey, NutrientLimit, UpdateData } from '../model'
 import { GoalPlanning } from './GoalPlanning'
 import { PersonalProfile } from './PersonalProfile'
 import './goals.css'
@@ -16,6 +16,10 @@ interface ProfileProps {
 }
 
 const INDICATORS = NUTRIENT_FIELDS.filter(({ key }) => !['calories', 'protein', 'carbs', 'fat'].includes(key))
+const AUTOMATIC_TIME_OPTIONS = [
+  { key: 'mealTime', label: 'Hora automática en comidas' },
+  { key: 'supplementTime', label: 'Hora automática en suplementos' },
+] as const
 
 function IndicatorEditor({ indicator, limit, update, onClose }: {
   indicator: (typeof INDICATORS)[number]
@@ -69,6 +73,13 @@ export function Profile({ data, update, today, onExport, onRestore }: ProfilePro
   const [editingIndicator, setEditingIndicator] = useState<NutrientKey | null>(null)
   const upload = useRef<HTMLInputElement>(null)
 
+  function setDiaryPreference(key: keyof DiaryPreferences, enabled: boolean) {
+    void update((current) => ({
+      ...current,
+      diaryPreferences: { ...current.diaryPreferences, [key]: enabled },
+    }))
+  }
+
   function setTracked(key: NutrientKey, enabled: boolean) {
     if (!enabled && editingIndicator === key) setEditingIndicator(null)
     void update((current) => {
@@ -82,6 +93,20 @@ export function Profile({ data, update, today, onExport, onRestore }: ProfilePro
       <h1>Perfil</h1>
       <PersonalProfile data={data} update={update} />
       <GoalPlanning data={data} update={update} today={today} />
+
+      <section className="panel goals-panel stack" aria-labelledby="diary-preferences">
+        <h2 id="diary-preferences">Preferencias del Diario</h2>
+        <p className="muted goals-note">Completa la hora actual al crear un registro de Hoy.</p>
+        <div>
+          {AUTOMATIC_TIME_OPTIONS.map(({ key, label }) => (
+            <label className="profile-preference" key={key}>
+              <span>{label}</span>
+              <input className="visually-hidden" type="checkbox" role="switch" checked={data.diaryPreferences?.[key] ?? false} onChange={(event) => setDiaryPreference(key, event.target.checked)} />
+              <span className="profile-switch-track" aria-hidden="true" />
+            </label>
+          ))}
+        </div>
+      </section>
 
       <details className="panel goals-panel goals-indicators">
         <summary className="goals-summary">Indicadores nutricionales</summary>

@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useId, useRef } from 'react'
+import { localTime } from '../model'
 
 export function DiaryTimeField({ value, onChange }: {
   value: string
@@ -7,11 +8,6 @@ export function DiaryTimeField({ value, onChange }: {
 }) {
   const inputId = useId()
   const nowButton = useRef<HTMLButtonElement>(null)
-
-  function useCurrentTime() {
-    const now = new Date()
-    onChange(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`)
-  }
 
   return (
     <div className="field diary-time-field">
@@ -21,7 +17,7 @@ export function DiaryTimeField({ value, onChange }: {
           <input id={inputId} type="time" value={value} onChange={(event) => onChange(event.target.value)} />
           {!value && <span className="diary-time-placeholder muted" aria-hidden="true">Elegir hora</span>}
         </div>
-        <button type="button" ref={nowButton} className="diary-text-button diary-time-now" onClick={useCurrentTime}>Ahora</button>
+        <button type="button" ref={nowButton} className="diary-text-button diary-time-now" onClick={() => onChange(localTime())}>Ahora</button>
         {value && (
           <button type="button" className="diary-icon-button" aria-label="Quitar hora" title="Quitar hora" onClick={() => {
             onChange('')

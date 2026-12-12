@@ -7,10 +7,10 @@ export function addSupplementToCatalog(data: AppData, name: string): AppData {
   return { ...data, supplements: { ...log, catalog: [...log.catalog, { id: createId(), name: name.trim() }] } }
 }
 
-export function pendingSupplements(log: SupplementLogData, plan: GoalPlan | undefined, date: string): Supplement[] {
-  if (!plan) return []
+export function supplementScheduleProgress(log: SupplementLogData, plan: GoalPlan | undefined, date: string) {
+  const scheduled = plan ? log.catalog.filter(({ id }) => scheduleValue(plan.supplements[id], date)) : []
   const recorded = new Set(log.intakes.filter((item) => item.date === date).map(({ supplementId }) => supplementId))
-  return log.catalog.filter(({ id }) => !recorded.has(id) && scheduleValue(plan.supplements[id], date))
+  return { total: scheduled.length, pending: scheduled.filter(({ id }) => !recorded.has(id)) }
 }
 
 export function recentSupplements(log: SupplementLogData, today: string): Supplement[] {

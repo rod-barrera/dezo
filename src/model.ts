@@ -82,6 +82,7 @@ export type GoalPlan = {
 };
 export type GoalPlanVersion = GoalPlan | { changes: Partial<GoalPlan> };
 export type NutrientLimit = { min?: number; max?: number };
+export type DiaryPreferences = { mealTime?: boolean; supplementTime?: boolean };
 
 export type AppData = {
   foods: Food[];
@@ -95,6 +96,7 @@ export type AppData = {
   dayOverrides?: Record<string, GoalKind>;
   currentWeightKg: number | null;
   profile?: { name?: string; heightCm?: number };
+  diaryPreferences?: DiaryPreferences;
   trackedNutrients: NutrientKey[];
   nutrientLimits?: Partial<Record<NutrientKey, NutrientLimit>>;
 };
@@ -123,6 +125,16 @@ export function todayKey(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return year + "-" + month + "-" + day;
+}
+
+export function localTime(date = new Date()): string {
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${hours}:${minutes}`;
+}
+
+export function automaticDiaryTime(date: string, now = new Date()): string {
+  return date === todayKey(now) ? localTime(now) : "";
 }
 
 export function searchableName(text: string): string {

@@ -36,17 +36,18 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 ## Diario
 
 - Al abrir Dezo, **Hoy** toma la fecha local del iPhone. Si pasa la medianoche con esa pantalla abierta, el día se actualiza al volver a abrir la app. También se puede elegir otra fecha para consultar o corregir el historial.
-- El encabezado muestra **Hoy** para la fecha actual y una fecha abreviada bajo **Ayer** y **Mañana**. Para los demás días muestra la fecha como título. Deslizar a la derecha muestra el día anterior y deslizar a la izquierda muestra el siguiente con una transición breve. Un gesto corto vuelve al punto de partida. **Volver a Hoy** lleva a la fecha actual.
-- La tira de racha muestra seis días pasados, **Hoy** con el aro más grande y dos días futuros con aros punteados. Un día pasa a verde cuando tiene al menos un alimento guardado y llega su fecha. Al tocar la tira se abre el **Calendario** para consultar registros o saltar a una fecha exacta. La llama y el número de días de racha se muestran en el centro de la barra superior. La llama es ámbar a partir de un día de racha y gris en cero. La racha cuenta desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
+- El encabezado muestra **Ayer**, **Hoy** o **Mañana** en una sola línea. Para los demás días usa una fecha corta, por ejemplo **14 dic**, con el año si es distinto del actual. **Volver a Hoy** aparece junto al título al consultar otra fecha. Deslizar a la derecha muestra el día anterior y deslizar a la izquierda muestra el siguiente con una transición breve. Un gesto corto vuelve al punto de partida.
+- La tira de racha va a la derecha del encabezado, sobre el fondo del Diario. Muestra seis días pasados, **Hoy** con el aro más grande y dos días futuros con aros punteados. Un día pasa a verde cuando tiene al menos un alimento guardado y llega su fecha. Al tocar la tira se abre el **Calendario** para consultar registros o saltar a una fecha exacta. La llama y el número de días de racha se muestran en el centro de la barra superior. La llama es ámbar a partir de un día de racha y gris en cero. La racha cuenta desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
 - Cada fecha admite tantas comidas como se necesiten. El nombre es opcional y las comidas sin nombre se muestran como **Comida 1**, **Comida 2**, según su posición del día. La hora aparece debajo del nombre. Las comidas con hora se ordenan de la más temprana a la más tarde. Las que tienen la misma hora y las que quedan sin hora conservan el orden de registro dentro de su grupo. Las comidas sin hora van al final.
 - Los selectores del Diario y de Comidas guardadas muestran hasta cinco alimentos recientes distintos con el buscador vacío. Al escribir, buscan coincidencias en el catálogo disponible por nombre o marca. **Mis alimentos** muestra el catálogo completo. Puedes crear una ficha y añadir varios alimentos en gramos o mililitros. Al guardar, se actualizan el subtotal de la comida y el total del día.
+- En **Comidas del día**, el **+** de la cabecera abre una comida nueva. En cada tarjeta, tocar el nombre abre sus acciones, tocar la hora abre la edición y el **+** añade un alimento. Las tarjetas tienen la misma separación que los bloques de calorías y suplementos.
 - Toca un alimento para editar directamente su cantidad o elige **Quitar de la comida** y confirma en el mismo cuadro. Los cambios recalculan el subtotal de la comida y el total del día. Si quitas la última porción, la comida queda disponible para añadir otro alimento.
 - En el formulario de una comida, el nombre ocupa todo el ancho y la hora va debajo, con **Ahora** y el botón para quitarla en la misma fila. Al editar una cantidad válida, Dezo recalcula en el momento las calorías y macros del alimento y el subtotal de la comida. **Guardar comida** confirma el registro y actualiza el total del diario.
 - Calorías, selector de meta y macros del día comparten un bloque compacto. Debajo se encuentran **Suplementos** y **Comidas del día**.
 
 ### Bitácora de suplementos
 
-La tarjeta **Suplementos**, debajo del resumen nutricional, indica cuántas tomas quedan pendientes o cuántas se registraron. Al tocar su título se despliega la bitácora de la fecha abierta. El botón **+** está disponible en el encabezado, incluso antes de registrar una comida. El mismo suplemento puede aparecer más de una vez.
+La tarjeta **Suplementos** muestra el progreso de la pauta del día, por ejemplo **2/3**. El aro es ámbar mientras quedan tomas y se convierte en un check verde al completar la pauta. Las fechas futuras muestran un aro gris. En días sin pauta solo se muestra el título. Al tocarlo se despliega la bitácora de la fecha abierta. El botón **+** está disponible en el encabezado y el mismo suplemento puede aparecer más de una vez.
 
 El botón **+** abre el registro. Se puede buscar en el catálogo por nombre, elegir entre hasta tres recientes o crear un suplemento. Se pueden seleccionar varios tomados juntos, dejar la hora vacía o indicar una hora común, con **Ahora** como atajo. Las tomas de momentos distintos se registran por separado.
 
@@ -102,6 +103,7 @@ La plantilla conserva referencias al catálogo. Una corrección de la ficha se r
 - En **Suplementos** cada suplemento puede programarse en ciertos días de la semana o todos los días. Esta pauta se configura por separado del tipo de día y de las metas nutricionales.
 - La fecha **Vigente desde** admite hoy o una fecha futura. Las programaciones futuras guardadas siguen disponibles para editar. Las fechas anteriores conservan su programación y el tipo de día queda de solo lectura. Los ajustes manuales conservan prioridad sobre el patrón.
 - **Perfil** muestra el nombre o apodo, el peso actual en kg y la estatura en cm. Los tres son opcionales, se editan en un panel aparte y quedan en el respaldo. Las metas se configuran manualmente.
+- En **Preferencias del Diario**, dos interruptores permiten sugerir la hora actual al registrar una comida o un suplemento de Hoy. Empiezan apagados y la hora sugerida se puede cambiar o borrar antes de guardar.
 
 ## Cuadros emergentes
 
@@ -111,7 +113,7 @@ El cuadro y la vista de fondo quedan fijos. Solo el contenido interior se despla
 
 - Estilo **grafito oscuro, monocromático, minimalista y elegante**.
 - Navegación de la primera versión con Diario, Alimentos, Guardadas y Perfil.
-- En la esquina superior derecha, un botón cuadrado con un icono de cuadrícula abre el selector desde el borde inferior. **Alimentación** aparece marcada como sección actual. **Entrenamiento** y **Peso** se muestran como próximas secciones. La barra inferior da acceso a las pantallas de Alimentación.
+- En la esquina superior derecha, un botón cuadrado con el ícono de la sección activa abre el selector desde el borde inferior. **Alimentación** aparece marcada como sección actual con el ícono de cubiertos. **Entrenamiento** y **Peso** se muestran como próximas secciones. La barra inferior da acceso a las pantallas de Alimentación.
 - La implementación inicial usa **Instrument Sans**. **Geist** e **Inter** son alternativas disponibles en la comparación visual. La jerarquía usa tamaño, peso y contraste dentro de una sola familia.
 
 ### Maquetas de referencia
@@ -145,7 +147,7 @@ El repositorio público contiene el código de Dezo. Los datos personales se reg
 - Mantener la interfaz, las reglas de cálculo y el acceso a IndexedDB en módulos identificables. El modelo incluye alimentos, comidas y entradas, plantillas y sus alimentos, perfiles de meta, metas por fecha y perfil personal.
 - Usar identificadores estables y guardar las fechas del diario como fechas civiles locales. El cálculo de cada nutriente es `valor por 100 × cantidad consumida / 100`, usando gramos o mililitros según la ficha. La unidad se guarda también en cada entrada y el redondeo se aplica al mostrar.
 - Guardar copias y cambios de programación en transacciones completas. Añadir versiones al esquema local para actualizar la app conservando registros existentes.
-- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos nuevos usan la versión 7 e incluyen los datos opcionales de Perfil. Se pueden restaurar respaldos de las versiones 1 a 6.
+- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos nuevos usan la versión 8 e incluyen los datos opcionales de Perfil y las preferencias del Diario. Se pueden restaurar respaldos de las versiones 1 a 7.
 
 ## Orden de trabajo
 

@@ -74,6 +74,7 @@ export function SavedMeals({ data, update, date, recentFoods, onOpenDiary }: {
             initial={action.kind === 'create' ? undefined : action.template}
             date={action.kind === 'use' ? destination : undefined}
             setDate={action.kind === 'use' ? setDestination : undefined}
+            autoTimeDate={action.kind === 'use' && data.diaryPreferences?.mealTime ? destination : undefined}
             foodCatalog={data.foods}
             recentFoods={recentFoods}
             onAddFood={addFood}

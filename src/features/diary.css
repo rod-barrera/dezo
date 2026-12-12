@@ -5,15 +5,22 @@
   touch-action: pan-y pinch-zoom;
 }
 
-.diary-day.stack {
+.diary-day.stack,
+.diary-meal-list.stack {
   gap: .5rem;
 }
 
 .diary-page-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: .4rem;
+}
+
+.diary-date-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .diary-date-heading h1,
@@ -22,19 +29,8 @@
   letter-spacing: -.025em;
 }
 
-.diary-date-heading > time {
-  display: block;
-  margin-top: .14rem;
-  font-size: .80rem;
-}
-
-.diary-date-heading h1 time {
-  font-size: .82em;
+.diary-date-heading h1 {
   overflow-wrap: anywhere;
-}
-
-.diary-return-today {
-  justify-self: end;
 }
 
 .diary-streak-count {
@@ -53,16 +49,7 @@
 }
 
 .diary-streak-count[data-active='true'] > svg {
-  color: #e8b956;
-}
-
-.diary-streak-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  color: var(--amber);
 }
 
 .diary-streak-dots {
@@ -73,8 +60,10 @@
   padding: 0 .5rem;
   border: 0;
   border-radius: .7rem;
-  background: var(--surface);
+  background: transparent;
 }
+
+.diary-streak-dots:active { opacity: .75; }
 
 .diary-streak-dots span {
   width: .46rem;
@@ -267,6 +256,11 @@
   padding-inline-end: .75rem;
 }
 
+.diary-day-controls {
+  display: flex;
+  flex: none;
+}
+
 .diary-meals > .muted {
   font-size: .89rem;
   line-height: 1.4;
@@ -288,12 +282,31 @@
 }
 
 .diary-meal-label {
+  flex: 1;
   min-width: 0;
 }
 
 .diary-meal-header h3 {
   font-size: 1rem;
 }
+
+.diary-meal-title {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .1rem 0;
+  border: 0;
+  border-radius: .35rem;
+  background: transparent;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.diary-meal-label[data-has-time='true'] .diary-meal-title {
+  min-height: 1.5rem;
+}
+
+.diary-meal-title:active { background: var(--surface-raised); }
 
 .diary-meal-time {
   display: block;
@@ -309,12 +322,6 @@
   font-size: .75rem;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
-}
-
-.diary-meal-controls {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
 }
 
 .diary-meal-header h3,
@@ -670,10 +677,7 @@
 }
 
 @media (hover: hover) {
-  .diary-streak-dots:hover {
-    background: var(--surface-raised);
-  }
-
+  .diary-meal-title:hover,
   .diary-icon-button:hover,
   .diary-text-button:hover {
     background: var(--surface-raised);

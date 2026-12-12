@@ -123,31 +123,35 @@ const goalPlanDataSchema = planningState.safeExtend({
 const profileDataSchema = goalPlanDataSchema.safeExtend({
   profile: z.strictObject({ name: requiredText.optional(), heightCm: amount.gt(0).optional() }).optional(),
 });
+const diaryPreferencesDataSchema = profileDataSchema.safeExtend({
+  diaryPreferences: z.strictObject({ mealTime: z.boolean().optional(), supplementTime: z.boolean().optional() }).optional(),
+});
 const legacyDataSchema = settings.extend({
   foods: z.array(legacyFood),
   meals: z.array(mealFields.extend({ entries: z.array(legacyEntry) })),
   templates: z.array(legacyTemplate),
 }).refine(hasValidReferences, { message: invalidReferences });
 
-export const appDataSchema = z.union([profileDataSchema, legacyDataSchema]);
+export const appDataSchema = z.union([diaryPreferencesDataSchema, legacyDataSchema]);
 
 const backupFields = z.strictObject({
   app: z.literal("dezo"),
   exportedAt: z.iso.datetime(),
 });
-const currentBackupSchema = backupFields.extend({ version: z.literal(7), data: profileDataSchema });
+const currentBackupSchema = backupFields.extend({ version: z.literal(8), data: diaryPreferencesDataSchema });
+const profileBackupSchema = backupFields.extend({ version: z.literal(7), data: profileDataSchema });
 const independentPlansBackupSchema = backupFields.extend({ version: z.literal(6), data: goalPlanDataSchema });
 const fullPlanBackupSchema = backupFields.extend({ version: z.literal(5), data: fullPlanDataSchema });
 const supplementBackupSchema = backupFields.extend({ version: z.literal(4), data: supplementDataSchema });
 const scheduledBackupSchema = backupFields.extend({ version: z.literal(3), data: scheduledDataSchema });
 const portionBackupSchema = backupFields.extend({ version: z.literal(2), data: currentDataSchema });
 const legacyBackupSchema = backupFields.extend({ version: z.literal(1), data: legacyDataSchema });
-const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
+const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, profileBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
 
 export type Backup = z.infer<typeof currentBackupSchema>;
 
 export function createBackup(data: AppData, now = new Date()): Backup {
-  return { app: "dezo", version: 7, exportedAt: now.toISOString(), data };
+  return { app: "dezo", version: 8, exportedAt: now.toISOString(), data };
 }
 
 export function readBackup(text: string): Backup {
@@ -162,5 +166,5 @@ export function readBackup(text: string): Backup {
   if (!parsed.success) {
     throw new Error("El respaldo tiene una versión incompatible o contiene registros inválidos.");
   }
-  return { ...parsed.data, version: 7 };
+  return { ...parsed.data, version: 8 };
 }

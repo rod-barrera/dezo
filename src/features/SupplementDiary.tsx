@@ -1,9 +1,9 @@
 import { ChevronDown, Circle, CircleCheck, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { compareDiaryTimes, isValidTime, searchableName } from '../model'
+import { automaticDiaryTime, compareDiaryTimes, isValidTime, searchableName } from '../model'
 import type { GoalPlan, SupplementIntake, SupplementLogData, UpdateData } from '../model'
-import { addSupplementIntakes, pendingSupplements, recentSupplements } from '../supplements'
+import { addSupplementIntakes, recentSupplements, supplementScheduleProgress } from '../supplements'
 import { AppDialog } from './AppDialog'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { DiaryTimeField } from './DiaryTimeField'
@@ -15,11 +15,12 @@ type SupplementOverlay =
   | { kind: 'register'; initialName?: string }
   | { kind: 'edit'; intakeId: string }
 
-export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
+export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, update }: {
   log?: SupplementLogData
   plan?: GoalPlan
   date: string
   today: string
+  autoTime?: boolean
   update: UpdateData
 }) {
   const heading = useId()
@@ -29,10 +30,11 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
   const [overlay, setOverlay] = useState<SupplementOverlay | null>(null)
   const names = new Map(log.catalog.map((item) => [item.id, item.name]))
   const intakes = log.intakes.filter((item) => item.date === date).sort(compareDiaryTimes)
-  const pending = pendingSupplements(log, plan, date)
+  const { total, pending } = supplementScheduleProgress(log, plan, date)
+  const done = total - pending.length
+  const status = date > today ? 'future' : pending.length ? 'pending' : 'complete'
+  const ProgressIcon = status === 'complete' ? CircleCheck : Circle
   const editing = overlay?.kind === 'edit' ? intakes.find((item) => item.id === overlay.intakeId) : undefined
-  const summary = pending.length ? `${pending.length} por tomar`
-    : intakes.length ? `${intakes.length} ${intakes.length === 1 ? 'toma' : 'tomas'}` : ''
 
   function close() { setOverlay(null) }
 
@@ -42,8 +44,12 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
         <h2 className="supplement-heading">
           <button type="button" className="supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => setExpanded(!expanded)}>
             <span id={heading}>Suplementos</span>
-            <small className="muted" aria-live="polite">{summary}</small>
-            <ChevronDown size={15} aria-hidden="true" />
+            {total > 0 && <small className="supplement-progress muted" data-status={status} aria-live="polite">
+              <span aria-hidden="true">{done}/{total}</span>
+              <span className="visually-hidden">{done} de {total} suplementos programados registrados{status === 'future' ? ', fecha futura' : ''}</span>
+              <ProgressIcon size={15} aria-hidden="true" />
+            </small>}
+            <ChevronDown className="supplement-chevron" size={15} aria-hidden="true" />
           </button>
         </h2>
         <button type="button" ref={register} className="diary-icon-button" aria-label="Registrar suplemento" title="Registrar suplemento" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'register' })}>
@@ -82,6 +88,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
           log={log}
           date={date}
           today={today}
+          autoTime={autoTime}
           update={update}
           initialName={overlay.initialName}
           onClose={close}
@@ -105,16 +112,17 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, update }: {
   )
 }
 
-function SupplementDialog({ log, date, today, update, initialName, onClose, onSaved }: {
+function SupplementDialog({ log, date, today, autoTime, update, initialName, onClose, onSaved }: {
   log: SupplementLogData
   date: string
   today: string
+  autoTime?: boolean
   update: UpdateData
   initialName?: string
   onClose: () => void
   onSaved: () => void
 }) {
-  const [time, setTime] = useState('')
+  const [time, setTime] = useState(() => autoTime ? automaticDiaryTime(date) : '')
   const [selected, setSelected] = useState<string[]>(() => initialName ? [initialName] : [])
   const [query, setQuery] = useState('')
   const [newName, setNewName] = useState<string | null>(null)

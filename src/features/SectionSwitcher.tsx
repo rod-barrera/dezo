@@ -1,29 +1,31 @@
-import { Check, Dumbbell, LayoutGrid, Scale, Utensils } from 'lucide-react'
+import { Check, Dumbbell, Scale, Utensils } from 'lucide-react'
 import { useState } from 'react'
 import { AppDialog } from './AppDialog'
 import './section-switcher.css'
 
+const currentSection = { name: 'Alimentación', icon: Utensils, active: true }
 const sections = [
-  { name: 'Alimentación', icon: Utensils, active: true },
+  currentSection,
   { name: 'Entrenamiento', icon: Dumbbell, active: false },
   { name: 'Peso', icon: Scale, active: false },
 ]
 
 export function SectionSwitcher() {
   const [open, setOpen] = useState(false)
+  const CurrentIcon = currentSection.icon
 
   return (
     <>
       <button
         className="section-switcher-trigger"
         type="button"
-        aria-label="Cambiar de sección. Actual, Alimentación"
+        aria-label={`Cambiar de sección. Actual, ${currentSection.name}`}
         title="Cambiar de sección"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
-        <LayoutGrid size={17} strokeWidth={1.65} aria-hidden="true" />
+        <CurrentIcon size={18} strokeWidth={1.65} aria-hidden="true" />
       </button>
       {open && (
         <AppDialog title="Secciones" className="section-switcher-dialog" onClose={() => setOpen(false)}>

@@ -200,7 +200,7 @@ export function App() {
           setDate(todayKey());
           goTo("diary");
         }} aria-label="Dezo, ir a Hoy">
-          <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="29" height="29" />
+          <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="35" height="35" />
         </a>
         {page === "diary" && data && !loadError && <DiaryStreakCount today={today} loggedDates={loggedDates} />}
         <SectionSwitcher />

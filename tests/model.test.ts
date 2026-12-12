@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
-import { addSupplementIntakes, addSupplementToCatalog, pendingSupplements, recentSupplements } from "../src/supplements.ts";
-import { calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, recentDiaryFoods, todayKey, type Food, type Meal } from "../src/model.ts";
+import { addSupplementIntakes, addSupplementToCatalog, recentSupplements, supplementScheduleProgress } from "../src/supplements.ts";
+import { automaticDiaryTime, calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, parseMacroNumber, parseNumber, recentDiaryFoods, todayKey, type Food, type Meal } from "../src/model.ts";
 import type { MealEntry } from "../src/model.ts";
 import { goalStateForDate, setGoalPlan, setGoalRule, type GoalPlan } from "../src/model.ts";
 
@@ -198,11 +198,11 @@ test("el respaldo conserva los vínculos y rechaza referencias, fechas o version
   }];
   const backup = createBackup(data, new Date("2026-12-06T15:21:00Z"));
 
-  assert.equal(backup.version, 7);
+  assert.equal(backup.version, 8);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 3 })), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 2 })), backup);
-  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 8 })), /incompatible/);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 9 })), /incompatible/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 1 })), /inválidos/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, data: { ...data, foods: [] } })), /inválidos/);
   const meals = [{ ...data.meals[0], date: "2026-02-29" }];
@@ -230,7 +230,7 @@ test("los datos y respaldos antiguos conservan los gramos de cada comida y plant
   for (const item of [...migrated.meals, ...migrated.templates]) {
     assert.deepEqual(item.entries, [{ id: legacyEntry.id, foodId: yogurt.id, quantity: 125.5, unit: "g" }]);
   }
-  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 7, data: migrated });
+  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 8, data: migrated });
   assert.deepEqual(appDataSchema.parse(migrated), migrated);
 });
 
@@ -308,13 +308,17 @@ test('la programación semanal y general conserva el historial y respeta un camb
   assert.equal(goalStateForDate(future, '2026-12-18').dayKind, 'rest');
   assert.equal(goalStateForDate(future, '2026-12-18').goal?.targets.calories, 2300);
 
-  const recorded = addSupplementIntakes(future, today, null, ['Creatina']);
+  const firstIntake = addSupplementIntakes(future, today, null, ['Creatina']);
+  const recorded = addSupplementIntakes(firstIntake, today, '10:00', ['Creatina', 'Zinc']);
   const log = recorded.supplements!;
-  const pendingOn = (date: string) => pendingSupplements(log, goalStateForDate(recorded, date).plan, date).map(({ name }) => name);
-  assert.deepEqual(pendingOn('2026-12-09'), []);
-  assert.deepEqual(pendingOn(today), ['Magnesio']);
-  assert.deepEqual(pendingOn('2026-12-12'), ['Creatina', 'Magnesio']);
-  assert.deepEqual(pendingOn('2026-12-18'), []);
+  const progressOn = (date: string) => {
+    const { total, pending } = supplementScheduleProgress(log, goalStateForDate(recorded, date).plan, date);
+    return { total, pending: pending.map(({ name }) => name) };
+  };
+  assert.deepEqual(progressOn('2026-12-09'), { total: 0, pending: [] });
+  assert.deepEqual(progressOn(today), { total: 2, pending: ['Magnesio'] });
+  assert.deepEqual(progressOn('2026-12-12'), { total: 2, pending: ['Creatina', 'Magnesio'] });
+  assert.deepEqual(progressOn('2026-12-18'), { total: 0, pending: [] });
   assert.deepEqual(readBackup(JSON.stringify(createBackup(recorded))).data, recorded);
   assert.deepEqual(readBackup(JSON.stringify({ ...createBackup(recorded), version: 5 })).data, recorded);
   assert.equal(appDataSchema.safeParse({ ...recorded, supplements: { catalog: [], intakes: [] } }).success, false);
@@ -349,5 +353,18 @@ test('el perfil opcional se incluye en el respaldo y conserva el peso de version
   const data = { ...old, profile: { name: 'Alex', heightCm: 174.5 } };
   const backup = createBackup(data);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
+  assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 7 })), backup);
   assert.equal(appDataSchema.safeParse({ ...data, profile: { heightCm: 0 } }).success, false);
+});
+
+test('las preferencias de hora se guardan y la sugerencia usa solo la fecha local de hoy', () => {
+  const data = { ...emptyData(), diaryPreferences: { mealTime: true, supplementTime: false } };
+  assert.deepEqual(appDataSchema.parse(data), data);
+  assert.deepEqual(readBackup(JSON.stringify(createBackup(data))).data, data);
+  assert.equal(appDataSchema.safeParse({ ...data, diaryPreferences: { mealTime: 'sí' } }).success, false);
+
+  const now = new Date(2026, 11, 12, 7, 5);
+  assert.equal(automaticDiaryTime('2026-12-11', now), '');
+  assert.equal(automaticDiaryTime('2026-12-12', now), '07:05');
+  assert.equal(automaticDiaryTime('2026-12-13', now), '');
 });

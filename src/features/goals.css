@@ -81,6 +81,53 @@
   width: 100%;
 }
 
+.profile-preference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  min-height: 2.75rem;
+  padding-block: .25rem;
+  border-top: 1px solid var(--border);
+  font-size: .9rem;
+  cursor: pointer;
+}
+
+.profile-switch-track {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 2.4rem;
+  height: 1.35rem;
+  padding: .15rem;
+  border: 1px solid var(--frame);
+  border-radius: 1rem;
+  background: var(--surface-raised);
+}
+
+.profile-switch-track::before {
+  content: '';
+  width: .9rem;
+  height: .9rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.profile-preference input:checked + .profile-switch-track {
+  justify-content: end;
+  border-color: var(--action);
+  background: var(--action);
+}
+
+.profile-preference input:checked + .profile-switch-track::before {
+  background: var(--action-text);
+}
+
+.profile-preference input:focus-visible + .profile-switch-track {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
 .goals-actions {
   display: flex;
   justify-content: flex-end;
