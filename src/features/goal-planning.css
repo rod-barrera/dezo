@@ -71,6 +71,7 @@
 .planning-nutrition-fields fieldset { min-inline-size: 0; padding: .35rem; margin: 0; border: 1px solid var(--border); border-radius: .45rem; gap: .3rem; }
 .planning-nutrition-fields legend { padding-inline: .2rem; font-size: .8rem; }
 .planning-nutrition-fields .field { font-size: .79rem; }
+.planning-macro-fields { gap: .3rem; }
 
 .planning-supplement { border-top: 1px solid var(--border); }
 .planning-supplement summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .28rem; min-height: 2.75rem; list-style: none; cursor: pointer; }

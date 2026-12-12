@@ -173,17 +173,6 @@ function SupplementDialog({ log, date, today, autoTime, update, initialName, onC
     <AppDialog title="Registrar suplementos" className="supplement-dialog" onClose={onClose} closeDisabled={saving}>
       <form className="stack supplement-form" onSubmit={save} noValidate>
         <fieldset className="stack supplement-fields" disabled={saving}>
-          <DiaryTimeField value={time} onChange={setTime} />
-          {selected.length > 0 && (
-            <ul className="supplement-selected" aria-label="Suplementos seleccionados">
-              {selected.map((name) => (
-                <li key={name} className="diary-inline">
-                  <strong>{name}</strong>
-                  <button className="diary-icon-button" type="button" aria-label={`Quitar ${name}`} onClick={() => setSelected((previous) => previous.filter((item) => item !== name))}><X size={17} aria-hidden="true" /></button>
-                </li>
-              ))}
-            </ul>
-          )}
           <div className="diary-food-picker">
             <label className="field" htmlFor={searchId}>{selected.length ? 'Añadir otro suplemento' : 'Suplementos'}</label>
             <div className="diary-search">
@@ -217,6 +206,17 @@ function SupplementDialog({ log, date, today, autoTime, update, initialName, onC
               </div>
             )}
           </div>
+          {selected.length > 0 && (
+            <ul className="supplement-selected" aria-label="Suplementos seleccionados">
+              {selected.map((name) => (
+                <li key={name} className="diary-inline">
+                  <strong>{name}</strong>
+                  <button className="diary-icon-button" type="button" aria-label={`Quitar ${name}`} onClick={() => setSelected((previous) => previous.filter((item) => item !== name))}><X size={17} aria-hidden="true" /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <DiaryTimeField value={time} onChange={setTime} />
         </fieldset>
         {error && <p className="diary-error" role="alert">{error}</p>}
         <button className="button primary diary-full-width" type="submit" disabled={saving || newName !== null || !selected.length}>
@@ -288,7 +288,7 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved }: {
       ) : (
         <form className="stack supplement-form" onSubmit={saveHour} noValidate>
           <fieldset className="supplement-fields" disabled={busy}>
-            <DiaryTimeField value={time} onChange={setTime} />
+            <DiaryTimeField value={time} onChange={setTime} inline />
           </fieldset>
           {error && <p className="diary-error" role="alert">{error}</p>}
           <button className="button primary" type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar hora'}</button>

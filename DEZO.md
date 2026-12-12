@@ -42,14 +42,14 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 - Los selectores del Diario y de Comidas guardadas muestran hasta cinco alimentos recientes distintos con el buscador vacío. Al escribir, buscan coincidencias en el catálogo disponible por nombre o marca. **Mis alimentos** muestra el catálogo completo. Puedes crear una ficha y añadir varios alimentos en gramos o mililitros. Al guardar, se actualizan el subtotal de la comida y el total del día.
 - En **Comidas del día**, el **+** de la cabecera abre una comida nueva. En cada tarjeta, tocar el nombre abre sus acciones, tocar la hora abre la edición y el **+** añade un alimento. Las tarjetas tienen la misma separación que los bloques de calorías y suplementos.
 - Toca un alimento para editar directamente su cantidad o elige **Quitar de la comida** y confirma en el mismo cuadro. Los cambios recalculan el subtotal de la comida y el total del día. Si quitas la última porción, la comida queda disponible para añadir otro alimento.
-- En el formulario de una comida, el nombre ocupa todo el ancho y la hora va debajo, con **Ahora** y el botón para quitarla en la misma fila. Al editar una cantidad válida, Dezo recalcula en el momento las calorías y macros del alimento y el subtotal de la comida. **Guardar comida** confirma el registro y actualiza el total del diario.
+- En **Nueva comida** y **Editar comida**, los alimentos van primero. Debajo del subtotal, **Nombre** y **Hora** se abren al tocarlos y muestran **Añadir** o su valor cuando están cerrados. La hora se puede completar con **Ahora** o quitar. Al editar una cantidad válida, Dezo recalcula las calorías y macros del alimento y el subtotal de la comida.
 - Calorías, selector de meta y macros del día comparten un bloque compacto. Debajo se encuentran **Suplementos** y **Comidas del día**.
 
 ### Bitácora de suplementos
 
 La tarjeta **Suplementos** muestra el progreso de la pauta del día, por ejemplo **2/3**. El aro es ámbar mientras quedan tomas en Hoy, rojo cuando quedó una pauta incompleta en el historial y gris para fechas futuras. La pauta completa de Hoy o de una fecha pasada lleva un check verde. En días sin pauta solo se muestra el título. Al tocarlo se despliega la bitácora de la fecha abierta. El botón **+** está disponible en Hoy y Mañana. El mismo suplemento puede aparecer más de una vez.
 
-El botón **+** abre el registro. Se puede buscar en el catálogo por nombre, elegir entre hasta tres recientes o crear un suplemento. Se pueden seleccionar varios tomados juntos, dejar la hora vacía o indicar una hora común, con **Ahora** como atajo. Las tomas de momentos distintos se registran por separado.
+El botón **+** abre el registro. Primero se buscan, crean o seleccionan los suplementos, con hasta tres recientes disponibles. La fila **Hora**, encima de **Guardar suplementos**, se despliega al tocarla. Permite indicar una hora común, usar **Ahora** o dejarla vacía. Las tomas de momentos distintos se registran por separado.
 
 Los suplementos pendientes aparecen arriba con un aro gris vacío. Al tocar una fila se abre el registro con el suplemento ya seleccionado. Las tomas registradas llevan un check verde y muestran la hora a la derecha cuando existe. Se ordenan por hora de toma, con las tomas sin hora al final. Los empates conservan el orden de registro.
 
@@ -57,11 +57,11 @@ Al tocar una toma registrada se abre el panel donde puedes agregar, cambiar o qu
 
 ### Copiar entre fechas
 
-Se puede copiar un día completo desde el ícono a la derecha de **Comidas del día**, o copiar una comida o alimentos seleccionados. El destino puede ser **Hoy** o **Mañana**. Se pueden ajustar las cantidades y horas de la copia antes de guardar. Las copias son entradas nuevas que conservan la referencia al alimento original del catálogo y se agregan junto a las comidas de la fecha de destino.
+Se puede copiar un día completo desde el ícono a la derecha de **Comidas del día**, o copiar una comida o alimentos seleccionados. El destino puede ser **Hoy** o **Mañana**. Se pueden ajustar las cantidades y abrir la fila **Hora** de cada comida antes de guardar. Las copias son entradas nuevas que conservan la referencia al alimento original del catálogo y se agregan junto a las comidas de la fecha de destino.
 
 ## Mis alimentos
 
-**Alimentos** será el nombre de la pestaña y **Mis alimentos** el título de la pantalla. La ficha tiene nombre obligatorio y marca opcional, útil para distinguir productos con valores diferentes.
+**Alimentos** será el nombre de la pestaña y **Mis alimentos** el título de la pantalla. La ficha tiene nombre obligatorio y una fila desplegable **Marca** para distinguir productos con valores diferentes.
 
 El catálogo muestra dos líneas por alimento. Arriba van el nombre, la marca y las kcal por 100 g o 100 ml. Abajo van las proteínas, los carbohidratos y las grasas en columnas alineadas.
 
@@ -91,14 +91,14 @@ En **Perfil → Indicadores nutricionales** puedes elegir los nutrientes que qui
 
 ## Comidas guardadas
 
-Se puede crear una comida predeterminada desde cero o guardar una comida ya registrada como plantilla, por ejemplo, «Desayuno habitual». Al usarla en el diario, se cargan sus alimentos y cantidades en sus unidades originales. Puedes ajustar las cantidades y la hora antes de guardar el registro en **Hoy** o **Mañana**.
+Se puede crear una comida predeterminada desde cero o guardar una comida ya registrada como plantilla, por ejemplo, «Desayuno habitual». Al usarla en el diario, se cargan sus alimentos y cantidades en sus unidades originales. Puedes ajustar las cantidades o desplegar **Nombre** y **Hora** antes de guardar el registro en **Hoy** o **Mañana**.
 
 La plantilla conserva referencias al catálogo. Una corrección de una ficha editable se refleja al volver a usarla. Cada uso genera su propia comida.
 
 ## Perfil y metas
 
 - Al abrir **Perfil** aparecen primero los datos personales. Debajo, **Metas** agrupa **Entreno y Descanso**, **Calorías y macros** y **Suplementos** en ese orden. Cada sección muestra su configuración vigente y tiene su propio panel para configurar o editar. El panel guarda los cambios de su sección y permite elegir su vigencia. Las próximas vigencias se muestran debajo del resumen con acceso al panel correspondiente.
-- **Calorías y macros** admite **Meta única**, **Sin meta** o **Metas por tipo de día**. Con una meta única, el Diario muestra la etiqueta y el objetivo común. Con **Sin meta**, muestra solo lo consumido. Las kcal son obligatorias al configurar un objetivo y los macros son opcionales.
+- **Calorías y macros** admite **Meta única**, **Sin meta** o **Metas por tipo de día**. Con una meta única, el Diario muestra la etiqueta y el objetivo común. Con **Sin meta**, muestra solo lo consumido. Las kcal quedan visibles y son obligatorias al configurar un objetivo. **Añadir macros** despliega los tres campos opcionales de cada meta.
 - **Metas por tipo de día** habilita **Entreno y Descanso**. En **Semanal**, los días marcados son de Entreno y el resto de Descanso. Desde la fecha de vigencia, el Diario usa la pauta para mostrar el tipo de día y su meta. En Hoy o Mañana puedes cambiar el tipo para esa fecha. Con **Sin programación** o sin una pauta guardada, el Diario muestra solo lo consumido.
 - En **Suplementos** cada suplemento puede programarse en ciertos días de la semana o todos los días. Esta pauta se configura por separado del tipo de día y de las metas nutricionales.
 - La fecha **Vigente desde** admite hoy o una fecha futura. Las programaciones futuras guardadas se pueden ajustar desde Perfil. En el Diario, el tipo de día se puede cambiar en Hoy o Mañana. Los ajustes manuales de cada fecha conservan prioridad sobre el patrón.

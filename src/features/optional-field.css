@@ -1,0 +1,34 @@
+.optional-field {
+  min-width: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.optional-field > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+  min-height: 2.75rem;
+  padding: .3rem .2rem;
+  border-radius: .3rem;
+  color: var(--muted);
+  font-size: .875rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.optional-field > summary::-webkit-details-marker { display: none; }
+.optional-field[open] > summary { color: var(--text); }
+
+.optional-field > summary:focus-visible {
+  outline-offset: -2px;
+}
+
+.optional-field-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optional-field-body { padding: 0 .2rem .55rem; }

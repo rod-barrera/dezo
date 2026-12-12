@@ -1,17 +1,19 @@
 import { X } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { localTime } from '../model'
+import { OptionalField } from './OptionalField'
 
-export function DiaryTimeField({ value, onChange }: {
+export function DiaryTimeField({ value, onChange, inline = false }: {
   value: string
   onChange: (time: string) => void
+  inline?: boolean
 }) {
   const inputId = useId()
   const nowButton = useRef<HTMLButtonElement>(null)
 
-  return (
+  const picker = (
     <div className="field diary-time-field">
-      <label htmlFor={inputId}>Hora <span className="muted">· opcional</span></label>
+      <label htmlFor={inputId} className={inline ? undefined : 'visually-hidden'}>Hora</label>
       <div className="diary-time-row">
         <div className="diary-time-input" data-empty={value ? undefined : ''}>
           <input id={inputId} type="time" value={value} onChange={(event) => onChange(event.target.value)} />
@@ -29,4 +31,6 @@ export function DiaryTimeField({ value, onChange }: {
       </div>
     </div>
   )
+
+  return inline ? picker : <OptionalField label="Hora" value={value}>{picker}</OptionalField>
 }

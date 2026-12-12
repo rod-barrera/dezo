@@ -6,18 +6,20 @@ import type { AppData, DaySchedule, GoalPlan, GoalRule, GoalTargets, Supplement,
 import { addSupplementToCatalog } from '../supplements'
 import { civilDateAsUTC } from '../calendar'
 import { AppDialog } from './AppDialog'
+import { OptionalField } from './OptionalField'
 import './goal-planning.css'
 
 const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const shortDays = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']
 const shortDate = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'UTC' })
 const singleGoalLabel = 'Meta única'
-const fields = [
-  { key: 'calories', label: 'Calorías', unit: 'kcal' },
+const calorieField = { key: 'calories', label: 'Calorías', unit: 'kcal' } as const
+const macroFields = [
   { key: 'protein', label: 'Proteínas', unit: 'g' },
   { key: 'carbs', label: 'Carbohidratos', unit: 'g' },
   { key: 'fat', label: 'Grasas', unit: 'g' },
 ] as const
+const fields = [calorieField, ...macroFields]
 
 type PlanningProps = { data: AppData; update: UpdateData; today: string }
 type PlanningSection = keyof GoalPlan
@@ -101,8 +103,8 @@ function readNutrition(draft: NutritionDraft, previous: Profile[]): GoalRule | n
     const calories = parseNumber(values.calories)
     if (calories === null || calories <= 0) return undefined
     const targets: GoalTargets = { calories }
-    for (const { key } of fields) {
-      if (key === 'calories' || !values[key].trim()) continue
+    for (const { key } of macroFields) {
+      if (!values[key].trim()) continue
       const original = previous[index]?.targets ?? previous[0]?.targets
       const amount = parseMacroNumber(values[key], original?.[key])
       if (amount === null) return undefined
@@ -305,6 +307,15 @@ function NutritionEditor({ data, ...props }: SectionEditorProps) {
   const profiles = profilesFor(rule, presets)
   const [draft, setDraft] = useState(() => makeNutritionDraft(rule?.mode ?? (profiles.length > 1 ? 'by-day' : 'none'), profiles))
 
+  function targetField(index: number, { key, label, unit }: typeof fields[number]) {
+    return <label className="field" key={key}>{label} ({unit})
+      <input inputMode="decimal" value={draft.values[index][key]} onChange={(event) => {
+        const value = event.target.value
+        setDraft((current) => ({ ...current, values: current.values.map((profile, position) => position === index ? { ...profile, [key]: value } : profile) }))
+      }} />
+    </label>
+  }
+
   return (
     <SectionDialog {...props} data={data} title={sectionLabels.nutrition} readChanges={() => {
       const nutrition = readNutrition(draft, profiles)
@@ -317,13 +328,12 @@ function NutritionEditor({ data, ...props }: SectionEditorProps) {
         {draft.mode !== 'none' && <div className="planning-nutrition-fields">
           {draft.values.map((values, index) => {
             const label = draft.mode === 'daily' ? singleGoalLabel : index === 0 ? 'Entreno' : 'Descanso'
+            const macroCount = macroFields.filter(({ key }) => values[key].trim()).length
             return <fieldset className="stack" key={label}><legend>{label}</legend>
-              {fields.map(({ key, label: field, unit }) => <label className="field" key={key}>{field} ({unit})
-                <input inputMode="decimal" value={values[key]} onChange={(event) => {
-                  const value = event.target.value
-                  setDraft((current) => ({ ...current, values: current.values.map((profile, position) => position === index ? { ...profile, [key]: value } : profile) }))
-                }} />
-              </label>)}
+              {targetField(index, calorieField)}
+              <OptionalField label="Macros" emptyLabel="Añadir macros" value={macroCount ? `${macroCount} de ${macroFields.length}` : undefined}>
+                <div className="stack planning-macro-fields">{macroFields.map((field) => targetField(index, field))}</div>
+              </OptionalField>
             </fieldset>
           })}
         </div>}

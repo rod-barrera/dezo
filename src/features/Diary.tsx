@@ -12,6 +12,7 @@ import { DiaryCalendar } from './DiaryCalendar'
 import { DiaryDestination } from './DiaryDestination'
 import { DiaryTimeField } from './DiaryTimeField'
 import { FoodEditor } from './Foods'
+import { OptionalField } from './OptionalField'
 import { SupplementDiary } from './SupplementDiary'
 import './diary.css'
 
@@ -157,13 +158,12 @@ export function MealComposer({
 
   return (
     <form className="stack diary-composer" noValidate onSubmit={submit}>
-      {!appendTo && <div className="diary-composer-fields">
+      {!appendTo && !nameOptional && (
         <label className="field">
-          <span>Nombre {nameOptional && <span className="muted">(opcional)</span>}</span>
-          <input autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} required={!nameOptional} />
+          Nombre
+          <input autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} required />
         </label>
-        <DiaryTimeField value={time} onChange={setEditedTime} />
-      </div>}
+      )}
 
       {entries.length > 0 && <div className="stack diary-ingredients">
         {entries.map((entry, index) => {
@@ -234,6 +234,15 @@ export function MealComposer({
       {previews.length > 0 && <div className="diary-subtotal">
         <h3>{appendTo ? 'Subtotal de los alimentos nuevos' : 'Subtotal'}</h3>
         <NutritionLine entries={previews} foods={foodCatalog} />
+      </div>}
+      {!appendTo && <div>
+        {nameOptional && <OptionalField label="Nombre" value={name.trim()}>
+          <label className="field">
+            <span className="visually-hidden">Nombre</span>
+            <input autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
+          </label>
+        </OptionalField>}
+        <DiaryTimeField value={time} onChange={setEditedTime} />
       </div>}
       {error && <p className="diary-error" role="alert">{error}</p>}
       {(!appendTo || entries.length > 0) && <button className="button primary diary-full-width" type="submit" disabled={saving || !canSave}>{saving ? 'Guardando…' : submitLabel}</button>}
@@ -561,10 +570,6 @@ function CopyMeals({ source, dateMeals, date, today, data, update, onDone }: {
       {drafts.map((meal) => (
         <fieldset className="diary-copy-meal" key={meal.id}>
           <legend>{mealLabel(meal, dateMeals)}</legend>
-          <label className="field">
-            Hora <span className="muted">(opcional)</span>
-            <input type="time" value={meal.time} onChange={(event) => setDrafts((previous) => previous.map((candidate) => candidate.id === meal.id ? { ...candidate, time: event.target.value } : candidate))} />
-          </label>
           {meal.entries.map((entry) => {
             const label = foodLabel(data.foods.find((food) => food.id === entry.foodId))
             return (
@@ -576,6 +581,7 @@ function CopyMeals({ source, dateMeals, date, today, data, update, onDone }: {
               </div>
             )
           })}
+          <DiaryTimeField value={meal.time} onChange={(time) => setDrafts((previous) => previous.map((candidate) => candidate.id === meal.id ? { ...candidate, time } : candidate))} />
         </fieldset>
       ))}
       {error && <p className="diary-error" role="alert">{error}</p>}

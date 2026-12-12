@@ -18,6 +18,7 @@ import {
   type UpdateData,
 } from '../model'
 import { AppDialog } from './AppDialog'
+import { OptionalField } from './OptionalField'
 import './foods.css'
 
 type FoodEditorProps = {
@@ -176,10 +177,15 @@ export function FoodEditor({
           />
           {errors.name && <small className="food-error" id={`${inputId}-name-error`}>{errors.name}</small>}
         </label>
-        <label className="field food-label">
-          <span>Marca <small className="muted">opcional</small></span>
-          <input value={brand} onChange={(event) => setBrand(event.target.value)} />
-        </label>
+        {readOnly ? brand && <label className="field food-label">
+          Marca
+          <input value={brand} readOnly />
+        </label> : <OptionalField label="Marca" value={brand.trim()}>
+          <label className="field food-label">
+            <span className="visually-hidden">Marca</span>
+            <input value={brand} onChange={(event) => setBrand(event.target.value)} />
+          </label>
+        </OptionalField>}
         <section className="stack" aria-labelledby={`${inputId}-nutrition`}>
           <div className="field food-label">
             <label htmlFor={`${inputId}-unit`}>Base nutricional</label>

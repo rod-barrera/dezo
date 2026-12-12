@@ -495,11 +495,6 @@ button.diary-meal-time { min-height: 2.75rem; }
   margin-bottom: .8rem;
 }
 
-.diary-composer-fields {
-  display: grid;
-  gap: .55rem;
-}
-
 .diary-time-row {
   display: flex;
   align-items: center;
@@ -538,15 +533,6 @@ button.diary-meal-time { min-height: 2.75rem; }
   flex: none;
   padding-inline: .5rem;
   text-decoration: none;
-}
-
-.diary-copy-meal > .field,
-.diary-copy-meal > .field input {
-  display: block;
-}
-
-.diary-copy-meal > .field input {
-  margin-top: .3rem;
 }
 
 .diary-confirm-actions {
