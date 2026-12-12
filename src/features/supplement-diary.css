@@ -5,9 +5,9 @@
   background: var(--surface);
 }
 
+.supplement-header { margin-inline: -.7rem; }
+
 .supplement-heading {
-  flex: 1;
-  min-width: 0;
   font-size: .92rem;
   font-weight: 620;
 }
@@ -15,11 +15,10 @@
 .supplement-toggle {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: .3rem;
   width: 100%;
   min-height: 2.75rem;
-  padding: .2rem 0;
+  padding: .2rem .7rem;
   border: 0;
   border-radius: .35rem;
   background: transparent;
@@ -38,9 +37,21 @@
 .supplement-progress[data-status='pending'] svg { color: var(--amber); }
 .supplement-progress[data-status='missed'] svg { color: #ee9c99; }
 .supplement-progress[data-status='complete'] svg { color: var(--diary-logged); }
-.supplement-chevron { color: var(--muted); }
+.supplement-chevron { margin-inline-start: auto; color: var(--muted); }
 .supplement-toggle[aria-expanded='true'] .supplement-chevron { rotate: 180deg; }
 .supplement-empty { padding: .35rem 0 .65rem; }
+
+.supplement-extra-intake {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .4rem 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  text-align: start;
+  font-size: .84rem;
+}
 
 .supplement-entries,
 .supplement-selected {
@@ -73,6 +84,7 @@
 
 @media (hover: hover) {
   button.supplement-row:hover { background: var(--surface-raised); }
+  .supplement-extra-intake:hover { color: var(--text); }
 }
 
 .supplement-row > span,
@@ -108,10 +120,3 @@
 .supplement-selected strong { font-size: .91rem; font-weight: 610; }
 .diary-search-results.supplement-results { padding: 0; border: 0; }
 .supplement-results svg { color: var(--muted); }
-.button.supplement-create { font-size: .82rem; }
-
-.supplement-new {
-  gap: .28rem;
-  padding-top: .55rem;
-  border-top: 1px solid var(--border);
-}

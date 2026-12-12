@@ -125,10 +125,9 @@ export function GoalPlanning({ data, update, today }: PlanningProps) {
   const dayType = plan?.dayType
   const canScheduleDayType = rule?.mode === 'by-day'
   const trainingDays = trainingWeek(dayType)
-  const supplements = (data.supplements?.catalog ?? []).flatMap(({ id, name }) => {
-    const frequency = supplementScheduleSummary(plan?.supplements[id])
-    return frequency ? [{ id, name, frequency }] : []
-  })
+  const supplements = (data.supplements?.catalog ?? []).map(({ id, name }) => ({
+    id, name, frequency: supplementScheduleSummary(plan?.supplements[id]) ?? 'Sin programar',
+  }))
   const future = Object.entries(data.goalPlans ?? {}).filter(([date]) => date > today).sort(([left], [right]) => left.localeCompare(right))
 
   function edit(date: string, section: PlanningSection) {
@@ -172,7 +171,7 @@ export function GoalPlanning({ data, update, today }: PlanningProps) {
         </div>
         {supplements.length > 0 ? <ul className="planning-summary-list">
           {supplements.map(({ id, name, frequency }) => <li className="row" key={id}><span>{name}</span><span className="muted planning-caption">{frequency}</span></li>)}
-        </ul> : <p className="muted planning-caption">Programa qué suplementos aparecerán como pendientes en el Diario.</p>}
+        </ul> : <p className="muted planning-caption">Añade suplementos y elige cuáles aparecerán como pendientes en el Diario.</p>}
       </section>
       {notice && <p className="muted goals-note" role="status">{notice}</p>}
       {future.length > 0 && <section className="panel planning-block" aria-label="Próximas programaciones">

@@ -393,14 +393,14 @@ function MealCard({ meal, title, foods, editable, onAddFood, onEdit, onEditQuant
         })}
       </ul>}
       {meal.entries.length > 0 && <NutritionLine entries={meal.entries} foods={foods} />}
-      {menuOpen && <DiaryDialog title={`Acciones de ${title}`} className="diary-meal-actions-dialog" onClose={() => setMenuOpen(false)}>
+      {menuOpen && <DiaryDialog title={title} className="diary-meal-actions-dialog" onClose={() => setMenuOpen(false)}>
         <div className="diary-meal-actions">
-          {editable && <button type="button" onClick={() => act(onEdit)}><Pencil size={15} aria-hidden="true" />Editar</button>}
+          {editable && <button type="button" onClick={() => act(onEdit)}><Pencil size={16} aria-hidden="true" />Editar comida</button>}
           {meal.entries.length > 0 && <>
-            <button type="button" onClick={() => act(onCopy)}><Copy size={15} aria-hidden="true" />Copiar</button>
-            <button type="button" onClick={() => act(onSaveTemplate)}><Bookmark size={15} aria-hidden="true" />Guardar como plantilla</button>
+            <button type="button" onClick={() => act(onCopy)}><Copy size={16} aria-hidden="true" />Copiar comida</button>
+            <button type="button" onClick={() => act(onSaveTemplate)}><Bookmark size={16} aria-hidden="true" />Guardar como plantilla</button>
           </>}
-          {editable && <button type="button" onClick={() => act(onDelete)}><Trash2 size={15} aria-hidden="true" />Borrar comida</button>}
+          {editable && <button className="diary-meal-delete" type="button" onClick={() => act(onDelete)}><Trash2 size={16} aria-hidden="true" />Borrar comida</button>}
         </div>
       </DiaryDialog>}
     </article>
@@ -635,7 +635,7 @@ function DiaryStreakCount({ today, loggedDates }: { today: string; loggedDates: 
 
   return (
     <p className="diary-streak-count" data-active={streak > 0} role="status" aria-label="Racha">
-      <Flame size={15} strokeWidth={1.7} aria-hidden="true" />
+      <Flame size={20} strokeWidth={1.7} aria-hidden="true" />
       <strong>{formatNumber(streak, 0)}</strong>
       <span className="visually-hidden"> {streak === 1 ? 'día seguido' : 'días seguidos'}</span>
     </p>

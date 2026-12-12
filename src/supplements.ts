@@ -28,25 +28,12 @@ export function recentSupplements(log: SupplementLogData, today: string): Supple
   return recent
 }
 
-export function addSupplementIntakes(data: AppData, date: string, time: string | null, names: readonly string[]): AppData {
-  const catalog = [...(data.supplements?.catalog ?? [])]
-  const byName = new Map(catalog.map((item) => [searchableName(item.name), item]))
-  const savedNames = new Set<string>()
-  const intakes = [...(data.supplements?.intakes ?? [])]
+export function addSupplementIntakes(data: AppData, date: string, time: string | null, supplementIds: readonly string[]): AppData {
+  if (!supplementIds.length) return data
+  const log = data.supplements
+  const catalogIds = new Set(log?.catalog.map(({ id }) => id))
+  if (!log || supplementIds.some((id) => !catalogIds.has(id))) throw new Error('El suplemento ya no está en el catálogo.')
 
-  for (const rawName of names) {
-    const name = rawName.trim()
-    const normalized = searchableName(name)
-    if (!normalized || savedNames.has(normalized)) continue
-    savedNames.add(normalized)
-
-    let item = byName.get(normalized)
-    if (!item) {
-      item = { id: createId(), name }
-      catalog.push(item)
-    }
-    intakes.push({ id: createId(), supplementId: item.id, date, time })
-  }
-
-  return savedNames.size ? { ...data, supplements: { catalog, intakes } } : data
+  const registered = Array.from(new Set(supplementIds), (supplementId) => ({ id: createId(), supplementId, date, time }))
+  return { ...data, supplements: { ...log, intakes: [...log.intakes, ...registered] } }
 }

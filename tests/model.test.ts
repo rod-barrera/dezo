@@ -278,11 +278,14 @@ test("el respaldo guarda las vigencias y distingue los macros vacíos de un cero
 });
 
 test("las tomas conservan su fecha y hora opcional, comparten el catálogo y se incluyen en el respaldo", () => {
-  let data = addSupplementIntakes(emptyData(), "2026-12-10", "08:30", [" Creatina ", "Magnesio", "creatína"]);
-  data = addSupplementIntakes(data, "2026-12-10", null, ["CREATINA"]);
-  data = addSupplementIntakes(data, "2026-12-11", null, ["Omega-3"]);
+  const catalogued = [" Creatina ", "Magnesio", "creatína", "Omega-3"].reduce(addSupplementToCatalog, emptyData());
+  const [creatine, magnesium, omega] = catalogued.supplements!.catalog;
+  assert.throws(() => addSupplementIntakes(catalogued, "2026-12-10", null, [creatine.id, "Zinc"]), /catálogo/);
+  assert.deepEqual(catalogued.supplements!.intakes, []);
+  let data = addSupplementIntakes(catalogued, "2026-12-10", "08:30", [creatine.id, magnesium.id, creatine.id]);
+  data = addSupplementIntakes(data, "2026-12-10", null, [creatine.id]);
+  data = addSupplementIntakes(data, "2026-12-11", null, [omega.id]);
   const log = data.supplements!;
-  const [creatine, magnesium, omega] = log.catalog;
   assert.deepEqual(log.catalog.map(({ name }) => name), ["Creatina", "Magnesio", "Omega-3"]);
   assert.deepEqual(log.intakes.map(({ date, time, supplementId }) => [date, time, supplementId]), [
     ["2026-12-10", "08:30", creatine.id],
@@ -302,8 +305,8 @@ test("las tomas conservan su fecha y hora opcional, comparten el catálogo y se 
 test('la programación semanal y general conserva el historial y respeta un cambio manual de tipo de día', () => {
   const today = '2026-12-10';
   const old = setGoalRule(emptyData(), '2026-12-01', { mode: 'daily', targets: { calories: 1900 } });
-  const catalogued = addSupplementToCatalog(addSupplementToCatalog(old, 'Creatina'), 'Magnesio');
-  const [{ id: creatine }, { id: magnesium }] = catalogued.supplements!.catalog;
+  const catalogued = ['Creatina', 'Magnesio', 'Zinc'].reduce(addSupplementToCatalog, old);
+  const [{ id: creatine }, { id: magnesium }, { id: zinc }] = catalogued.supplements!.catalog;
   const byDay = { training: { calories: 2500, protein: 150 }, rest: { calories: 2200, carbs: 200 } };
   const plan: GoalPlan = {
     dayType: { mode: 'weekly', days: { thu: 'training', fri: 'training', sat: 'rest' } },
@@ -323,8 +326,8 @@ test('la programación semanal y general conserva el historial y respeta un camb
   assert.equal(goalStateForDate(future, '2026-12-18').dayKind, undefined);
   assert.equal(goalStateForDate(future, '2026-12-18').goal?.targets.calories, 2300);
 
-  const firstIntake = addSupplementIntakes(future, today, null, ['Creatina']);
-  const recorded = addSupplementIntakes(firstIntake, today, '10:00', ['Creatina', 'Zinc']);
+  const firstIntake = addSupplementIntakes(future, today, null, [creatine]);
+  const recorded = addSupplementIntakes(firstIntake, today, '10:00', [creatine, zinc]);
   const log = recorded.supplements!;
   const progressOn = (date: string) => {
     const { total, pending } = supplementScheduleProgress(log, goalStateForDate(recorded, date).plan, date);

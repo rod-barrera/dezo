@@ -450,7 +450,6 @@ button.diary-meal-time { min-height: 2.75rem; }
 
 .diary-meal-actions {
   display: grid;
-  gap: .2rem;
 }
 
 .diary-meal-actions button,
@@ -467,6 +466,16 @@ button.diary-meal-time { min-height: 2.75rem; }
   color: var(--text);
   text-align: start;
   font-size: .91rem;
+}
+
+.diary-meal-actions button:not(.diary-meal-delete) svg { color: var(--muted); }
+
+.diary-meal-actions .diary-meal-delete {
+  margin-top: .25rem;
+  border-top: 1px solid var(--border);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  color: #ffa6a1;
 }
 
 .diary-text-button {

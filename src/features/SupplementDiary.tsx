@@ -2,7 +2,7 @@ import { ChevronDown, Circle, CircleCheck, Plus, Search, Trash2, X } from 'lucid
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { automaticDiaryTime, compareDiaryTimes, isDiaryDateEditable, isValidTime, requireEditableDiaryDate, searchableName } from '../model'
-import type { GoalPlan, SupplementIntake, SupplementLogData, UpdateData } from '../model'
+import type { GoalPlan, Supplement, SupplementIntake, SupplementLogData, UpdateData } from '../model'
 import { addSupplementIntakes, recentSupplements, supplementScheduleProgress } from '../supplements'
 import { AppDialog } from './AppDialog'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
@@ -12,7 +12,8 @@ import './supplement-diary.css'
 const emptyLog: SupplementLogData = { catalog: [], intakes: [] }
 
 type SupplementOverlay =
-  | { kind: 'register'; initialName?: string }
+  | { kind: 'register' }
+  | { kind: 'pending'; supplementId: string }
   | { kind: 'edit'; intakeId: string }
 
 export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, update }: {
@@ -25,7 +26,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
 }) {
   const heading = useId()
   const details = useId()
-  const register = useRef<HTMLButtonElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [overlay, setOverlay] = useState<SupplementOverlay | null>(null)
   const names = new Map(log.catalog.map((item) => [item.id, item.name]))
@@ -35,34 +36,37 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
   const editable = isDiaryDateEditable(date, today)
   const status = date > today ? 'future' : !pending.length ? 'complete' : date === today ? 'pending' : 'missed'
   const ProgressIcon = status === 'complete' ? CircleCheck : Circle
+  const recording = overlay?.kind === 'pending' ? log.catalog.find(({ id }) => id === overlay.supplementId) : undefined
   const editing = overlay?.kind === 'edit' ? intakes.find((item) => item.id === overlay.intakeId) : undefined
   const Row = editable ? 'button' : 'div'
 
   function close() { setOverlay(null) }
 
+  function closeAndFocusHeader() {
+    close()
+    requestAnimationFrame(() => toggle.current?.focus({ preventScroll: true }))
+  }
+
   return (
     <section className="supplement-diary" aria-labelledby={heading}>
-      <header className="diary-inline">
+      <header className="supplement-header">
         <h2 className="supplement-heading">
-          <button type="button" className="supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => setExpanded(!expanded)}>
+          <button ref={toggle} type="button" className="supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => setExpanded(!expanded)}>
             <span id={heading}>Suplementos</span>
             {total > 0 && <small className="supplement-progress muted" data-status={status} aria-live="polite">
               <span aria-hidden="true">{done}/{total}</span>
               <span className="visually-hidden">{done} de {total} suplementos programados registrados{status === 'future' ? ', fecha futura' : ''}</span>
               <ProgressIcon size={15} aria-hidden="true" />
             </small>}
-            <ChevronDown className="supplement-chevron" size={15} aria-hidden="true" />
+            <ChevronDown className="supplement-chevron" size={18} aria-hidden="true" />
           </button>
         </h2>
-        {editable && <button type="button" ref={register} className="diary-icon-button" aria-label="Registrar suplemento" title="Registrar suplemento" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'register' })}>
-          <Plus size={18} aria-hidden="true" />
-        </button>}
       </header>
       <div id={details} hidden={!expanded}>
-        {!pending.length && !intakes.length && <p className="muted diary-caption supplement-empty">Aún no hay tomas registradas.</p>}
+        {!pending.length && !intakes.length && (!editable || log.catalog.length > 0) && <p className="muted diary-caption supplement-empty">Aún no hay tomas registradas.</p>}
         {pending.length > 0 && <ul className="supplement-entries" aria-label={status === 'missed' ? 'Suplementos sin registrar' : 'Suplementos pendientes'}>
           {pending.map(({ id, name }) => <li key={id}>
-            <Row className="supplement-row" {...(editable && { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `${name}, pendiente. Registrar toma`, onClick: () => setOverlay({ kind: 'register', initialName: name }) })}>
+            <Row className="supplement-row" {...(editable && { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `${name}, pendiente. Registrar toma`, onClick: () => setOverlay({ kind: 'pending', supplementId: id }) })}>
               <Circle className="supplement-status" size={16} aria-hidden="true" />
               <span>{name}</span>
             </Row>
@@ -84,17 +88,23 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
             })}
           </ul>
         )}
+        {editable && (log.catalog.length > 0 ? (
+          <button className="supplement-extra-intake" type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'register' })}>
+            Registrar otra toma
+          </button>
+        ) : <p className="muted diary-caption supplement-empty">Añade suplementos en Perfil para registrar tomas.</p>)}
       </div>
-      {editable && overlay?.kind === 'register' && (
+      {editable && (recording || overlay?.kind === 'register') && (
         <SupplementDialog
+          key={recording?.id ?? 'catalog'}
           log={log}
           date={date}
           today={today}
           autoTime={autoTime}
           update={update}
-          initialName={overlay.initialName}
+          supplement={recording}
           onClose={close}
-          onSaved={() => { setExpanded(true); close() }}
+          onSaved={recording ? closeAndFocusHeader : close}
         />
       )}
       {editable && editing && (
@@ -104,54 +114,44 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
           name={names.get(editing.supplementId) ?? 'Suplemento'}
           update={update}
           onClose={close}
-          onRemoved={() => {
-            close()
-            requestAnimationFrame(() => register.current?.focus({ preventScroll: true }))
-          }}
+          onRemoved={closeAndFocusHeader}
         />
       )}
     </section>
   )
 }
 
-function SupplementDialog({ log, date, today, autoTime, update, initialName, onClose, onSaved }: {
+function SupplementDialog({ log, date, today, autoTime, update, supplement, onClose, onSaved }: {
   log: SupplementLogData
   date: string
   today: string
   autoTime?: boolean
   update: UpdateData
-  initialName?: string
+  supplement?: Supplement
   onClose: () => void
   onSaved: () => void
 }) {
   const [time, setTime] = useState(() => autoTime ? automaticDiaryTime(date) : '')
-  const [selected, setSelected] = useState<string[]>(() => initialName ? [initialName] : [])
+  const [selected, setSelected] = useState<string[]>(() => supplement ? [supplement.id] : [])
   const [query, setQuery] = useState('')
-  const [newName, setNewName] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const searchId = useId()
   const filter = searchableName(query)
-  const available = filter ? log.catalog.filter((item) => searchableName(item.name).includes(filter)) : recentSupplements(log, today)
-  const selectedKeys = new Set(selected.map(searchableName))
-  const results = available.filter(({ name }) => !selectedKeys.has(searchableName(name)))
+  const selectedIds = new Set(selected)
+  const remaining = log.catalog.filter(({ id }) => !selectedIds.has(id))
+  const recents = !filter && !supplement ? recentSupplements(log, today).filter(({ id }) => !selectedIds.has(id)) : []
+  const showingRecents = recents.length > 0
+  const results = filter ? remaining.filter(({ name }) => searchableName(name).includes(filter)) : showingRecents ? recents : remaining
 
-  function select(name: string) {
-    setSelected((previous) => previous.some((item) => searchableName(item) === searchableName(name)) ? previous : [...previous, name])
+  function select(id: string) {
+    setSelected((previous) => previous.includes(id) ? previous : [...previous, id])
     setQuery('')
-    setNewName(null)
-  }
-
-  function createSupplement() {
-    const name = newName?.trim() ?? ''
-    if (!searchableName(name)) return
-    const existing = log.catalog.find((item) => searchableName(item.name) === searchableName(name))
-    select(existing?.name ?? name)
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (saving || newName !== null || !selected.length) return
+    if (saving || !selected.length) return
     if (!isValidTime(time)) { setError('Escribe una hora válida.'); return }
 
     const savedTime = time || null
@@ -170,57 +170,41 @@ function SupplementDialog({ log, date, today, autoTime, update, initialName, onC
   }
 
   return (
-    <AppDialog title="Registrar suplementos" className="supplement-dialog" onClose={onClose} closeDisabled={saving}>
+    <AppDialog title={supplement ? `Registrar ${supplement.name}` : 'Registrar suplementos'} className="supplement-dialog" onClose={onClose} closeDisabled={saving}>
       <form className="stack supplement-form" onSubmit={save} noValidate>
         <fieldset className="stack supplement-fields" disabled={saving}>
-          <div className="diary-food-picker">
+          {!supplement && <div className="diary-food-picker">
             <label className="field" htmlFor={searchId}>{selected.length ? 'Añadir otro suplemento' : 'Suplementos'}</label>
             <div className="diary-search">
               <Search size={17} aria-hidden="true" />
               <input id={searchId} type="search" autoComplete="off" value={query} placeholder="Buscar por nombre" onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} />
             </div>
-            {!filter && results.length > 0 && <p className="muted diary-caption">Recientes</p>}
+            {showingRecents && <p className="muted diary-caption">Recientes</p>}
             {results.length > 0 && (
-              <ul className="diary-search-results supplement-results" aria-label={filter ? 'Resultados de suplementos' : 'Suplementos recientes'}>
+              <ul className="diary-search-results supplement-results" aria-label={showingRecents ? 'Suplementos recientes' : 'Suplementos del catálogo'}>
                 {results.map(({ id, name }) => (
-                  <li key={id}><button type="button" onClick={() => select(name)}><span>{name}</span><Plus size={15} aria-hidden="true" /></button></li>
+                  <li key={id}><button type="button" onClick={() => select(id)}><span>{name}</span><Plus size={15} aria-hidden="true" /></button></li>
                 ))}
               </ul>
             )}
-            {filter && !results.length && <p className="muted diary-caption">{available.length ? 'Ya seleccionaste estos suplementos.' : 'No encontramos suplementos para esa búsqueda.'}</p>}
-            {newName === null ? (
-              <button className="button quiet supplement-create" type="button" onClick={() => setNewName(query.trim())}><Plus size={15} aria-hidden="true" />Crear suplemento</button>
-            ) : (
-              <div className="stack supplement-new">
-                <label className="field">Nombre del suplemento
-                  <input type="text" autoComplete="off" value={newName} onChange={(event) => setNewName(event.target.value)} onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return
-                    event.preventDefault()
-                    createSupplement()
-                  }} />
-                </label>
-                <div className="diary-confirm-actions">
-                  <button type="button" className="diary-text-button" onClick={() => setNewName(null)}>Cancelar</button>
-                  <button type="button" className="button quiet" disabled={!searchableName(newName)} onClick={createSupplement}>Crear y añadir</button>
-                </div>
-              </div>
-            )}
-          </div>
-          {selected.length > 0 && (
+            {filter && !results.length && <p className="muted diary-caption">No encontramos suplementos disponibles para esa búsqueda.</p>}
+          </div>}
+          {!supplement && selected.length > 0 && (
             <ul className="supplement-selected" aria-label="Suplementos seleccionados">
-              {selected.map((name) => (
-                <li key={name} className="diary-inline">
+              {selected.map((id) => {
+                const name = log.catalog.find((item) => item.id === id)?.name ?? 'Suplemento'
+                return <li key={id} className="diary-inline">
                   <strong>{name}</strong>
-                  <button className="diary-icon-button" type="button" aria-label={`Quitar ${name}`} onClick={() => setSelected((previous) => previous.filter((item) => item !== name))}><X size={17} aria-hidden="true" /></button>
+                  <button className="diary-icon-button" type="button" aria-label={`Quitar ${name}`} onClick={() => setSelected((previous) => previous.filter((item) => item !== id))}><X size={17} aria-hidden="true" /></button>
                 </li>
-              ))}
+              })}
             </ul>
           )}
           <DiaryTimeField value={time} onChange={setTime} />
         </fieldset>
         {error && <p className="diary-error" role="alert">{error}</p>}
-        <button className="button primary diary-full-width" type="submit" disabled={saving || newName !== null || !selected.length}>
-          {saving ? 'Guardando…' : 'Guardar suplementos'}
+        <button className="button primary diary-full-width" type="submit" disabled={saving || !selected.length}>
+          {saving ? 'Guardando…' : supplement ? 'Registrar toma' : 'Guardar suplementos'}
         </button>
       </form>
     </AppDialog>

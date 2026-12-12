@@ -5,7 +5,7 @@ import { civilDateAsUTC, getCalendarWeeks, mondayOffset, shiftCivilDate, shiftCi
 import { AppDialog } from './AppDialog'
 import './diary-calendar.css'
 
-const monthFormatter = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const monthFormatter = new Intl.DateTimeFormat('es-CL', { month: 'long', timeZone: 'UTC' })
 const dateFormatter = new Intl.DateTimeFormat('es-CL', { dateStyle: 'full', timeZone: 'UTC' })
 const weekdays = [
   ['Lun', 'Lunes'], ['Mar', 'Martes'], ['Mié', 'Miércoles'], ['Jue', 'Jueves'],
@@ -27,7 +27,8 @@ function CalendarPicker({ date, today, loggedDates, setDate, onClose }: Calendar
   const monthId = useId()
   const jumpFormId = useId()
   const month = active.slice(0, 7)
-  const monthLabel = monthFormatter.format(civilDateAsUTC(active))
+  const monthName = monthFormatter.format(civilDateAsUTC(active))
+  const monthLabel = `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} ${month.slice(0, 4)}`
 
   useLayoutEffect(() => {
     if (!moveFocus.current) return
@@ -65,7 +66,7 @@ function CalendarPicker({ date, today, loggedDates, setDate, onClose }: Calendar
   }
 
   return (
-    <AppDialog title="Calendario del Diario" onClose={onClose} className="diary-calendar-dialog">
+    <AppDialog title="Calendario" onClose={onClose} className="diary-calendar-dialog">
       <div className="diary-calendar-month">
         <button type="button" className="button quiet diary-calendar-arrow" aria-label="Mes anterior" disabled={month === '0000-01'} onClick={() => setActive(shiftCivilMonth(active, -1))}>
           <ChevronLeft size={19} aria-hidden="true" />
@@ -154,7 +155,7 @@ export function DiaryCalendar({ date, today, loggedDates, setDate }: CalendarPro
 
   return (
     <>
-      <button type="button" className="diary-streak-dots" title="Abrir calendario" aria-label="Abrir calendario del Diario" aria-describedby={daysDescription} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button type="button" className="diary-streak-dots" title="Abrir calendario" aria-label="Abrir calendario" aria-describedby={daysDescription} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         {days.map(({ offset, logged }) => (
           <span key={offset} ref={offset === 0 ? currentDot : undefined} data-today={offset === 0 ? '' : undefined} data-future={offset > 0 ? '' : undefined} data-logged={logged} aria-hidden="true" />
         ))}
