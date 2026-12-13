@@ -13,6 +13,8 @@
 }
 
 .supplement-toggle {
+  grid-template-columns: minmax(0, 1fr) auto var(--diary-card-status-width) var(--diary-card-chevron-size);
+  column-gap: var(--diary-card-column-gap);
   width: 100%;
   min-height: 2.75rem;
   padding: .2rem var(--diary-card-inset);
@@ -36,7 +38,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.supplement-progress > svg { justify-self: center; }
+.supplement-progress > svg {
+  justify-self: center;
+  inline-size: var(--diary-card-status-size);
+  block-size: var(--diary-card-status-size);
+}
 .supplement-progress[data-status='pending'] svg { color: var(--amber); }
 .supplement-progress[data-status='missed'] svg { color: #ee9c99; }
 .supplement-progress[data-status='complete'] svg { color: var(--diary-logged); }
