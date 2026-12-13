@@ -109,6 +109,8 @@ La plantilla conserva referencias al catálogo. Una corrección de una ficha edi
 
 El cuadro y la vista de fondo quedan fijos. Solo el contenido interior se desplaza en vertical cuando supera el espacio disponible, hasta sus extremos. El encabezado y **Cerrar** quedan visibles. Esta regla abarca el calendario, las acciones de cada comida, el registro y la edición, las plantillas y la restauración de respaldos.
 
+Al abrir un cuadro, el foco parte en el título. La tecla **Tab** lleva a **Cerrar** y luego a los demás controles, que muestran su indicador de foco al navegar con el teclado.
+
 ## Diseño visual
 
 - Estilo **grafito oscuro, monocromático, minimalista y elegante**.

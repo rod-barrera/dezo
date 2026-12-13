@@ -53,6 +53,7 @@
 }
 
 .app-dialog-heading h2 { overflow-wrap: anywhere; }
+.app-dialog-heading h2[tabindex='-1']:focus { outline: none; }
 
 .app-dialog-close {
   display: grid;

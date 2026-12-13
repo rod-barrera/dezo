@@ -70,14 +70,18 @@ type AppDialogProps = {
 
 export function AppDialog({ title, children, onClose, className, closeDisabled }: AppDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const titleId = useId()
 
   useLayoutEffect(() => {
     const dialog = ref.current
-    if (!dialog) return
+    const heading = headingRef.current
+    if (!dialog || !heading) return
     const unlock = lockPageScroll()
     const stopFitting = fitVisualViewport(dialog)
+    heading.setAttribute('autofocus', '')
     dialog.showModal()
+    if (document.activeElement !== heading) heading.focus({ preventScroll: true })
 
     return () => {
       stopFitting?.()
@@ -97,7 +101,7 @@ export function AppDialog({ title, children, onClose, className, closeDisabled }
       }}
     >
       <div className="app-dialog-heading">
-        <h2 id={titleId}>{title}</h2>
+        <h2 ref={headingRef} id={titleId} tabIndex={-1}>{title}</h2>
         <button className="app-dialog-close" type="button" aria-label="Cerrar" onClick={onClose} disabled={closeDisabled}>
           <X size={19} aria-hidden="true" />
         </button>
