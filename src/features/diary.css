@@ -15,7 +15,7 @@
 
 .diary-day.stack,
 .diary-meal-list.stack,
-.diary-composer-edit .diary-ingredients.stack {
+.diary-composer-meal .diary-ingredients.stack {
   gap: .5rem;
 }
 
@@ -439,7 +439,7 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 }
 
 .diary-meals .diary-meal > .diary-nutrition-line,
-.diary-composer-edit .diary-nutrition-line {
+.diary-composer-meal .diary-nutrition-line {
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.13fr) minmax(0, 1.58fr) minmax(0, .86fr);
   gap: .3rem;
 }
@@ -629,7 +629,7 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
   padding-block: .18rem .48rem;
 }
 
-.diary-composer-edit .diary-ingredient {
+.diary-composer-meal .diary-ingredient {
   gap: .32rem;
   padding: .32rem .55rem .5rem;
 }
@@ -789,6 +789,6 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .diary-composer-edit .diary-subtotal { padding-inline: .55rem; }
-  .diary-composer-edit .diary-nutrition-line dt { font-size: .73rem; }
+  .diary-composer-meal .diary-subtotal { padding-inline: .55rem; }
+  .diary-composer-meal .diary-nutrition-line dt { font-size: .73rem; }
 }

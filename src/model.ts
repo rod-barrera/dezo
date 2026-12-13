@@ -93,6 +93,7 @@ export type AppData = {
   dailyGoals: Record<string, DailyGoal>;
   goalRules?: Record<string, GoalRule>;
   goalPlans?: Record<string, GoalPlanVersion>;
+  nutritionByDate?: Record<string, GoalTargets>;
   dayOverrides?: Record<string, GoalKind>;
   currentWeightKg: number | null;
   profile?: { name?: string; heightCm?: number };
@@ -197,7 +198,7 @@ function goalPlanOn(versions: AppData['goalPlans'], date: string): GoalPlan | un
   return plan;
 }
 
-export function goalStateForDate(data: AppData, date: string) {
+function scheduledGoalState(data: AppData, date: string) {
   const plan = goalPlanOn(data.goalPlans, date);
   const legacyRule = effectiveOn(data.goalRules, date);
   const rule = plan?.nutrition === undefined ? legacyRule : plan.nutrition ?? undefined;
@@ -226,6 +227,24 @@ export function goalStateForDate(data: AppData, date: string) {
   const targets = dayKind && (rule ? presets[dayKind] : assigned?.preset === dayKind ? assigned.targets : presets[dayKind]);
   const goal = dayKind && targets ? { preset: dayKind, targets } : undefined;
   return { plan, rule, goal, presets, dayKind };
+}
+
+export function goalStateForDate(data: AppData, date: string) {
+  const scheduled = scheduledGoalState(data, date);
+  const targets = data.nutritionByDate?.[date];
+  return {
+    ...scheduled,
+    goal: targets ? { preset: scheduled.goal?.preset ?? 'daily', targets } : scheduled.goal,
+    oneDay: targets !== undefined,
+  };
+}
+
+export function setNutritionForDate(data: AppData, date: string, targets: GoalTargets | null, today = todayKey()): AppData {
+  requireEditableDiaryDate(date, today);
+  const nutritionByDate = { ...data.nutritionByDate };
+  if (targets) nutritionByDate[date] = targets;
+  else delete nutritionByDate[date];
+  return { ...data, nutritionByDate };
 }
 
 export function setGoalPlan(data: AppData, from: string, plan: GoalPlanVersion, today = todayKey()): AppData {

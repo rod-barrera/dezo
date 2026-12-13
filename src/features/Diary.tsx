@@ -70,13 +70,13 @@ type MealFields = Pick<Meal, 'name' | 'time' | 'entries'>
 type DraftEntry = Omit<MealEntry, 'quantity'> & { quantity: string }
 
 export function MealComposer({
-  autoTimeDate, foodCatalog, initial, appendTo, editingDiaryMeal = false, recentFoods, nameOptional = false, allowEmpty = false, canSave = true, onSave, submitLabel,
+  autoTimeDate, foodCatalog, initial, appendTo, diaryMeal, recentFoods, nameOptional = false, allowEmpty = false, canSave = true, onSave, submitLabel,
 }: {
   autoTimeDate?: string
   foodCatalog: Food[]
   initial?: MealFields
   appendTo?: boolean
-  editingDiaryMeal?: boolean
+  diaryMeal?: 'new' | 'edit'
   recentFoods: Food[]
   nameOptional?: boolean
   allowEmpty?: boolean
@@ -84,6 +84,7 @@ export function MealComposer({
   onSave: (meal: MealFields) => Promise<boolean>
   submitLabel: string
 }) {
+  const editingDiaryMeal = diaryMeal === 'edit'
   const [name, setName] = useState(initial?.name ?? '')
   const [openedAt] = useState(() => new Date())
   const [editedTime, setEditedTime] = useState<string>()
@@ -147,7 +148,7 @@ export function MealComposer({
   </div>
 
   return (
-    <form className={editingDiaryMeal ? 'stack diary-composer diary-composer-edit' : 'stack diary-composer'} noValidate onSubmit={submit}>
+    <form className={diaryMeal ? 'stack diary-composer diary-composer-meal' : 'stack diary-composer'} noValidate onSubmit={submit}>
       {!appendTo && !nameOptional && (
         <label className="field">
           Nombre
@@ -244,13 +245,13 @@ function DayGoals({ data, date, today, update, entries, state }: {
 }) {
   const [savingGoal, setSavingGoal] = useState(false)
   const nutrition = calculateNutrition(entries, data.foods)
-  const { goal, presets } = state
+  const { goal, presets, oneDay } = state
   const editable = isDiaryDateEditable(date, today)
   const dayKind = goal?.preset === 'daily' ? undefined : goal?.preset
   const alternative = dayKind === 'training' ? 'rest' : 'training'
   const calorieTarget = goal?.targets.calories
   const currentTargets = dayKind && presets?.[dayKind]
-  const goalChanged = editable && goal && currentTargets && !sameGoalTargets(goal.targets, currentTargets)
+  const goalChanged = !oneDay && editable && goal && currentTargets && !sameGoalTargets(goal.targets, currentTargets)
 
   async function selectGoal(preset: GoalKind) {
     if (savingGoal || !editable) return
@@ -284,7 +285,7 @@ function DayGoals({ data, date, today, update, entries, state }: {
             </span>
           </p>
         </div>
-        {goal?.preset === 'daily' && <span className="muted diary-caption">Meta única</span>}
+        {goal?.preset === 'daily' && <span className="muted diary-caption">{oneDay ? 'Meta del día' : 'Meta única'}</span>}
         {dayKind && (
           editable && presets?.[alternative] ? (
             <button
@@ -860,7 +861,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           foodCatalog={data.foods}
           recentFoods={recentFoods}
           initial={overlay.meal}
-          editingDiaryMeal={Boolean(overlay.meal)}
+          diaryMeal={overlay.meal ? 'edit' : 'new'}
           autoTimeDate={!overlay.meal && data.diaryPreferences?.mealTime ? date : undefined}
           nameOptional
           allowEmpty={overlay.meal?.entries.length === 0}
