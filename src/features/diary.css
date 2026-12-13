@@ -1,5 +1,9 @@
 .diary-view {
   --diary-logged: #79cfa0;
+  --diary-card-inset: .75rem;
+  --diary-card-column-gap: .375rem;
+  --diary-card-chevron-size: 1.125rem;
+  --diary-card-status-width: calc(2.75rem - var(--diary-card-chevron-size) - var(--diary-card-column-gap));
   flex: 1;
   align-content: start;
   padding-bottom: calc(6rem + env(safe-area-inset-bottom));
@@ -298,13 +302,14 @@
 
 .diary-meals .diary-meal {
   gap: .16rem;
-  padding: .24rem .8rem;
+  padding: .24rem var(--diary-card-inset);
 }
 
-.diary-meal-header {
+.diary-disclosure-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: .35rem;
+  grid-template-columns: minmax(0, 1fr) auto var(--diary-card-status-width) var(--diary-card-chevron-size);
+  align-items: center;
+  column-gap: var(--diary-card-column-gap);
 }
 
 .diary-meal-time {
@@ -321,7 +326,12 @@
 
 button.diary-meal-time { min-height: 2.75rem; }
 
-.diary-disclosure-chevron { color: var(--muted); }
+.diary-disclosure-chevron {
+  inline-size: var(--diary-card-chevron-size);
+  block-size: var(--diary-card-chevron-size);
+  color: var(--muted);
+}
+
 button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 
 .diary-meal-details:not([hidden]) {
@@ -452,9 +462,10 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 }
 
 .diary-meal-toggle {
-  grid-column: 3;
+  grid-column: 3 / 5;
+  inline-size: 100%;
   justify-items: end;
-  padding-inline-end: .15rem;
+  border: 0;
 }
 
 .diary-inline-add {
@@ -758,8 +769,7 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
     padding-inline: .25rem;
   }
 
-  .diary-energy,
-  .diary-meals .diary-meal {
+  .diary-energy {
     padding-inline: .75rem;
   }
 

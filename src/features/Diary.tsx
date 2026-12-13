@@ -358,7 +358,7 @@ function MealCard({ meal, title, foods, editable, expandedByDefault, onAddFood, 
 
   return (
     <article className="panel diary-meal">
-      <div className="diary-inline diary-meal-header">
+      <div className="diary-disclosure-header diary-meal-header">
         <h3>
           {canExpand ? (
             <button type="button" className="diary-meal-title" title={`Acciones de ${title}`} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>

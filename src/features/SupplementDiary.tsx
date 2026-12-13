@@ -51,7 +51,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
     <section className="supplement-diary" aria-labelledby={heading}>
       <header className="supplement-header">
         <h2 className="supplement-heading">
-          <button ref={toggle} type="button" className="supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => setExpanded(!expanded)}>
+          <button ref={toggle} type="button" className="diary-disclosure-header supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => setExpanded(!expanded)}>
             <span id={heading}>Suplementos</span>
             {total > 0 && <small className="supplement-progress muted" data-status={status} aria-live="polite">
               <span aria-hidden="true">{done}/{total}</span>
