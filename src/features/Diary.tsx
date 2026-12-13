@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
-import { ArrowRightLeft, Bookmark, Copy, Flame, Lock, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Flame, Lock, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import {
   automaticDiaryTime, calculateNutrition, compareDiaryTimes, createId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isDiaryDateEditable, isValidTime, parseNumber, requireEditableDiaryDate, sameGoalTargets, searchableName,
 } from '../model'
@@ -331,11 +331,12 @@ function DayGoals({ data, date, today, update, entries, state }: {
   )
 }
 
-function MealCard({ meal, title, foods, editable, onAddFood, onEdit, onEditQuantity, onCopy, onDelete, onSaveTemplate }: {
+function MealCard({ meal, title, foods, editable, expandedByDefault, onAddFood, onEdit, onEditQuantity, onCopy, onDelete, onSaveTemplate }: {
   meal: Meal
   title: string
   foods: Food[]
   editable: boolean
+  expandedByDefault: boolean
   onAddFood: () => void
   onEdit: () => void
   onEditQuantity: (entry: MealEntry) => void
@@ -345,6 +346,10 @@ function MealCard({ meal, title, foods, editable, onAddFood, onEdit, onEditQuant
 }) {
   const foodMap = new Map(foods.map((food) => [food.id, food]))
   const [menuOpen, setMenuOpen] = useState(false)
+  const [expandedOverride, setExpandedOverride] = useState<boolean>()
+  const detailsId = useId()
+  const canExpand = editable || meal.entries.length > 0
+  const expanded = expandedOverride ?? expandedByDefault
 
   function act(action: () => void) {
     setMenuOpen(false)
@@ -355,7 +360,7 @@ function MealCard({ meal, title, foods, editable, onAddFood, onEdit, onEditQuant
     <article className="panel diary-meal">
       <div className="diary-inline diary-meal-header">
         <h3>
-          {editable || meal.entries.length > 0 ? (
+          {canExpand ? (
             <button type="button" className="diary-meal-title" title={`Acciones de ${title}`} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
               {title}
             </button>
@@ -370,28 +375,33 @@ function MealCard({ meal, title, foods, editable, onAddFood, onEdit, onEditQuant
             <time className="diary-meal-time diary-entry-time" dateTime={meal.time}>{meal.time}</time>
           )
         )}
-        {editable && (
-          <button type="button" className="diary-icon-button diary-meal-add" aria-haspopup="dialog" aria-label={`Añadir alimento a ${title}`} title="Añadir alimento" onClick={onAddFood}>
-            <Plus size={21} aria-hidden="true" />
+        {canExpand && (
+          <button type="button" className="diary-icon-button diary-meal-toggle" aria-label={`Alimentos de ${title}`} aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpandedOverride(!expanded)}>
+            <ChevronDown className="diary-disclosure-chevron" size={18} aria-hidden="true" />
           </button>
         )}
       </div>
-      {meal.entries.length > 0 && <ul className="diary-meal-foods">
-        {meal.entries.map((entry) => {
-          const label = foodLabel(foodMap.get(entry.foodId))
-          const amount = `${formatNumber(entry.quantity, 2)} ${entry.unit}`
-          return (
-            <li key={entry.id}>
-              {editable ? (
-                <button className="diary-food-amount" type="button" aria-label={`Editar ${UNIT_NAMES[entry.unit]} de ${label}, ${amount}`} onClick={() => onEditQuantity(entry)}>
-                  <span>{label}</span>
-                  <strong>{amount}</strong>
-                </button>
-              ) : <><span>{label}</span><strong>{amount}</strong></>}
-            </li>
-          )
-        })}
-      </ul>}
+      {canExpand && <div className="diary-meal-details" id={detailsId} hidden={!expanded}>
+        {meal.entries.length > 0 && <ul className="diary-meal-foods">
+          {meal.entries.map((entry) => {
+            const label = foodLabel(foodMap.get(entry.foodId))
+            const amount = `${formatNumber(entry.quantity, 2)} ${entry.unit}`
+            return (
+              <li key={entry.id}>
+                {editable ? (
+                  <button className="diary-food-amount" type="button" aria-label={`Editar ${UNIT_NAMES[entry.unit]} de ${label}, ${amount}`} onClick={() => onEditQuantity(entry)}>
+                    <span>{label}</span>
+                    <strong>{amount}</strong>
+                  </button>
+                ) : <><span>{label}</span><strong>{amount}</strong></>}
+              </li>
+            )
+          })}
+        </ul>}
+        {editable && <button type="button" className="diary-inline-add" aria-haspopup="dialog" aria-label={`Añadir alimento a ${title}`} onClick={onAddFood}>
+          <Plus size={16} aria-hidden="true" /> Añadir alimento
+        </button>}
+      </div>}
       {meal.entries.length > 0 && <NutritionLine entries={meal.entries} foods={foods} />}
       {menuOpen && <DiaryDialog title={title} className="diary-meal-actions-dialog" onClose={() => setMenuOpen(false)}>
         <div className="diary-meal-actions">
@@ -844,6 +854,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
                 title={mealLabel(meal, meals)}
                 foods={data.foods}
                 editable={editable}
+                expandedByDefault={data.diaryPreferences?.mealsExpanded ?? false}
                 onAddFood={() => setOverlay({ kind: 'append', meal })}
                 onEdit={() => setOverlay({ kind: 'meal', meal })}
                 onEditQuantity={(entry) => setOverlay({ kind: 'quantity', meal, entry })}

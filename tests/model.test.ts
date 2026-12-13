@@ -400,11 +400,14 @@ test('el perfil opcional se incluye en el respaldo y conserva el peso de version
   assert.equal(appDataSchema.safeParse({ ...data, profile: { heightCm: 0 } }).success, false);
 });
 
-test('las preferencias de hora se guardan y la sugerencia usa solo la fecha local de hoy', () => {
-  const data = { ...emptyData(), diaryPreferences: { mealTime: true, supplementTime: false } };
+test('las preferencias del Diario se guardan y la hora se sugiere solo para la fecha local de hoy', () => {
+  const legacyPreferences = { ...emptyData(), diaryPreferences: { mealTime: true, supplementTime: false } };
+  assert.deepEqual(readBackup(JSON.stringify(createBackup(legacyPreferences))).data, legacyPreferences);
+  const data = { ...legacyPreferences, diaryPreferences: { ...legacyPreferences.diaryPreferences, mealsExpanded: true } };
   assert.deepEqual(appDataSchema.parse(data), data);
   assert.deepEqual(readBackup(JSON.stringify(createBackup(data))).data, data);
   assert.equal(appDataSchema.safeParse({ ...data, diaryPreferences: { mealTime: 'sí' } }).success, false);
+  assert.equal(appDataSchema.safeParse({ ...data, diaryPreferences: { mealsExpanded: 'sí' } }).success, false);
 
   const now = new Date(2026, 11, 12, 7, 5);
   assert.equal(automaticDiaryTime('2026-12-11', now), '');

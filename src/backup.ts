@@ -124,7 +124,11 @@ const profileDataSchema = goalPlanDataSchema.safeExtend({
   profile: z.strictObject({ name: requiredText.optional(), heightCm: amount.gt(0).optional() }).optional(),
 });
 const diaryPreferencesDataSchema = profileDataSchema.safeExtend({
-  diaryPreferences: z.strictObject({ mealTime: z.boolean().optional(), supplementTime: z.boolean().optional() }).optional(),
+  diaryPreferences: z.strictObject({
+    mealTime: z.boolean().optional(),
+    supplementTime: z.boolean().optional(),
+    mealsExpanded: z.boolean().optional(),
+  }).optional(),
 });
 const legacyDataSchema = settings.extend({
   foods: z.array(legacyFood),

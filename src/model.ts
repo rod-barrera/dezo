@@ -82,7 +82,7 @@ export type GoalPlan = {
 };
 export type GoalPlanVersion = GoalPlan | { changes: Partial<GoalPlan> };
 export type NutrientLimit = { min?: number; max?: number };
-export type DiaryPreferences = { mealTime?: boolean; supplementTime?: boolean };
+export type DiaryPreferences = { mealTime?: boolean; supplementTime?: boolean; mealsExpanded?: boolean };
 
 export type AppData = {
   foods: Food[];

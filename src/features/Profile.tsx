@@ -16,7 +16,8 @@ interface ProfileProps {
 }
 
 const INDICATORS = NUTRIENT_FIELDS.filter(({ key }) => !['calories', 'protein', 'carbs', 'fat'].includes(key))
-const AUTOMATIC_TIME_OPTIONS = [
+const DIARY_OPTIONS = [
+  { key: 'mealsExpanded', label: 'Comidas desplegadas por defecto' },
   { key: 'mealTime', label: 'Hora automática en comidas' },
   { key: 'supplementTime', label: 'Hora automática en suplementos' },
 ] as const
@@ -96,9 +97,8 @@ export function Profile({ data, update, today, onExport, onRestore }: ProfilePro
 
       <section className="panel goals-panel stack" aria-labelledby="diary-preferences">
         <h2 id="diary-preferences">Preferencias del Diario</h2>
-        <p className="muted goals-note">Completa la hora actual al crear un registro de Hoy.</p>
         <div>
-          {AUTOMATIC_TIME_OPTIONS.map(({ key, label }) => (
+          {DIARY_OPTIONS.map(({ key, label }) => (
             <label className="profile-preference" key={key}>
               <span>{label}</span>
               <input className="visually-hidden" type="checkbox" role="switch" checked={data.diaryPreferences?.[key] ?? false} onChange={(event) => setDiaryPreference(key, event.target.checked)} />

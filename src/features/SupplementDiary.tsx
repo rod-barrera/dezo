@@ -58,7 +58,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
               <span className="visually-hidden">{done} de {total} suplementos programados registrados{status === 'future' ? ', fecha futura' : ''}</span>
               <ProgressIcon size={15} aria-hidden="true" />
             </small>}
-            <ChevronDown className="supplement-chevron" size={18} aria-hidden="true" />
+            <ChevronDown className="diary-disclosure-chevron" size={18} aria-hidden="true" />
           </button>
         </h2>
       </header>
@@ -89,8 +89,8 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
           </ul>
         )}
         {editable && (log.catalog.length > 0 ? (
-          <button className="supplement-extra-intake" type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'register' })}>
-            Registrar otra toma
+          <button className="diary-inline-add" type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'register' })}>
+            <Plus size={16} aria-hidden="true" /> Registrar suplemento
           </button>
         ) : <p className="muted diary-caption supplement-empty">Añade suplementos en Perfil para registrar tomas.</p>)}
       </div>
