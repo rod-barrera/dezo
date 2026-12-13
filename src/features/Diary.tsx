@@ -26,13 +26,7 @@ const MACROS = [
 const GOAL_LABELS = { daily: 'Meta diaria', training: 'Entreno', rest: 'Descanso' }
 const UNIT_NAMES = { g: 'gramos', ml: 'mililitros' } as const
 const UNIT_LABELS = { g: 'Gramos', ml: 'Mililitros' } as const
-const dayFormatter = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const abbreviatedMonth = new Intl.DateTimeFormat('es-CL', { month: 'short', timeZone: 'UTC' })
-
-export function dayLabel(date: string) {
-  const label = dayFormatter.format(new Date(`${date}T00:00:00Z`))
-  return label.charAt(0).toUpperCase() + label.slice(1)
-}
 
 function mealLabel(meal: Pick<Meal, 'id' | 'name'>, meals: Meal[]) {
   if (meal.name) return meal.name
@@ -70,21 +64,20 @@ type MealFields = Pick<Meal, 'name' | 'time' | 'entries'>
 type DraftEntry = Omit<MealEntry, 'quantity'> & { quantity: string }
 
 export function MealComposer({
-  autoTimeDate, foodCatalog, initial, appendTo, diaryMeal, recentFoods, nameOptional = false, allowEmpty = false, canSave = true, onSave, submitLabel,
+  autoTimeDate, foodCatalog, initial, appendTo, diaryMeal = false, recentFoods = [], nameOptional = false, allowEmpty = false, canSave = true, onSave, submitLabel,
 }: {
   autoTimeDate?: string
   foodCatalog: Food[]
   initial?: MealFields
   appendTo?: boolean
-  diaryMeal?: 'new' | 'edit'
-  recentFoods: Food[]
+  diaryMeal?: boolean
+  recentFoods?: Food[]
   nameOptional?: boolean
   allowEmpty?: boolean
   canSave?: boolean
   onSave: (meal: MealFields) => Promise<boolean>
   submitLabel: string
 }) {
-  const editingDiaryMeal = diaryMeal === 'edit'
   const [name, setName] = useState(initial?.name ?? '')
   const [openedAt] = useState(() => new Date())
   const [editedTime, setEditedTime] = useState<string>()
@@ -99,8 +92,8 @@ export function MealComposer({
   const foodsById = useMemo(() => new Map(foodCatalog.map((food) => [food.id, food])), [foodCatalog])
   const availableFoods = foodCatalog.filter((food) => !food.archived && !food.draft)
   const filter = searchableName(query)
-  const showingRecents = !filter && !editingDiaryMeal
-  const results = filter ? availableFoods.filter((food) => searchableName(foodLabel(food)).includes(filter)) : showingRecents ? recentFoods : []
+  const showingRecents = !filter
+  const results = showingRecents ? recentFoods : availableFoods.filter((food) => searchableName(foodLabel(food)).includes(filter))
   const previews = entries.flatMap((entry) => {
     const quantity = quantityOf(entry.quantity)
     return quantity === null ? [] : [{ ...entry, quantity }]
@@ -155,7 +148,7 @@ export function MealComposer({
           <input autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} required />
         </label>
       )}
-      {editingDiaryMeal && optionalFields}
+      {diaryMeal && optionalFields}
 
       {entries.length > 0 && <div className="stack diary-ingredients">
         {entries.map((entry, index) => {
@@ -204,7 +197,7 @@ export function MealComposer({
             value={query}
             placeholder="Buscar por nombre o marca"
             onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => { if ((appendTo || editingDiaryMeal) && event.key === 'Enter') event.preventDefault() }}
+            onKeyDown={(event) => { if ((appendTo || diaryMeal) && event.key === 'Enter') event.preventDefault() }}
           />
         </div>
         {showingRecents && results.length > 0 && <p className="muted diary-caption">Recientes</p>}
@@ -225,10 +218,10 @@ export function MealComposer({
       </div>
 
       {previews.length > 0 && <div className="diary-subtotal">
-        <h3>{appendTo ? 'Subtotal de los alimentos nuevos' : editingDiaryMeal ? 'Subtotal de la comida' : 'Subtotal'}</h3>
+        <h3>{appendTo ? 'Subtotal de los alimentos nuevos' : diaryMeal ? 'Subtotal de la comida' : 'Subtotal'}</h3>
         <NutritionLine entries={previews} foods={foodCatalog} />
       </div>}
-      {!editingDiaryMeal && optionalFields}
+      {!diaryMeal && optionalFields}
       {error && <p className="diary-error" role="alert">{error}</p>}
       {(!appendTo || entries.length > 0) && <button className="button primary diary-full-width" type="submit" disabled={saving || !canSave}>{saving ? 'Guardando…' : submitLabel}</button>}
     </form>
@@ -856,12 +849,10 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
       </DiaryDialog>}
       {editable && overlay?.kind === 'quantity' && <EditEntryQuantity meal={overlay.meal} entry={overlay.entry} foods={data.foods} update={update} onClose={close} />}
       {editable && overlay?.kind === 'meal' && <DiaryDialog title={overlay.meal ? 'Editar comida' : 'Nueva comida'} onClose={close} closeDisabled={savingMeal}>
-        {!overlay.meal && <p className="muted diary-caption diary-composer-date">{dayLabel(date)}</p>}
         <MealComposer
           foodCatalog={data.foods}
-          recentFoods={recentFoods}
           initial={overlay.meal}
-          diaryMeal={overlay.meal ? 'edit' : 'new'}
+          diaryMeal
           autoTimeDate={!overlay.meal && data.diaryPreferences?.mealTime ? date : undefined}
           nameOptional
           allowEmpty={overlay.meal?.entries.length === 0}
