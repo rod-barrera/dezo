@@ -11,7 +11,6 @@ import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { DiaryCalendar } from './DiaryCalendar'
 import { DiaryDestination } from './DiaryDestination'
 import { DiaryTimeField } from './DiaryTimeField'
-import { FoodEditor } from './Foods'
 import { OptionalField } from './OptionalField'
 import { SupplementDiary } from './SupplementDiary'
 import './diary.css'
@@ -71,18 +70,18 @@ type MealFields = Pick<Meal, 'name' | 'time' | 'entries'>
 type DraftEntry = Omit<MealEntry, 'quantity'> & { quantity: string }
 
 export function MealComposer({
-  autoTimeDate, foodCatalog, initial, appendTo, recentFoods, nameOptional = false, allowEmpty = false, canSave = true, onSave, onAddFood, submitLabel,
+  autoTimeDate, foodCatalog, initial, appendTo, editingDiaryMeal = false, recentFoods, nameOptional = false, allowEmpty = false, canSave = true, onSave, submitLabel,
 }: {
   autoTimeDate?: string
   foodCatalog: Food[]
   initial?: MealFields
   appendTo?: boolean
+  editingDiaryMeal?: boolean
   recentFoods: Food[]
   nameOptional?: boolean
   allowEmpty?: boolean
   canSave?: boolean
   onSave: (meal: MealFields) => Promise<boolean>
-  onAddFood: (food: Food) => Promise<boolean>
   submitLabel: string
 }) {
   const [name, setName] = useState(initial?.name ?? '')
@@ -93,15 +92,14 @@ export function MealComposer({
     (initial?.entries ?? []).map((entry) => ({ ...entry, quantity: formatNumberInput(entry.quantity) }))
   ))
   const [query, setQuery] = useState('')
-  const [creatingFood, setCreatingFood] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const searchId = useId()
   const foodsById = useMemo(() => new Map(foodCatalog.map((food) => [food.id, food])), [foodCatalog])
   const availableFoods = foodCatalog.filter((food) => !food.archived && !food.draft)
   const filter = searchableName(query)
-  const showingRecents = filter === ''
-  const results = showingRecents ? recentFoods : availableFoods.filter((food) => searchableName(foodLabel(food)).includes(filter))
+  const showingRecents = !filter && !editingDiaryMeal
+  const results = filter ? availableFoods.filter((food) => searchableName(foodLabel(food)).includes(filter)) : showingRecents ? recentFoods : []
   const previews = entries.flatMap((entry) => {
     const quantity = quantityOf(entry.quantity)
     return quantity === null ? [] : [{ ...entry, quantity }]
@@ -138,32 +136,25 @@ export function MealComposer({
     }
   }
 
-  if (creatingFood) {
-    return (
-      <div className="stack">
-        <h3>Crear alimento</h3>
-        <FoodEditor
-          allowDraft={false}
-          onCancel={() => setCreatingFood(false)}
-          onSave={async (food) => {
-            if (await onAddFood(food)) {
-              selectFood(food)
-              setCreatingFood(false)
-            }
-          }}
-        />
-      </div>
-    )
-  }
+  const optionalFields = !appendTo && <div>
+    {nameOptional && <OptionalField label="Nombre" value={name.trim()}>
+      <label className="field">
+        <span className="visually-hidden">Nombre</span>
+        <input autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
+      </label>
+    </OptionalField>}
+    <DiaryTimeField value={time} onChange={setEditedTime} />
+  </div>
 
   return (
-    <form className="stack diary-composer" noValidate onSubmit={submit}>
+    <form className={editingDiaryMeal ? 'stack diary-composer diary-composer-edit' : 'stack diary-composer'} noValidate onSubmit={submit}>
       {!appendTo && !nameOptional && (
         <label className="field">
           Nombre
           <input autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} required />
         </label>
       )}
+      {editingDiaryMeal && optionalFields}
 
       {entries.length > 0 && <div className="stack diary-ingredients">
         {entries.map((entry, index) => {
@@ -212,7 +203,7 @@ export function MealComposer({
             value={query}
             placeholder="Buscar por nombre o marca"
             onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => { if (appendTo && event.key === 'Enter') event.preventDefault() }}
+            onKeyDown={(event) => { if ((appendTo || editingDiaryMeal) && event.key === 'Enter') event.preventDefault() }}
           />
         </div>
         {showingRecents && results.length > 0 && <p className="muted diary-caption">Recientes</p>}
@@ -227,23 +218,16 @@ export function MealComposer({
               </li>
             ))}
           </ul>
-        ) : !showingRecents && <p className="muted diary-caption">{availableFoods.length ? 'No encontramos alimentos para esa búsqueda.' : 'Aún no hay alimentos disponibles en el catálogo.'}</p>}
-        <button className={appendTo ? 'diary-text-button diary-create-food' : 'button quiet'} type="button" onClick={() => setCreatingFood(true)}><Plus size={16} aria-hidden="true" />Crear alimento</button>
+        ) : availableFoods.length === 0 ? (
+          <p className="muted diary-caption">Añade una ficha en Mis alimentos para seleccionarla aquí.</p>
+        ) : filter && <p className="muted diary-caption">No encontramos alimentos para esa búsqueda.</p>}
       </div>
 
       {previews.length > 0 && <div className="diary-subtotal">
-        <h3>{appendTo ? 'Subtotal de los alimentos nuevos' : 'Subtotal'}</h3>
+        <h3>{appendTo ? 'Subtotal de los alimentos nuevos' : editingDiaryMeal ? 'Subtotal de la comida' : 'Subtotal'}</h3>
         <NutritionLine entries={previews} foods={foodCatalog} />
       </div>}
-      {!appendTo && <div>
-        {nameOptional && <OptionalField label="Nombre" value={name.trim()}>
-          <label className="field">
-            <span className="visually-hidden">Nombre</span>
-            <input autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
-          </label>
-        </OptionalField>}
-        <DiaryTimeField value={time} onChange={setEditedTime} />
-      </div>}
+      {!editingDiaryMeal && optionalFields}
       {error && <p className="diary-error" role="alert">{error}</p>}
       {(!appendTo || entries.length > 0) && <button className="button primary diary-full-width" type="submit" disabled={saving || !canSave}>{saving ? 'Guardando…' : submitLabel}</button>}
     </form>
@@ -749,13 +733,6 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
     window.scrollTo(0, 0)
   }
 
-  function addFoodToCatalog(food: Food) {
-    return update((current) => {
-      requireEditableDiaryDate(date)
-      return { ...current, foods: [...current.foods, food] }
-    })
-  }
-
   async function commitMeal(change: Parameters<UpdateData>[0]) {
     setSavingMeal(true)
     try {
@@ -873,22 +850,21 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           appendTo
           recentFoods={recentFoods}
           onSave={({ entries }) => appendToMeal(overlay.meal, entries)}
-          onAddFood={addFoodToCatalog}
           submitLabel="Guardar alimentos"
         />
       </DiaryDialog>}
       {editable && overlay?.kind === 'quantity' && <EditEntryQuantity meal={overlay.meal} entry={overlay.entry} foods={data.foods} update={update} onClose={close} />}
       {editable && overlay?.kind === 'meal' && <DiaryDialog title={overlay.meal ? 'Editar comida' : 'Nueva comida'} onClose={close} closeDisabled={savingMeal}>
-        <p className="muted diary-caption diary-composer-date">{dayLabel(date)}</p>
+        {!overlay.meal && <p className="muted diary-caption diary-composer-date">{dayLabel(date)}</p>}
         <MealComposer
           foodCatalog={data.foods}
           recentFoods={recentFoods}
           initial={overlay.meal}
+          editingDiaryMeal={Boolean(overlay.meal)}
           autoTimeDate={!overlay.meal && data.diaryPreferences?.mealTime ? date : undefined}
           nameOptional
           allowEmpty={overlay.meal?.entries.length === 0}
           onSave={(meal) => saveMeal(meal, overlay.meal)}
-          onAddFood={addFoodToCatalog}
           submitLabel="Guardar comida"
         />
       </DiaryDialog>}

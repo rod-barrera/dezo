@@ -21,13 +21,6 @@ export function SavedMeals({ data, update, date, today, recentFoods, onOpenDiary
   const foodsById = new Map(data.foods.map((food) => [food.id, food]))
   const close = () => setAction(null)
 
-  function addFood(food: Food) {
-    return update((current) => {
-      if (action?.kind === 'use') requireEditableDiaryDate(action.date)
-      return { ...current, foods: [...current.foods, food] }
-    })
-  }
-
   return (
     <section className="stack" aria-labelledby="saved-title">
       <h1 id="saved-title">Comidas guardadas</h1>
@@ -80,7 +73,6 @@ export function SavedMeals({ data, update, date, today, recentFoods, onOpenDiary
             autoTimeDate={action.kind === 'use' && data.diaryPreferences?.mealTime ? action.date : undefined}
             foodCatalog={data.foods}
             recentFoods={recentFoods}
-            onAddFood={addFood}
             nameOptional={action.kind === 'use'}
             canSave={action.kind !== 'use' || isDiaryDateEditable(action.date, today)}
             submitLabel={action.kind === 'use' ? 'Añadir al diario' : 'Guardar plantilla'}

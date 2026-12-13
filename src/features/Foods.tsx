@@ -29,12 +29,11 @@ type FoodEditorProps = {
   busy?: boolean
   onSave: (food: Food) => void | Promise<void>
   onCancel: () => void
-  allowDraft?: boolean
 }
 
 type FieldErrors = Partial<Record<NutrientKey | 'name', string>>
 
-export function FoodEditor({
+function FoodEditor({
   food,
   affectedEntries = 0,
   unitLocked = false,
@@ -42,7 +41,6 @@ export function FoodEditor({
   busy = false,
   onSave,
   onCancel,
-  allowDraft = true,
 }: FoodEditorProps) {
   const inputId = useId()
   const extras = useRef<HTMLDetailsElement>(null)
@@ -61,7 +59,7 @@ export function FoodEditor({
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(false)
   const missingRequired = BASE_NUTRIENTS.some((key) => !values[key]?.trim())
-  const canSaveDraft = allowDraft && (!food || food.draft === true) && missingRequired
+  const canSaveDraft = (!food || food.draft === true) && missingRequired
   const unitConflict = unitLocked && unit !== food?.unit
 
   async function saveEditor(draft = false) {
