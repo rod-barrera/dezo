@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Download, Upload } from 'lucide-react'
-import { formatNumberInput, NUTRIENT_FIELDS, parseNumber } from '../model'
+import { formatNumberInput, isCivilDate, NUTRIENT_FIELDS, parseNumber, unlockNutritionDate } from '../model'
 import type { AppData, DiaryPreferences, NutrientKey, NutrientLimit, UpdateData } from '../model'
+import { shiftCivilDate } from '../calendar'
+import { AppDialog } from './AppDialog'
 import { GoalPlanning } from './GoalPlanning'
 import { PersonalProfile } from './PersonalProfile'
 import './goals.css'
@@ -17,10 +19,44 @@ interface ProfileProps {
 
 const INDICATORS = NUTRIENT_FIELDS.filter(({ key }) => !['calories', 'protein', 'carbs', 'fat'].includes(key))
 const DIARY_OPTIONS = [
-  { key: 'mealsExpanded', label: 'Comidas desplegadas por defecto' },
-  { key: 'mealTime', label: 'Hora automática en comidas' },
-  { key: 'supplementTime', label: 'Hora automática en suplementos' },
+  { key: 'mealsExpanded', label: 'Comidas desplegadas por defecto', defaultValue: false },
+  { key: 'mealTime', label: 'Hora automática en comidas', defaultValue: false },
+  { key: 'supplementTime', label: 'Hora automática en suplementos', defaultValue: false },
+  { key: 'lockPastNutrition', label: 'Bloquear metas de días anteriores', defaultValue: true },
+  { key: 'lockUsedFoods', label: 'Bloquear fichas usadas en días anteriores', defaultValue: true },
 ] as const
+
+function NutritionUnlock({ today, update, onClose, onUnlock }: {
+  today: string; update: UpdateData; onClose: () => void; onUnlock: (date: string) => void
+}) {
+  const yesterday = shiftCivilDate(today, -1)
+  const [date, setDate] = useState(yesterday)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(false)
+  const valid = isCivilDate(date) && date < today
+
+  async function unlock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!valid || busy) return
+    setBusy(true)
+    setError(false)
+    try {
+      if (await update((current) => unlockNutritionDate(current, date))) onUnlock(date)
+      else setError(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <AppDialog title="Desbloquear una fecha" onClose={onClose} closeDisabled={busy}>
+    <form className="stack" onSubmit={unlock}>
+      <p className="muted goals-note">Podrás ajustar la meta de calorías y macros de esa fecha. Se volverá a bloquear al guardar.</p>
+      <label className="field">Fecha<input type="date" value={date} max={yesterday} disabled={busy} onChange={(event) => setDate(event.target.value)} required /></label>
+      {error && <p className="goals-error" role="alert">No se pudo desbloquear la fecha.</p>}
+      <button className="button primary" type="submit" disabled={busy || !valid}>Desbloquear y ajustar</button>
+    </form>
+  </AppDialog>
+}
 
 function IndicatorEditor({ indicator, limit, update, onClose }: {
   indicator: (typeof INDICATORS)[number]
@@ -72,13 +108,16 @@ function IndicatorEditor({ indicator, limit, update, onClose }: {
 
 export function Profile({ data, update, today, onExport, onRestore }: ProfileProps) {
   const [editingIndicator, setEditingIndicator] = useState<NutrientKey | null>(null)
+  const [unlocking, setUnlocking] = useState(false)
+  const [requestedNutritionDate, setRequestedNutritionDate] = useState<string | null>(null)
   const upload = useRef<HTMLInputElement>(null)
 
-  function setDiaryPreference(key: keyof DiaryPreferences, enabled: boolean) {
-    void update((current) => ({
-      ...current,
-      diaryPreferences: { ...current.diaryPreferences, [key]: enabled },
-    }))
+  function setDiaryPreference(key: Exclude<keyof DiaryPreferences, 'unlockedNutritionDate'>, enabled: boolean) {
+    void update((current) => {
+      const diaryPreferences = { ...current.diaryPreferences, [key]: enabled }
+      if (key === 'lockPastNutrition') delete diaryPreferences.unlockedNutritionDate
+      return { ...current, diaryPreferences }
+    })
   }
 
   function setTracked(key: NutrientKey, enabled: boolean) {
@@ -93,20 +132,25 @@ export function Profile({ data, update, today, onExport, onRestore }: ProfilePro
     <div className="profile-page stack">
       <h1>Perfil</h1>
       <PersonalProfile data={data} update={update} />
-      <GoalPlanning data={data} update={update} today={today} />
+      <GoalPlanning data={data} update={update} today={today} requestedDate={requestedNutritionDate} onCloseRequest={() => setRequestedNutritionDate(null)} />
 
       <section className="panel goals-panel stack" aria-labelledby="diary-preferences">
         <h2 id="diary-preferences">Preferencias del Diario</h2>
         <div>
-          {DIARY_OPTIONS.map(({ key, label }) => (
+          {DIARY_OPTIONS.map(({ key, label, defaultValue }) => (
             <label className="profile-preference" key={key}>
               <span>{label}</span>
-              <input className="visually-hidden" type="checkbox" role="switch" checked={data.diaryPreferences?.[key] ?? false} onChange={(event) => setDiaryPreference(key, event.target.checked)} />
+              <input className="visually-hidden" type="checkbox" role="switch" checked={data.diaryPreferences?.[key] ?? defaultValue} onChange={(event) => setDiaryPreference(key, event.target.checked)} />
               <span className="profile-switch-track" aria-hidden="true" />
             </label>
           ))}
+          {data.diaryPreferences?.lockPastNutrition !== false && <button type="button" className="planning-action" aria-haspopup="dialog" onClick={() => setUnlocking(true)}>Desbloquear una fecha</button>}
         </div>
       </section>
+      {unlocking && <NutritionUnlock today={today} update={update} onClose={() => setUnlocking(false)} onUnlock={(date) => {
+        setUnlocking(false)
+        setRequestedNutritionDate(date)
+      }} />}
 
       <details className="panel goals-panel goals-indicators">
         <summary className="goals-summary">Indicadores nutricionales</summary>

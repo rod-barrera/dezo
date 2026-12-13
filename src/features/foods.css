@@ -207,3 +207,53 @@
 .food-error {
   color: #f0c1b9;
 }
+
+.food-version {
+  padding-inline: .75rem;
+  border: 1px solid var(--border, #424242);
+  border-radius: .6rem;
+}
+
+.food-version summary {
+  overflow-wrap: anywhere;
+}
+
+.food-version summary time {
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 400;
+}
+
+.food-version-values,
+.food-corrections {
+  margin: 0;
+  padding: 0;
+}
+
+.food-version-values > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .75rem;
+  padding-block: .35rem;
+  border-bottom: 1px solid var(--border, #424242);
+  font-size: .875rem;
+}
+
+.food-version-values dd {
+  margin: 0;
+  max-width: 13ch;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.food-corrections {
+  display: grid;
+  gap: .75rem;
+  list-style: none;
+}
+
+.food-corrections p {
+  margin-block: .25rem;
+  font-size: .85rem;
+}

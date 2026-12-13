@@ -13,8 +13,33 @@
 
 .planning-fields { min-inline-size: 0; padding: 0; margin: 0; border: 0; }
 .planning-block { display: grid; gap: .45rem; padding: .55rem .7rem; }
+.planning-block > h3 { font-size: 1.02rem; }
 .planning-heading { min-height: 2.1rem; }
 .planning-heading h3 { font-size: .97rem; }
+.planning-subheading { gap: .35rem; }
+.planning-subheading h4 { font-size: .85rem; font-weight: 620; }
+.planning-subheading .planning-action { flex: none; color: var(--muted); }
+.planning-adjustments { border-top: 1px solid var(--border); }
+.planning-adjustment-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .36rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .25rem 0;
+  border: 0;
+  border-radius: .4rem;
+  background: transparent;
+  text-align: start;
+  font-size: .83rem;
+}
+.planning-adjustment-row strong { font-weight: 580; }
+.planning-adjustment-row > svg { color: var(--muted); }
+.planning-adjustment-row:hover { background: var(--surface-raised); }
+.planning-history { border-top: 1px solid var(--border); }
+.planning-history summary { display: list-item; padding-block: .8rem; cursor: pointer; font-size: .83rem; color: var(--muted); }
+.planning-history li { display: grid; gap: .12rem; padding-block: .45rem; }
 
 .planning-week {
   display: grid;

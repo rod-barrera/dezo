@@ -164,18 +164,6 @@
   min-width: 0;
 }
 
-.diary-energy .button.diary-goal-toggle {
-  min-height: 2.75rem;
-  padding-inline: .65rem;
-  margin-inline-start: auto;
-  border-color: transparent;
-  font-size: .84rem;
-}
-
-.diary-energy .button.diary-goal-toggle:hover:not(:disabled) {
-  background: var(--surface-raised);
-}
-
 .diary-energy-total {
   font-variant-numeric: tabular-nums;
   line-height: 1.08;

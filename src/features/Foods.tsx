@@ -1,9 +1,11 @@
-import { Archive, ArchiveRestore, ChevronRight, Copy, Lock, Plus, Search } from 'lucide-react'
+import { Archive, ArchiveRestore, ChevronRight, Copy, History, Lock, Pencil, Plus, Search } from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import {
   BASE_NUTRIENTS,
   NUTRIENT_FIELDS,
   createId,
+  currentFoods,
+  foodFamilyId,
   formatMacro,
   formatNumber,
   formatNumberInput,
@@ -17,13 +19,17 @@ import {
   type PortionUnit,
   type UpdateData,
 } from '../model'
+import { addFoodVersion, foodLinkedMeals, updateFood } from '../foodCatalog'
+import { civilDateAsUTC } from '../calendar'
 import { AppDialog } from './AppDialog'
 import { OptionalField } from './OptionalField'
 import './foods.css'
 
 type FoodEditorProps = {
   food?: Food
-  affectedEntries?: number
+  affectedMeals?: number
+  correction?: boolean
+  newVersion?: boolean
   unitLocked?: boolean
   readOnly?: boolean
   busy?: boolean
@@ -35,7 +41,9 @@ type FieldErrors = Partial<Record<NutrientKey | 'name', string>>
 
 function FoodEditor({
   food,
-  affectedEntries = 0,
+  affectedMeals = 0,
+  correction = false,
+  newVersion = false,
   unitLocked = false,
   readOnly = false,
   busy = false,
@@ -57,9 +65,9 @@ function FoodEditor({
   )
   const [errors, setErrors] = useState<FieldErrors>({})
   const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const missingRequired = BASE_NUTRIENTS.some((key) => !values[key]?.trim())
-  const canSaveDraft = (!food || food.draft === true) && missingRequired
+  const canSaveDraft = !newVersion && (!food || food.draft === true) && missingRequired
   const unitConflict = unitLocked && unit !== food?.unit
 
   async function saveEditor(draft = false) {
@@ -108,11 +116,11 @@ function FoodEditor({
       ...(draft ? { draft: true } : {}),
     }
     setSaving(true)
-    setSaveError(false)
+    setSaveError('')
     try {
       await onSave(nextFood)
-    } catch {
-      setSaveError(true)
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'No se pudo guardar el alimento. Inténtalo otra vez.')
     } finally {
       setSaving(false)
     }
@@ -154,12 +162,15 @@ function FoodEditor({
       noValidate
     >
       {readOnly ? (
-        <p className="food-impact">Esta ficha se usó en un día anterior. Puedes duplicarla para crear una versión nueva.</p>
-      ) : affectedEntries > 0 && (
+        <p className="food-impact">Esta ficha está en modo de consulta. Usa «Corregir ficha» para ajustar sus valores.</p>
+      ) : newVersion ? (
+        <p className="food-impact">La nueva ficha estará disponible al guardar. Las comidas ya registradas conservarán la versión que usaron.</p>
+      ) : (correction || affectedMeals > 0) && (
         <p className="food-impact">
-          Al corregir los valores, se {affectedEntries === 1 ? 'recalculará' : 'recalcularán'}{' '}
-          {formatNumber(affectedEntries, 0)} {affectedEntries === 1 ? 'registro del diario' : 'registros del diario'}.
-          Para una marca o fórmula distinta, puedes duplicar la ficha.
+          {affectedMeals === 0 ? 'Esta ficha no tiene comidas vinculadas.' : <>
+            Al corregir la ficha, se {affectedMeals === 1 ? 'recalculará' : 'recalcularán'}{' '}
+            <strong>{formatNumber(affectedMeals, 0)} {affectedMeals === 1 ? 'comida vinculada' : 'comidas vinculadas'}</strong>.
+          </>} La corrección quedará en el historial.
         </p>
       )}
       <fieldset disabled={readOnly || saving || busy} className="stack food-fieldset">
@@ -202,7 +213,7 @@ function FoodEditor({
             <p id={`${inputId}-unit-note`} className="food-unit-note muted">
               {unitConflict
                 ? 'Esta ficha cambió mientras la editabas. Vuelve a abrirla para guardar.'
-                : 'Esta ficha ya tiene porciones registradas. Duplica la ficha si necesitas otra unidad.'}
+                : 'Esta ficha ya tiene porciones registradas. Crea una versión nueva si necesitas otra unidad.'}
             </p>
           )}
           <h3 id={`${inputId}-nutrition`}>Valores por 100 {unit}</h3>
@@ -220,7 +231,7 @@ function FoodEditor({
         {!readOnly && Object.keys(errors).length > 0 && (
           <p className="food-error" role="alert">Revisa los campos marcados antes de guardar.</p>
         )}
-        {!readOnly && saveError && <p className="food-error" role="alert">No se pudo guardar el alimento. Inténtalo otra vez.</p>}
+        {!readOnly && saveError && <p className="food-error" role="alert">{saveError}</p>}
         {!readOnly && <div className="food-actions">
           <button type="button" className="button quiet" onClick={onCancel}>Cancelar</button>
           {canSaveDraft && (
@@ -228,7 +239,7 @@ function FoodEditor({
               Guardar borrador
             </button>
           )}
-          <button className="button primary" type="submit" disabled={unitConflict}>Guardar alimento</button>
+          <button className="button primary" type="submit" disabled={unitConflict}>{newVersion ? 'Guardar versión' : correction || affectedMeals > 0 ? 'Guardar corrección' : 'Guardar alimento'}</button>
         </div>}
       </fieldset>
     </form>
@@ -237,8 +248,9 @@ function FoodEditor({
 
 type Selection =
   | { kind: 'new' }
-  | { kind: 'edit'; id: string }
+  | { kind: 'edit' | 'correct' | 'history'; id: string }
   | { kind: 'duplicate'; food: Food }
+  | { kind: 'version'; sourceId: string; food: Food }
 
 type FoodsProps = { data: AppData; update: UpdateData; today: string }
 
@@ -290,25 +302,69 @@ function FoodRow({ food, readOnly, onOpen }: { food: Food; readOnly: boolean; on
   )
 }
 
+const versionDate = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'UTC' })
+const correctionTime = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short' })
+
+function VersionHistory({ versions, onOpen }: { versions: Food[]; onOpen: (food: Food) => void }) {
+  return <div className="stack food-versions">
+    {[...versions].reverse().map((food, index) => <details key={food.id} className="food-extras food-version">
+      <summary>
+        <strong>{index === 0 ? 'Versión actual' : `Versión ${versions.length - index}`}</strong>{' · '}
+        {food.effectiveDate ? <time dateTime={food.effectiveDate}>{versionDate.format(civilDateAsUTC(food.effectiveDate))}</time> : 'Fecha de alta sin registro'}
+      </summary>
+      <div className="stack">
+        <p>{food.brand ? `${food.name} · ${food.brand}` : food.name}</p>
+        <h3>Valores por 100 {food.unit}</h3>
+        <dl className="food-version-values">
+          {NUTRIENT_FIELDS.flatMap(({ key, label, unit }) => {
+            const value = food.nutrition[key]
+            return value === undefined ? [] : [<div key={key}><dt>{label}</dt><dd>{formatNumberInput(value)} {unit}</dd></div>]
+          })}
+        </dl>
+        {!!food.corrections?.length && <details className="food-extras">
+          <summary>Historial de correcciones ({food.corrections.length})</summary>
+          <ul className="food-corrections">
+            {[...food.corrections].reverse().map(({ at, before, after, affectedMeals }, revision) => {
+              const changes = [
+                { label: 'Nombre', before: before.name, after: after.name },
+                { label: 'Marca', before: before.brand, after: after.brand },
+                { label: 'Base nutricional', before: before.unit, after: after.unit },
+                ...NUTRIENT_FIELDS.map(({ key, label, unit }) => ({ label,
+                  before: before.nutrition[key] === undefined ? undefined : `${formatNumberInput(before.nutrition[key])} ${unit}`,
+                  after: after.nutrition[key] === undefined ? undefined : `${formatNumberInput(after.nutrition[key])} ${unit}`,
+                })),
+              ].filter((change) => change.before !== change.after)
+              return <li key={`${at}-${revision}`}>
+                <time dateTime={at}>{correctionTime.format(new Date(at))}</time>
+                <p className="muted">{affectedMeals} {affectedMeals === 1 ? 'comida vinculada' : 'comidas vinculadas'}</p>
+                <dl className="food-version-values">{changes.map((change) => <div key={change.label}>
+                  <dt>{change.label}</dt><dd>{change.before ?? '—'} → {change.after ?? '—'}</dd>
+                </div>)}</dl>
+              </li>
+            })}
+          </ul>
+        </details>}
+        <button type="button" className="button quiet" onClick={() => onOpen(food)}>Abrir ficha</button>
+      </div>
+    </details>)}
+  </div>
+}
+
 export function Foods({ data, update, today }: FoodsProps) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Selection | null>(null)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
-  const lockedFoods = useMemo(() => historicalFoodIds(data.meals, today), [data.meals, today])
-
-  const selectedFood = selected?.kind === 'edit'
-    ? data.foods.find((food) => food.id === selected.id)
-    : selected?.kind === 'duplicate'
-      ? selected.food
-      : undefined
-  const readOnly = selected?.kind === 'edit' && lockedFoods.has(selected.id)
-  const affectedEntries = selected?.kind === 'edit' && selectedFood
-    ? data.meals.reduce(
-        (count, meal) => count + meal.entries.filter((entry) => entry.foodId === selectedFood.id).length,
-        0,
-      )
-    : 0
+  const historical = useMemo(() => historicalFoodIds(data.meals, today), [data.meals, today])
+  const lockUsedFoods = data.diaryPreferences?.lockUsedFoods !== false
+  const catalog = useMemo(() => currentFoods(data.foods), [data.foods])
+  const existing = selected && 'id' in selected ? data.foods.find((food) => food.id === selected.id) : undefined
+  const selectedFood = existing ?? (selected && 'food' in selected ? selected.food : undefined)
+  const isCurrent = !!existing && catalog.some(({ id }) => id === existing.id)
+  const readOnly = selected?.kind === 'edit' && !!existing && (!isCurrent || (lockUsedFoods && historical.has(existing.id)))
+  const linkedMeals = existing ? foodLinkedMeals(data, existing.id) : []
+  const correction = selected?.kind === 'correct'
+  const versions = existing ? data.foods.filter((food) => foodFamilyId(food) === foodFamilyId(existing)) : []
 
   function edit(food: Food) {
     setSelected({ kind: 'edit', id: food.id })
@@ -335,24 +391,21 @@ export function Foods({ data, update, today }: FoodsProps) {
   async function save(food: Food) {
     setBusy(true)
     try {
+      let conflict: unknown
       const ok = await update((current) => {
-        const existing = current.foods.find((item) => item.id === food.id)
-        if (existing && historicalFoodIds(current.meals, todayKey()).has(food.id)) {
-          throw new Error('La ficha ya se usó en un día anterior.')
-        }
-        if (existing && existing.unit !== food.unit && foodIsUsed(current, food.id)) {
-          throw new Error('La ficha ya tiene porciones registradas con su unidad actual.')
-        }
-        return {
-          ...current,
-          foods: existing
-            ? current.foods.map((item) => item.id === food.id ? food : item)
-            : [...current.foods, food],
+        try {
+          if (selected?.kind === 'version') return addFoodVersion(current, selected.sourceId, food)
+          if (existing) return updateFood(current, food, { food: existing, mealIds: linkedMeals.map(({ id }) => id), correction })
+          return { ...current, foods: [...current.foods, food.draft ? food : { ...food, effectiveDate: todayKey() }] }
+        } catch (error) {
+          conflict = error
+          throw error
         }
       })
-      if (!ok) throw new Error('No se pudo guardar el alimento.')
+      if (!ok) throw conflict ?? new Error('No se pudo guardar el alimento. Inténtalo otra vez.')
       setSelected(null)
-      setNotice(food.draft ? 'Borrador guardado.' : 'Alimento guardado.')
+      setNotice(selected?.kind === 'version' ? 'Nueva versión guardada.' : correction || linkedMeals.length ? 'Corrección guardada.'
+        : food.draft ? 'Borrador guardado.' : 'Alimento guardado.')
     } finally {
       setBusy(false)
     }
@@ -363,12 +416,10 @@ export function Foods({ data, update, today }: FoodsProps) {
     setBusy(true)
     const archived = !food.archived
     try {
-      const ok = await update((current) => ({
-        ...current,
-        foods: current.foods.map((ingredient) =>
-          ingredient.id === food.id ? { ...ingredient, archived } : ingredient,
-        ),
-      }))
+      const ok = await update((current) => {
+        if (!currentFoods(current.foods).some(({ id }) => id === food.id)) throw new Error('Abre la versión actual para archivar el alimento.')
+        return { ...current, foods: current.foods.map((item) => item.id === food.id ? { ...item, archived } : item) }
+      })
       if (ok) {
         setSelected(null)
         setNotice(archived ? 'Alimento archivado.' : 'Alimento restaurado al catálogo.')
@@ -379,7 +430,7 @@ export function Foods({ data, update, today }: FoodsProps) {
   }
 
   const terms = searchText(query).trim().split(/\s+/).filter(Boolean)
-  const matches = data.foods
+  const matches = catalog
     .filter((food) => {
       const nameAndBrand = searchText(`${food.name} ${food.brand ?? ''}`)
       return terms.every((term) => nameAndBrand.includes(term))
@@ -411,7 +462,7 @@ export function Foods({ data, update, today }: FoodsProps) {
       {notice && <p role="status" className="muted food-notice">{notice}</p>}
       {active.length > 0 && (
         <ul className="food-list" aria-label="Alimentos del catálogo">
-          {active.map((food) => <FoodRow key={food.id} food={food} readOnly={lockedFoods.has(food.id)} onOpen={() => edit(food)} />)}
+          {active.map((food) => <FoodRow key={food.id} food={food} readOnly={lockUsedFoods && historical.has(food.id)} onOpen={() => edit(food)} />)}
         </ul>
       )}
       {matches.length === 0 && (
@@ -423,7 +474,7 @@ export function Foods({ data, update, today }: FoodsProps) {
         <details className="food-extras" open={terms.length > 0 || active.length === 0}>
           <summary>Archivados ({archived.length})</summary>
           <ul className="food-list">
-            {archived.map((food) => <FoodRow key={food.id} food={food} readOnly={lockedFoods.has(food.id)} onOpen={() => edit(food)} />)}
+            {archived.map((food) => <FoodRow key={food.id} food={food} readOnly={lockUsedFoods && historical.has(food.id)} onOpen={() => edit(food)} />)}
           </ul>
         </details>
       )}
@@ -435,34 +486,51 @@ export function Foods({ data, update, today }: FoodsProps) {
       >
         <Plus size={18} aria-hidden="true" /> Nuevo alimento
       </button>
-      {selected && (
+      {selected?.kind === 'history' && existing ? <AppDialog title={`Versiones de ${existing.name}`} onClose={closeEditor}>
+        <VersionHistory versions={versions} onOpen={edit} />
+      </AppDialog> : selected && (
         <AppDialog
-          title={readOnly ? 'Ficha de alimento' : selected.kind === 'duplicate' ? 'Duplicar alimento' : selected.kind === 'edit' ? 'Editar alimento' : 'Nuevo alimento'}
+          key={selected.kind}
+          title={readOnly ? 'Ficha de alimento' : correction ? 'Corregir ficha' : selected.kind === 'version' ? 'Nueva versión'
+            : selected.kind === 'duplicate' ? 'Duplicar alimento' : selected.kind === 'edit' ? 'Editar alimento' : 'Nuevo alimento'}
           onClose={closeEditor}
           closeDisabled={busy}
         >
           <div className="stack">
             <FoodEditor
-              key={selectedFood?.id ?? 'new'}
+              key={`${selected.kind}-${selectedFood?.id ?? 'new'}`}
               food={selectedFood}
-              affectedEntries={affectedEntries}
-              unitLocked={selected.kind === 'edit' && selectedFood ? foodIsUsed(data, selectedFood.id) : false}
+              affectedMeals={linkedMeals.length}
+              correction={correction}
+              newVersion={selected.kind === 'version'}
+              unitLocked={!!existing && foodIsUsed(data, existing.id)}
               readOnly={readOnly}
               busy={busy}
               onSave={save}
               onCancel={closeEditor}
             />
-            {selected.kind === 'edit' && selectedFood && (
+            {selected.kind === 'edit' && existing && (
               <div className="food-editor-actions">
-                <button type="button" className="button quiet" disabled={busy} onClick={() => duplicate(selectedFood)}>
+                {readOnly && <button type="button" className="button quiet" disabled={busy} onClick={() => setSelected({ kind: 'correct', id: existing.id })}>
+                  <Pencil size={16} aria-hidden="true" /> Corregir ficha
+                </button>}
+                {isCurrent && !existing.archived && !existing.draft && <button type="button" className="button quiet" disabled={busy} onClick={() => setSelected({
+                  kind: 'version', sourceId: existing.id, food: { ...existing, id: createId() },
+                })}>
+                  <Plus size={16} aria-hidden="true" /> Nueva versión
+                </button>}
+                {!existing.draft && <button type="button" className="button quiet" disabled={busy} onClick={() => setSelected({ kind: 'history', id: existing.id })}>
+                  <History size={16} aria-hidden="true" /> Ver versiones
+                </button>}
+                <button type="button" className="button quiet" disabled={busy} onClick={() => duplicate(existing)}>
                   <Copy size={16} aria-hidden="true" /> Duplicar ficha
                 </button>
-                <button type="button" className="button quiet" disabled={busy} onClick={() => void setArchived(selectedFood)}>
-                  {selectedFood.archived
+                {isCurrent && <button type="button" className="button quiet" disabled={busy} onClick={() => void setArchived(existing)}>
+                  {existing.archived
                     ? <ArchiveRestore size={16} aria-hidden="true" />
                     : <Archive size={16} aria-hidden="true" />}
-                  {selectedFood.archived ? 'Restaurar' : 'Archivar'}
-                </button>
+                  {existing.archived ? 'Restaurar' : 'Archivar'}
+                </button>}
               </div>
             )}
           </div>

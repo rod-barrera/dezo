@@ -31,14 +31,20 @@ export const BASE_NUTRIENTS: NutrientKey[] = NUTRIENT_FIELDS
 
 export type PortionUnit = "g" | "ml";
 
-export type Food = {
-  id: string;
+export type FoodValues = {
   name: string;
   brand?: string;
   unit: PortionUnit;
   nutrition: Partial<Record<NutrientKey, number>>;
+};
+
+export type Food = FoodValues & {
+  id: string;
   draft?: boolean;
   archived?: boolean;
+  familyId?: string;
+  effectiveDate?: string;
+  corrections?: { at: string; before: FoodValues; after: FoodValues; affectedMeals: number }[];
 };
 
 export type MealEntry = {
@@ -67,6 +73,7 @@ export type SupplementLogData = {
 };
 
 export type GoalKind = "training" | "rest";
+export type DayTypeChange = { at: string; before: GoalKind | null; after: GoalKind | null; removed: boolean };
 export type GoalTargets = { calories: number; protein?: number; carbs?: number; fat?: number };
 export type DailyGoal = { preset: GoalKind; targets: GoalTargets; manual?: boolean };
 export type GoalRule =
@@ -82,7 +89,14 @@ export type GoalPlan = {
 };
 export type GoalPlanVersion = GoalPlan | { changes: Partial<GoalPlan> };
 export type NutrientLimit = { min?: number; max?: number };
-export type DiaryPreferences = { mealTime?: boolean; supplementTime?: boolean; mealsExpanded?: boolean };
+export type DiaryPreferences = {
+  mealTime?: boolean;
+  supplementTime?: boolean;
+  mealsExpanded?: boolean;
+  lockPastNutrition?: boolean;
+  lockUsedFoods?: boolean;
+  unlockedNutritionDate?: string;
+};
 
 export type AppData = {
   foods: Food[];
@@ -95,6 +109,7 @@ export type AppData = {
   goalPlans?: Record<string, GoalPlanVersion>;
   nutritionByDate?: Record<string, GoalTargets>;
   dayOverrides?: Record<string, GoalKind>;
+  dayTypeHistory?: Record<string, DayTypeChange[]>;
   currentWeightKg: number | null;
   profile?: { name?: string; heightCm?: number };
   diaryPreferences?: DiaryPreferences;
@@ -138,6 +153,24 @@ export function requireEditableDiaryDate(date: string, today = todayKey()): void
 
 export function historicalFoodIds(meals: readonly Meal[], today: string): Set<string> {
   return new Set(meals.filter((meal) => meal.date < today).flatMap((meal) => meal.entries.map(({ foodId }) => foodId)));
+}
+
+export function foodFamilyId(food: Food): string {
+  return food.familyId ?? food.id;
+}
+
+export function currentFoods(foods: Food[]): Food[] {
+  return [...new Map(foods.map((food) => [foodFamilyId(food), food])).values()];
+}
+
+export function selectableFoods(foods: Food[], date?: string): Food[] {
+  const active = currentFoods(foods).filter((food) => !food.archived && !food.draft);
+  if (!date) return active;
+  const onDate = new Map<string, Food>();
+  for (const food of foods) {
+    if (!food.draft && (!food.effectiveDate || food.effectiveDate <= date)) onDate.set(foodFamilyId(food), food);
+  }
+  return active.flatMap((food) => onDate.get(foodFamilyId(food)) ?? []);
 }
 
 export function localTime(date = new Date()): string {
@@ -198,20 +231,26 @@ function goalPlanOn(versions: AppData['goalPlans'], date: string): GoalPlan | un
   return plan;
 }
 
-function scheduledGoalState(data: AppData, date: string) {
+function scheduledGoalState(data: AppData, date: string, ignoreAdjustment = false) {
   const plan = goalPlanOn(data.goalPlans, date);
   const legacyRule = effectiveOn(data.goalRules, date);
   const rule = plan?.nutrition === undefined ? legacyRule : plan.nutrition ?? undefined;
-  const assigned = data.dailyGoals[date];
+  const stored = data.dailyGoals[date];
+  const assigned = ignoreAdjustment && stored?.manual ? undefined : stored;
   if (rule?.mode === 'daily') {
     return { plan, rule, goal: { preset: 'daily' as const, targets: rule.targets }, presets: null, dayKind: undefined };
   }
+  if (plan?.nutrition === null) {
+    return { plan, rule, goal: undefined, presets: null, dayKind: undefined };
+  }
+  const presets = rule?.presets ?? data.goalPresets;
+  const override = ignoreAdjustment ? undefined : data.dayOverrides?.[date];
+  if (override && presets[override]) {
+    return { plan, rule, goal: { preset: override, targets: presets[override] }, presets, dayKind: override };
+  }
   if (!plan) {
     const goal = rule && assigned ? { preset: assigned.preset, targets: rule.presets[assigned.preset] } : assigned;
-    return { plan, rule, goal, presets: rule?.presets ?? data.goalPresets, dayKind: assigned?.preset };
-  }
-  if (plan.nutrition === null) {
-    return { plan, rule, goal: undefined, presets: null, dayKind: undefined };
+    return { plan, rule, goal, presets, dayKind: assigned?.preset };
   }
 
   const scheduledKind = scheduleValue(plan.dayType, date) ?? (plan.dayType?.mode === 'weekly' ? 'rest' : undefined);
@@ -219,11 +258,10 @@ function scheduledGoalState(data: AppData, date: string) {
     return { plan, rule, goal: undefined, presets: rule.presets, dayKind: undefined };
   }
 
-  const dayKind = data.dayOverrides?.[date]
+  const dayKind = override
     ?? (assigned?.manual ? assigned.preset : undefined)
     ?? scheduledKind
     ?? assigned?.preset;
-  const presets = rule?.presets ?? data.goalPresets;
   const targets = dayKind && (rule ? presets[dayKind] : assigned?.preset === dayKind ? assigned.targets : presets[dayKind]);
   const goal = dayKind && targets ? { preset: dayKind, targets } : undefined;
   return { plan, rule, goal, presets, dayKind };
@@ -239,12 +277,60 @@ export function goalStateForDate(data: AppData, date: string) {
   };
 }
 
+export function canEditNutritionDate(data: AppData, date: string, today: string): boolean {
+  return isDiaryDateEditable(date, today) || (isCivilDate(date) && date < today
+    && (data.diaryPreferences?.lockPastNutrition === false || data.diaryPreferences?.unlockedNutritionDate === date));
+}
+
+export function unlockNutritionDate(data: AppData, date: string, today = todayKey()): AppData {
+  if (!isCivilDate(date) || date >= today) throw new Error('Elige una fecha anterior a hoy.');
+  return { ...data, diaryPreferences: { ...data.diaryPreferences, unlockedNutritionDate: date } };
+}
+
 export function setNutritionForDate(data: AppData, date: string, targets: GoalTargets | null, today = todayKey()): AppData {
-  requireEditableDiaryDate(date, today);
+  if (!canEditNutritionDate(data, date, today)) throw new Error('La meta de esta fecha está bloqueada.');
   const nutritionByDate = { ...data.nutritionByDate };
   if (targets) nutritionByDate[date] = targets;
   else delete nutritionByDate[date];
+  if (data.diaryPreferences?.unlockedNutritionDate === date) {
+    const diaryPreferences = { ...data.diaryPreferences };
+    delete diaryPreferences.unlockedNutritionDate;
+    return { ...data, nutritionByDate, diaryPreferences };
+  }
   return { ...data, nutritionByDate };
+}
+
+export function habitualDayType(data: AppData, date: string): GoalKind | undefined {
+  return scheduledGoalState(data, date, true).dayKind;
+}
+
+export function programmedNutritionTargets(data: AppData, date: string): GoalTargets | undefined {
+  return scheduledGoalState(data, date).goal?.targets;
+}
+
+export function dayTypeAdjustment(data: AppData, date: string): GoalKind | undefined {
+  const assigned = data.dailyGoals[date];
+  return data.dayOverrides?.[date] ?? (assigned?.manual ? assigned.preset : undefined);
+}
+
+export function setDayTypeAdjustment(data: AppData, date: string, kind: GoalKind | null, now = new Date()): AppData {
+  if (!isCivilDate(date) || date < todayKey(now)) throw new Error('Elige una fecha desde hoy.');
+  const current = scheduledGoalState(data, date);
+  if (kind && !current.presets?.[kind]) throw new Error('Elige una fecha con metas por tipo de día.');
+  if ((dayTypeAdjustment(data, date) ?? null) === kind) return data;
+
+  const dayOverrides = { ...data.dayOverrides };
+  const dailyGoals = { ...data.dailyGoals };
+  if (kind) dayOverrides[date] = kind;
+  else delete dayOverrides[date];
+  if (dailyGoals[date]?.manual) delete dailyGoals[date];
+
+  const next = { ...data, dayOverrides, dailyGoals };
+  const change: DayTypeChange = {
+    at: now.toISOString(), before: current.dayKind ?? null,
+    after: scheduledGoalState(next, date).dayKind ?? null, removed: kind === null,
+  };
+  return { ...next, dayTypeHistory: { ...data.dayTypeHistory, [date]: [...(data.dayTypeHistory?.[date] ?? []), change] } };
 }
 
 export function setGoalPlan(data: AppData, from: string, plan: GoalPlanVersion, today = todayKey()): AppData {
@@ -265,18 +351,20 @@ export function setGoalRule(data: AppData, from: string, rule: GoalRule): AppDat
 }
 
 export function recentDiaryFoods(meals: Meal[], foods: Food[], today: string): Food[] {
-  const available = new Map(foods.filter((food) => !food.archived && !food.draft).map((food) => [food.id, food]));
+  const families = new Map(foods.map((food) => [food.id, foodFamilyId(food)]));
+  const available = new Map(selectableFoods(foods).map((food) => [foodFamilyId(food), food]));
   const recent: Food[] = [];
   const priorMeals = meals.filter((meal) => meal.date <= today).reverse().sort((a, b) => b.date.localeCompare(a.date));
 
   for (const { entries } of priorMeals) {
     for (let index = entries.length - 1; index >= 0; index--) {
       const { foodId } = entries[index];
-      const food = available.get(foodId);
+      const family = families.get(foodId);
+      const food = family === undefined ? undefined : available.get(family);
       if (!food) continue;
       recent.push(food);
       if (recent.length === 5) return recent;
-      available.delete(foodId);
+      available.delete(foodFamilyId(food));
     }
   }
   return recent;
