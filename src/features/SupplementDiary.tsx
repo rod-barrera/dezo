@@ -1,4 +1,4 @@
-import { ChevronDown, Circle, CircleCheck, Plus, Search, Trash2, X } from 'lucide-react'
+import { ChevronDown, Circle, CircleCheck, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { automaticDiaryTime, compareDiaryTimes, isDiaryDateEditable, isValidTime, requireEditableDiaryDate, searchableName } from '../model'
@@ -16,24 +16,26 @@ type SupplementOverlay =
   | { kind: 'pending'; supplementId: string }
   | { kind: 'edit'; intakeId: string }
 
-export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, update }: {
+export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, update, drafting }: {
   log?: SupplementLogData
   plan?: GoalPlan
   date: string
   today: string
   autoTime?: boolean
   update: UpdateData
+  drafting: boolean
 }) {
   const heading = useId()
   const details = useId()
   const toggle = useRef<HTMLButtonElement>(null)
   const [expanded, setExpanded] = useState(false)
+  const [editingRows, setEditingRows] = useState(false)
   const [overlay, setOverlay] = useState<SupplementOverlay | null>(null)
   const names = new Map(log.catalog.map((item) => [item.id, item.name]))
   const intakes = log.intakes.filter((item) => item.date === date).sort(compareDiaryTimes)
   const { total, pending } = supplementScheduleProgress(log, plan, date)
   const done = total - pending.length
-  const editable = isDiaryDateEditable(date, today)
+  const editable = isDiaryDateEditable(date, today) || (drafting && editingRows)
   const status = date > today ? 'future' : !pending.length ? 'complete' : date === today ? 'pending' : 'missed'
   const ProgressIcon = status === 'complete' ? CircleCheck : Circle
   const recording = overlay?.kind === 'pending' ? log.catalog.find(({ id }) => id === overlay.supplementId) : undefined
@@ -49,7 +51,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
 
   return (
     <section className="supplement-diary" aria-labelledby={heading}>
-      <header className="supplement-header">
+      <header className={`supplement-header${drafting ? ' supplement-header-drafting' : ''}`}>
         <h2 className="supplement-heading">
           <button ref={toggle} type="button" className="diary-disclosure-header supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => setExpanded(!expanded)}>
             <span id={heading}>Suplementos</span>
@@ -61,6 +63,10 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
             <ChevronDown className="diary-disclosure-chevron" size={18} aria-hidden="true" />
           </button>
         </h2>
+        {drafting && <button type="button" className="diary-icon-button" aria-label="Editar suplementos" aria-pressed={editingRows} onClick={() => {
+          setEditingRows(!editingRows)
+          if (!editingRows) setExpanded(true)
+        }}><Pencil size={16} aria-hidden="true" /></button>}
       </header>
       <div id={details} hidden={!expanded}>
         {!pending.length && !intakes.length && (!editable || log.catalog.length > 0) && <p className="muted diary-caption supplement-empty">Aún no hay tomas registradas.</p>}
@@ -101,6 +107,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
           date={date}
           today={today}
           autoTime={autoTime}
+          drafting={drafting}
           update={update}
           supplement={recording}
           onClose={close}
@@ -113,6 +120,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
           intake={editing}
           name={names.get(editing.supplementId) ?? 'Suplemento'}
           update={update}
+          drafting={drafting}
           onClose={close}
           onRemoved={closeAndFocusHeader}
         />
@@ -121,11 +129,12 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
   )
 }
 
-function SupplementDialog({ log, date, today, autoTime, update, supplement, onClose, onSaved }: {
+function SupplementDialog({ log, date, today, autoTime, update, supplement, onClose, onSaved, drafting }: {
   log: SupplementLogData
   date: string
   today: string
   autoTime?: boolean
+  drafting: boolean
   update: UpdateData
   supplement?: Supplement
   onClose: () => void
@@ -159,7 +168,7 @@ function SupplementDialog({ log, date, today, autoTime, update, supplement, onCl
     setError('')
     try {
       const saved = await update((current) => {
-        requireEditableDiaryDate(date)
+        if (!drafting) requireEditableDiaryDate(date)
         return addSupplementIntakes(current, date, savedTime, selected)
       })
       if (saved) onSaved()
@@ -204,17 +213,18 @@ function SupplementDialog({ log, date, today, autoTime, update, supplement, onCl
         </fieldset>
         {error && <p className="diary-error" role="alert">{error}</p>}
         <button className="button primary diary-full-width" type="submit" disabled={saving || !selected.length}>
-          {saving ? 'Guardando…' : supplement ? 'Registrar toma' : 'Guardar suplementos'}
+          {saving ? 'Guardando…' : drafting ? 'Listo' : supplement ? 'Registrar toma' : 'Guardar suplementos'}
         </button>
       </form>
     </AppDialog>
   )
 }
 
-function EditSupplementIntake({ intake, name, update, onClose, onRemoved }: {
+function EditSupplementIntake({ intake, name, update, onClose, onRemoved, drafting }: {
   intake: SupplementIntake
   name: string
   update: UpdateData
+  drafting: boolean
   onClose: () => void
   onRemoved: () => void
 }) {
@@ -234,8 +244,8 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved }: {
       const saved = await update((current) => {
         const log = current.supplements
         const latest = log?.intakes.find(({ id }) => id === intake.id)
-        if (!log || !latest) throw new Error('La toma ya no existe.')
-        requireEditableDiaryDate(latest.date)
+        if (!log || !latest || latest.date !== intake.date) throw new Error('La toma ya no existe.')
+        if (!drafting) requireEditableDiaryDate(latest.date)
         const intakes = log.intakes.map((item) => item.id === intake.id ? { ...item, time: time || null } : item)
         return { ...current, supplements: { ...log, intakes } }
       })
@@ -252,8 +262,8 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved }: {
       const saved = await update((current) => {
         const log = current.supplements
         const latest = log?.intakes.find(({ id }) => id === intake.id)
-        if (!log || !latest) return current
-        requireEditableDiaryDate(latest.date)
+        if (!log || !latest || latest.date !== intake.date) return current
+        if (!drafting) requireEditableDiaryDate(latest.date)
         const intakes = log.intakes.filter(({ id }) => id !== intake.id)
         return { ...current, supplements: { ...log, intakes } }
       })
@@ -275,7 +285,7 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved }: {
             <DiaryTimeField value={time} onChange={setTime} inline />
           </fieldset>
           {error && <p className="diary-error" role="alert">{error}</p>}
-          <button className="button primary" type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar hora'}</button>
+          <button className="button primary" type="submit" disabled={busy}>{busy ? 'Guardando…' : drafting ? 'Listo' : 'Guardar hora'}</button>
           <button className="button danger-outline" type="button" disabled={busy} onClick={() => setConfirmingRemoval(true)}>
             <Trash2 size={15} aria-hidden="true" /> Eliminar toma
           </button>

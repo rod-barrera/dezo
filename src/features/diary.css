@@ -45,7 +45,31 @@
   overflow-wrap: anywhere;
 }
 
-.diary-date-lock { color: var(--muted); }
+.diary-date-heading .diary-day-lock {
+  flex: 0 0 1.75rem;
+  margin-inline-start: -.25rem;
+}
+
+.diary-day-lock[aria-pressed='true'],
+.diary-icon-button[aria-pressed='true'] { color: var(--text); background: var(--surface-raised); }
+
+.diary-edit-heading,
+.diary-correction-bar {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.diary-edit-heading .diary-icon-button { flex: none; width: 1.9rem; min-height: 2rem; }
+
+.diary-correction-bar {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  column-gap: .5rem;
+}
+
+.diary-correction-bar > [role='status'] { margin-inline-end: auto; }
+.diary-correction-bar button { display: inline-flex; align-items: center; gap: .3rem; }
 
 .diary-date-short,
 .diary-date-year {

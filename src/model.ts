@@ -74,6 +74,8 @@ export type SupplementLogData = {
 
 export type GoalKind = "training" | "rest";
 export type DayTypeChange = { at: string; before: GoalKind | null; after: GoalKind | null; removed: boolean };
+export type DiaryChange = { label: string; before: string | null; after: string | null };
+export type DiaryCorrection = { at: string; changes: DiaryChange[] };
 export type GoalTargets = { calories: number; protein?: number; carbs?: number; fat?: number };
 export type DailyGoal = { preset: GoalKind; targets: GoalTargets; manual?: boolean };
 export type GoalRule =
@@ -93,9 +95,7 @@ export type DiaryPreferences = {
   mealTime?: boolean;
   supplementTime?: boolean;
   mealsExpanded?: boolean;
-  lockPastNutrition?: boolean;
   lockUsedFoods?: boolean;
-  unlockedNutritionDate?: string;
 };
 
 export type AppData = {
@@ -110,6 +110,7 @@ export type AppData = {
   nutritionByDate?: Record<string, GoalTargets>;
   dayOverrides?: Record<string, GoalKind>;
   dayTypeHistory?: Record<string, DayTypeChange[]>;
+  diaryCorrections?: Record<string, DiaryCorrection[]>;
   currentWeightKg: number | null;
   profile?: { name?: string; heightCm?: number };
   diaryPreferences?: DiaryPreferences;
@@ -277,26 +278,15 @@ export function goalStateForDate(data: AppData, date: string) {
   };
 }
 
-export function canEditNutritionDate(data: AppData, date: string, today: string): boolean {
-  return isDiaryDateEditable(date, today) || (isCivilDate(date) && date < today
-    && (data.diaryPreferences?.lockPastNutrition === false || data.diaryPreferences?.unlockedNutritionDate === date));
-}
-
-export function unlockNutritionDate(data: AppData, date: string, today = todayKey()): AppData {
-  if (!isCivilDate(date) || date >= today) throw new Error('Elige una fecha anterior a hoy.');
-  return { ...data, diaryPreferences: { ...data.diaryPreferences, unlockedNutritionDate: date } };
-}
-
 export function setNutritionForDate(data: AppData, date: string, targets: GoalTargets | null, today = todayKey()): AppData {
-  if (!canEditNutritionDate(data, date, today)) throw new Error('La meta de esta fecha está bloqueada.');
+  requireEditableDiaryDate(date, today);
+  return withNutritionTarget(data, date, targets);
+}
+
+export function withNutritionTarget(data: AppData, date: string, targets: GoalTargets | null): AppData {
   const nutritionByDate = { ...data.nutritionByDate };
   if (targets) nutritionByDate[date] = targets;
   else delete nutritionByDate[date];
-  if (data.diaryPreferences?.unlockedNutritionDate === date) {
-    const diaryPreferences = { ...data.diaryPreferences };
-    delete diaryPreferences.unlockedNutritionDate;
-    return { ...data, nutritionByDate, diaryPreferences };
-  }
   return { ...data, nutritionByDate };
 }
 
@@ -319,18 +309,22 @@ export function setDayTypeAdjustment(data: AppData, date: string, kind: GoalKind
   if (kind && !current.presets?.[kind]) throw new Error('Elige una fecha con metas por tipo de día.');
   if ((dayTypeAdjustment(data, date) ?? null) === kind) return data;
 
-  const dayOverrides = { ...data.dayOverrides };
-  const dailyGoals = { ...data.dailyGoals };
-  if (kind) dayOverrides[date] = kind;
-  else delete dayOverrides[date];
-  if (dailyGoals[date]?.manual) delete dailyGoals[date];
-
-  const next = { ...data, dayOverrides, dailyGoals };
+  const next = withDayTypeAdjustment(data, date, kind);
   const change: DayTypeChange = {
     at: now.toISOString(), before: current.dayKind ?? null,
     after: scheduledGoalState(next, date).dayKind ?? null, removed: kind === null,
   };
   return { ...next, dayTypeHistory: { ...data.dayTypeHistory, [date]: [...(data.dayTypeHistory?.[date] ?? []), change] } };
+}
+
+export function withDayTypeAdjustment(data: AppData, date: string, kind: GoalKind | null): AppData {
+  if ((dayTypeAdjustment(data, date) ?? null) === kind) return data;
+  const dayOverrides = { ...data.dayOverrides };
+  const dailyGoals = { ...data.dailyGoals };
+  if (kind) dayOverrides[date] = kind;
+  else delete dayOverrides[date];
+  if (dailyGoals[date]?.manual) delete dailyGoals[date];
+  return { ...data, dayOverrides, dailyGoals };
 }
 
 export function setGoalPlan(data: AppData, from: string, plan: GoalPlanVersion, today = todayKey()): AppData {

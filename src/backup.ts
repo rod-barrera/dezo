@@ -146,6 +146,7 @@ const versionedFood = food.safeExtend({
     at: z.iso.datetime(), before: foodValues, after: foodValues, affectedMeals: z.int().nonnegative(),
   })).optional(),
 });
+const foodLockPreferences = diaryPreferencesDataSchema.shape.diaryPreferences.unwrap().extend({ lockUsedFoods: z.boolean().optional() });
 const versionedDataSchema = dayTypeHistoryDataSchema.safeExtend({
   foods: z.array(versionedFood).refine((foods) => {
     const originals = new Set<string>();
@@ -157,11 +158,22 @@ const versionedDataSchema = dayTypeHistoryDataSchema.safeExtend({
       return originals.has(food.familyId) && !!food.effectiveDate && !food.draft;
     });
   }, { message: 'Hay versiones de alimentos sin ficha original.' }),
-  diaryPreferences: diaryPreferencesDataSchema.shape.diaryPreferences.unwrap().extend({
+  diaryPreferences: foodLockPreferences.extend({
     lockPastNutrition: z.boolean().optional(),
-    lockUsedFoods: z.boolean().optional(),
     unlockedNutritionDate: date.optional(),
   }).optional(),
+});
+const correctionDataSchema = versionedDataSchema.safeExtend({
+  diaryPreferences: foodLockPreferences.optional(),
+  diaryCorrections: z.record(date, z.array(z.strictObject({
+    at: z.iso.datetime(),
+    changes: z.array(z.strictObject({ label: requiredText, before: z.string().nullable(), after: z.string().nullable() })).min(1),
+  }))).optional(),
+});
+const versionedDataMigration = versionedDataSchema.transform((data): AppData => {
+  if (!data.diaryPreferences) return data;
+  const { lockPastNutrition, unlockedNutritionDate, ...diaryPreferences } = data.diaryPreferences;
+  return { ...data, diaryPreferences };
 });
 const legacyDataSchema = settings.extend({
   foods: z.array(legacyFood),
@@ -169,14 +181,15 @@ const legacyDataSchema = settings.extend({
   templates: z.array(legacyTemplate),
 }).refine(hasValidReferences, { message: invalidReferences });
 
-export const appDataSchema = z.union([versionedDataSchema, legacyDataSchema]);
+export const appDataSchema = z.union([correctionDataSchema, versionedDataMigration, legacyDataSchema]);
 
 const backupFields = z.strictObject({
   app: z.literal("dezo"),
   exportedAt: z.iso.datetime(),
 });
-const backupVersion = 11;
-const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: versionedDataSchema });
+const backupVersion = 12;
+const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: correctionDataSchema });
+const foodVersionsBackupSchema = backupFields.extend({ version: z.literal(11), data: versionedDataMigration });
 const dayTypeHistoryBackupSchema = backupFields.extend({ version: z.literal(10), data: dayTypeHistoryDataSchema });
 const nutritionByDateBackupSchema = backupFields.extend({ version: z.literal(9), data: nutritionByDateDataSchema });
 const diaryPreferencesBackupSchema = backupFields.extend({ version: z.literal(8), data: diaryPreferencesDataSchema });
@@ -187,7 +200,7 @@ const supplementBackupSchema = backupFields.extend({ version: z.literal(4), data
 const scheduledBackupSchema = backupFields.extend({ version: z.literal(3), data: scheduledDataSchema });
 const portionBackupSchema = backupFields.extend({ version: z.literal(2), data: currentDataSchema });
 const legacyBackupSchema = backupFields.extend({ version: z.literal(1), data: legacyDataSchema });
-const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, dayTypeHistoryBackupSchema, nutritionByDateBackupSchema, diaryPreferencesBackupSchema, profileBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
+const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, foodVersionsBackupSchema, dayTypeHistoryBackupSchema, nutritionByDateBackupSchema, diaryPreferencesBackupSchema, profileBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
 
 export type Backup = z.infer<typeof currentBackupSchema>;
 

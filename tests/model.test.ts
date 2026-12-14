@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
 import { addFoodVersion, updateFood } from "../src/foodCatalog.ts";
-import { canEditNutritionDate, currentFoods, selectableFoods, unlockNutritionDate } from "../src/model.ts";
+import { currentFoods, selectableFoods } from "../src/model.ts";
 import { addSupplementIntakes, addSupplementToCatalog, recentSupplements, supplementScheduleProgress } from "../src/supplements.ts";
 import { automaticDiaryTime, calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, historicalFoodIds, parseMacroNumber, parseNumber, recentDiaryFoods, requireEditableDiaryDate, todayKey, type Food, type Meal } from "../src/model.ts";
 import type { MealEntry } from "../src/model.ts";
@@ -264,11 +264,11 @@ test("el respaldo conserva los vínculos y rechaza referencias, fechas o version
   }];
   const backup = createBackup(data, new Date("2026-12-06T15:21:00Z"));
 
-  assert.equal(backup.version, 11);
+  assert.equal(backup.version, 12);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 3 })), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 2 })), backup);
-  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 12 })), /incompatible/);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 13 })), /incompatible/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 1 })), /inválidos/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, data: { ...data, foods: [] } })), /inválidos/);
   const meals = [{ ...data.meals[0], date: "2026-02-29" }];
@@ -296,7 +296,7 @@ test("los datos y respaldos antiguos conservan los gramos de cada comida y plant
   for (const item of [...migrated.meals, ...migrated.templates]) {
     assert.deepEqual(item.entries, [{ id: legacyEntry.id, foodId: yogurt.id, quantity: 125.5, unit: "g" }]);
   }
-  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 11, data: migrated });
+  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 12, data: migrated });
   assert.deepEqual(appDataSchema.parse(migrated), migrated);
 });
 
@@ -535,32 +535,4 @@ test('un ajuste de Entreno o Descanso afecta solo a su fecha y registra el cambi
   const legacy = { ...scheduled, dailyGoals: { [tomorrow]: { preset: 'training' as const, targets: presets.training, manual: true } } };
   assert.equal(dayTypeAdjustment(legacy, tomorrow), 'training');
   assert.equal(goalStateForDate(setDayTypeAdjustment(legacy, tomorrow, null, now), tomorrow).dayKind, 'rest');
-});
-
-test('desbloquear una meta pasada permite cambiar una sola fecha y la bloquea al guardar', () => {
-  const today = '2026-12-12';
-  const past = '2026-12-10';
-  const yesterday = '2026-12-11';
-  const data = setGoalPlan(emptyData(), past, { changes: { nutrition: { mode: 'daily', targets: { calories: 1800 } } } }, past);
-  assert.equal(canEditNutritionDate(data, past, today), false);
-  assert.throws(() => unlockNutritionDate(data, today, today), /anterior a hoy/);
-  assert.throws(() => unlockNutritionDate(data, '2026-11-31', today), /anterior a hoy/);
-
-  const unlocked = unlockNutritionDate(data, past, today);
-  assert.equal(canEditNutritionDate(unlocked, past, today), true);
-  assert.equal(canEditNutritionDate(unlocked, yesterday, today), false);
-  assert.equal(canEditNutritionDate(setNutritionForDate(unlocked, today, { calories: 2000 }, today), past, today), true);
-  assert.equal(canEditNutritionDate(unlockNutritionDate(unlocked, yesterday, today), past, today), false);
-  const saved = setNutritionForDate(unlocked, past, { calories: 1900, protein: 140 }, today);
-  assert.equal(canEditNutritionDate(saved, past, today), false);
-  assert.throws(() => setNutritionForDate(saved, past, null, today), /bloqueada/);
-  assert.deepEqual(goalStateForDate(saved, past).goal?.targets, { calories: 1900, protein: 140 });
-  assert.deepEqual(goalStateForDate(saved, yesterday).goal?.targets, { calories: 1800 });
-  assert.deepEqual(saved.goalPlans, data.goalPlans);
-  assert.doesNotThrow(() => readBackup(JSON.stringify(createBackup(unlocked))));
-
-  const open = { ...saved, diaryPreferences: { lockPastNutrition: false } };
-  assert.equal(canEditNutritionDate(open, past, today), true);
-  assert.equal(canEditNutritionDate(open, '2026-12-14', today), false);
-  assert.equal(goalStateForDate(setNutritionForDate(open, past, null, today), past).goal?.targets.calories, 1800);
 });

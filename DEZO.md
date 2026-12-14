@@ -35,7 +35,7 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 
 ## Diario
 
-- **Hoy** usa la fecha local del dispositivo. Se pueden añadir, modificar o eliminar registros de **Hoy** y **Mañana**, incluidas las comidas, sus cantidades y las tomas de suplementos. Las demás fechas se pueden consultar. El candado delante de la fecha identifica el historial.
+- **Hoy** usa la fecha local del dispositivo. Se pueden añadir, modificar o eliminar registros de **Hoy** y **Mañana** directamente. Los días pasados empiezan bloqueados y se pueden corregir desde el candado junto a la fecha. Las fechas posteriores a **Mañana** son de consulta en el Diario.
 - El encabezado muestra **Ayer**, **Hoy** o **Mañana** en una sola línea. Para los demás días usa una fecha corta, por ejemplo **14 dic**, con el año si es distinto del actual. **Volver a Hoy** aparece junto al título al consultar otra fecha. Deslizar a la derecha muestra el día anterior y deslizar a la izquierda muestra el siguiente con una transición breve. El gesto funciona en toda la superficie del Diario, incluido el fondo vacío y los controles pulsables. Un deslizamiento cancela el toque. Un gesto corto vuelve al punto de partida.
 - La tira de racha va al centro del encabezado del Diario, sobre el fondo. Muestra seis días pasados, **Hoy** con el aro más grande y dos días futuros con aros punteados. Un día pasa a verde cuando tiene al menos un alimento guardado y llega su fecha. Al tocar la tira se abre el **Calendario** para consultar registros o saltar a una fecha exacta. El encabezado del mes usa el formato **Agosto 2027**. La llama de 20 px y el número de días de racha se muestran a la derecha. La llama es ámbar a partir de un día de racha y gris en cero. La racha cuenta desde Hoy si ya hay un registro, o desde ayer si Hoy está vacío. Un día completo sin registros corta la racha.
 - Cada fecha admite tantas comidas como se necesiten. El nombre es opcional y las comidas sin nombre se muestran como **Comida 1**, **Comida 2**, según su posición del día. La hora aparece a la derecha del nombre, antes del botón **+** cuando está disponible. Las comidas con hora se ordenan de la más temprana a la más tarde. Las que tienen la misma hora y las que quedan sin hora conservan el orden de registro dentro de su grupo. Las comidas sin hora van al final.
@@ -43,7 +43,13 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 - En **Comidas del día**, el **+** de la cabecera abre una comida nueva. Las tarjetas parten plegadas por defecto y muestran el nombre, la hora y el subtotal de calorías y macros. El nombre abre un cuadro centrado con las acciones de esa comida. **Borrar comida** va al final y separado. Tocar la hora abre la edición en un día editable. La flecha a la derecha despliega la lista y **+ Añadir alimento**. Las tarjetas tienen la misma separación que los bloques de calorías y suplementos.
 - Toca un alimento para editar directamente su cantidad o elige **Quitar de la comida** y confirma en el mismo cuadro. Los cambios recalculan el subtotal de la comida y el total del día. Si quitas la última porción, la comida queda disponible para añadir otro alimento.
 - **Nueva comida** y **Editar comida** muestran **Nombre** y **Hora** justo debajo del título. Siguen las tarjetas de alimentos, el buscador, el subtotal y **Guardar comida**. Las tarjetas tienen la misma separación que en **Comidas del día**. La cantidad se edita debajo del nombre y el aporte de calorías y macros se muestra al final. **Nombre** y **Hora** se abren al tocarlos y la hora se puede completar con **Ahora** o quitar. Al editar una cantidad válida, Dezo recalcula los aportes y el subtotal de la comida.
-- Calorías, selector de meta y macros del día comparten un bloque compacto. Debajo se encuentran **Suplementos** y **Comidas del día**.
+- Calorías, meta y macros del día comparten un bloque compacto. Debajo se encuentran **Suplementos** y **Comidas del día**.
+
+### Corregir un día pasado
+
+- El candado del Diario abre un borrador para una sola fecha. Los lápices permiten corregir el tipo de día, la meta de calorías y macros, las comidas y los suplementos. Se pueden editar nombres, horas y cantidades, y añadir o quitar comidas, alimentos y tomas.
+- **Listo** aplica los datos al borrador. Al tocar el candado abierto, elegir **Revisar cambios** o intentar salir del día, la revisión muestra los valores anteriores y nuevos, incluidas las altas y las eliminaciones. **Guardar y bloquear** confirma juntos los cambios, **Seguir editando** vuelve al borrador y **Descartar cambios** recupera el registro guardado.
+- **Historial** muestra las correcciones de esa fecha, agrupadas por el momento del guardado. Incluye los ajustes de Entreno y Descanso guardados antes de esta función. Las versiones de las fichas nutricionales se administran en **Mis alimentos**.
 
 ### Bitácora de suplementos
 
@@ -105,7 +111,7 @@ La plantilla conserva referencias al catálogo. Una corrección de una ficha edi
 - En **Suplementos** se añaden los elementos al catálogo y se puede programar cada uno para ciertos días de la semana o todos los días. Esta pauta se configura por separado del tipo de día y de las metas nutricionales.
 - La fecha **Vigente desde** admite hoy o una fecha futura. Las programaciones futuras guardadas se pueden ajustar desde Perfil. Los ajustes manuales de cada fecha conservan prioridad sobre el patrón.
 - **Perfil** muestra el nombre o apodo, el peso actual en kg y la estatura en cm. Los tres son opcionales, se editan en un panel aparte y quedan en el respaldo. Las metas se configuran manualmente.
-- En **Preferencias del Diario**, las comidas desplegadas y la hora automática empiezan desactivadas. **Bloquear metas de días anteriores** y **Bloquear fichas usadas en días anteriores** empiezan activadas. **Desbloquear una fecha** permite cambiar únicamente el objetivo de calorías y macros de ese día. Al guardar el ajuste se restablece el bloqueo de la fecha.
+- En **Preferencias del Diario**, las comidas desplegadas y la hora automática empiezan desactivadas. **Bloquear fichas usadas en días anteriores** empieza activado. Los ajustes de días pasados se realizan desde el Diario.
 
 ## Cuadros emergentes
 
@@ -150,8 +156,8 @@ El repositorio público contiene el código de Dezo. Los datos personales se reg
 
 - Mantener la interfaz, las reglas de cálculo y el acceso a IndexedDB en módulos identificables. El modelo incluye alimentos, comidas y entradas, plantillas y sus alimentos, perfiles de meta, metas por fecha y perfil personal.
 - Usar identificadores estables y guardar las fechas del diario como fechas civiles locales. El cálculo de cada nutriente es `valor por 100 × cantidad consumida / 100`, usando gramos o mililitros según la ficha. La unidad se guarda también en cada entrada y el redondeo se aplica al mostrar.
-- Guardar copias y cambios de programación en transacciones completas. Añadir versiones al esquema local para actualizar la app conservando registros existentes.
-- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos nuevos usan la versión 11 e incluyen las preferencias de bloqueo, las versiones de alimentos y el historial de correcciones y ajustes de Entreno y Descanso. Se pueden restaurar respaldos de las versiones 1 a 10.
+- Guardar copias, correcciones del Diario y cambios de programación en transacciones completas. Añadir versiones al esquema local para actualizar la app conservando registros existentes.
+- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos nuevos usan la versión 12 e incluyen el historial de correcciones del Diario. Se pueden restaurar respaldos de las versiones 1 a 11.
 
 ## Orden de trabajo
 

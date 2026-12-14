@@ -1,0 +1,51 @@
+.diary-correction-changes {
+  display: grid;
+  gap: .65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diary-correction-changes > li {
+  padding: .65rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  overflow-wrap: anywhere;
+}
+
+.diary-correction-changes dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin: .4rem 0 0;
+  font-size: .88rem;
+}
+
+.diary-correction-changes dt {
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.diary-correction-changes dd {
+  margin: .12rem 0 0;
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+
+.diary-review-actions {
+  display: flex;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+
+.diary-review-actions .primary { flex: 1 0 100%; }
+.diary-review-actions button:not(.primary) { flex: 1; }
+
+.diary-correction-history {
+  padding: .6rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+}
+
+.diary-correction-history summary { cursor: pointer; }
+.diary-correction-history .diary-correction-changes { margin-top: .55rem; }

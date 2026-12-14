@@ -4,10 +4,12 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 import { createBackup, readBackup, type Backup } from "./backup";
 import { AppDialog } from "./features/AppDialog";
 import { Diary } from "./features/Diary";
+import { DiaryCorrectionReview } from "./features/DiaryCorrectionDialogs";
 import { Foods } from "./features/Foods";
 import { Profile } from "./features/Profile";
 import { SavedMeals } from "./features/SavedMeals";
 import { SectionSwitcher } from "./features/SectionSwitcher";
+import { useDiaryCorrection } from "./features/useDiaryCorrection";
 import { recentDiaryFoods, todayKey, type AppData, type UpdateData } from "./model";
 import { loadData, saveData } from "./storage";
 
@@ -167,10 +169,20 @@ export function App() {
       return false;
     }
   }, []);
+  const correction = useDiaryCorrection(update);
 
   function goTo(next: Page) {
     if (next === page) window.scrollTo(0, 0);
-    else setPage(next);
+    else correction.requestExit(() => setPage(next));
+  }
+
+  function openDiary(target: string) {
+    if (page === "diary" && date === target) return;
+    correction.requestExit(() => {
+      setDate(target);
+      setPage("diary");
+      window.scrollTo(0, 0);
+    });
   }
 
   async function exportBackup() {
@@ -215,8 +227,9 @@ export function App() {
         <a className="brand" href={import.meta.env.BASE_URL} onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
-          setDate(todayKey());
-          goTo("diary");
+          const target = todayKey();
+          if (page === "diary" && date === target) window.scrollTo(0, 0);
+          else openDiary(target);
         }} aria-label="Dezo, ir a Hoy">
           <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="44" height="44" />
         </a>
@@ -227,7 +240,7 @@ export function App() {
           <div className="app-update-slot">
             <div className="app-update panel row">
               <p>Hay una versión nueva.</p>
-              <button className="button" onClick={() => void applyUpdate()}>Actualizar</button>
+              <button className="button" onClick={() => correction.requestExit(() => void applyUpdate())}>Actualizar</button>
             </div>
           </div>
         )}
@@ -240,14 +253,16 @@ export function App() {
         ) : !data ? (
           <p className="app-loading muted" role="status">Abriendo Dezo…</p>
         ) : page === "diary" ? (
-          <Diary data={data} update={update} date={date} today={today} loggedDates={loggedDates} recentFoods={recentFoods} setDate={setDate} />
+          <Diary data={correction.session?.draft ?? data} update={correction.session ? correction.stage : update} date={date} today={today}
+            loggedDates={loggedDates} recentFoods={recentFoods} setDate={openDiary} drafting={Boolean(correction.session)}
+            hasChanges={correction.changes.length > 0} onToggleDayLock={() => {
+              if (correction.session) correction.requestExit();
+              else if (date < today) correction.begin(data, date);
+            }} />
         ) : page === "foods" ? (
           <Foods data={data} update={update} today={today} />
         ) : page === "saved" ? (
-          <SavedMeals data={data} update={update} date={date} today={today} recentFoods={recentFoods} onOpenDiary={(target) => {
-            setDate(target);
-            goTo("diary");
-          }} />
+          <SavedMeals data={data} update={update} date={date} today={today} recentFoods={recentFoods} onOpenDiary={openDiary} />
         ) : (
           <Profile data={data} update={update} today={today} onExport={exportBackup} onRestore={selectBackup} />
         )}
@@ -263,6 +278,9 @@ export function App() {
         </div>
       </nav>
       {notice && <div className="app-toast" role={notice.error ? "alert" : "status"}>{notice.text}</div>}
+      {correction.session && correction.review && <DiaryCorrectionReview date={correction.session.date} changes={correction.changes}
+        saving={correction.saving} error={correction.error} onSave={() => void correction.save()}
+        onContinue={correction.continueEditing} onDiscard={correction.discard} />}
       {backup && <RestoreDialog backup={backup} onClose={() => setBackup(null)} onRestore={restoreBackup} />}
     </div>
   );
