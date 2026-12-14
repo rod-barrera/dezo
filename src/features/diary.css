@@ -38,16 +38,9 @@
 }
 
 .diary-date-heading h1 {
-  display: flex;
-  align-items: center;
-  gap: .2rem;
+  min-inline-size: 0;
   font-size: clamp(1rem, 4.75vw, 1.65rem);
-  overflow-wrap: anywhere;
-}
-
-.diary-date-heading .diary-day-lock {
-  flex: 0 0 1.75rem;
-  margin-inline-start: -.25rem;
+  line-height: 1.12;
 }
 
 .diary-day-lock[aria-pressed='true'] { color: var(--text); background: var(--surface-raised); }
@@ -74,11 +67,6 @@
 
 .diary-correction-bar > button { justify-self: end; }
 
-.diary-date-short,
-.diary-date-year {
-  white-space: nowrap;
-}
-
 .diary-date-year {
   color: var(--muted);
   font-size: .75em;
@@ -86,8 +74,11 @@
 }
 
 .diary-date-heading .diary-icon-button {
+  flex: none;
   width: 2rem;
 }
+
+.diary-date-heading .diary-day-lock { width: 1.75rem; }
 
 .diary-streak-count {
   display: flex;
@@ -109,49 +100,44 @@
   color: var(--amber);
 }
 
-.diary-streak-dots {
+.diary-streak-bars {
   display: flex;
   align-items: center;
   gap: .22rem;
   min-height: 2.75rem;
-  padding: 0 .5rem;
+  padding: 0 .35rem;
   border: 0;
   border-radius: .7rem;
   background: transparent;
 }
 
-.diary-streak-dots:active { opacity: .75; }
+.diary-streak-bars:active { opacity: .75; }
 
-.diary-streak-dots span {
-  width: .46rem;
-  height: .46rem;
-  border: 1px solid #858585;
-  border-radius: 50%;
+.diary-streak-bars span {
+  width: .65rem;
+  height: .31rem;
+  border: 1px solid transparent;
+  border-radius: .2rem;
+  background: color-mix(in srgb, var(--muted) 38%, var(--background));
 }
 
-.diary-streak-dots [data-logged='true'] {
+.diary-streak-bars [data-logged='true'] {
   border-color: var(--diary-logged);
   background: var(--diary-logged);
 }
 
-.diary-streak-dots [data-today] {
-  width: .56rem;
-  height: .56rem;
-  margin-inline: .19rem .35rem;
-  outline: 1px solid var(--text);
-  outline-offset: 2px;
+.diary-streak-bars [data-today] {
+  height: .52rem;
 }
 
-.diary-streak-dots [data-today][data-logged='false'] {
-  border-color: transparent;
+.diary-streak-bars [data-today][data-logged='false'] {
+  border-color: var(--muted);
+  background: transparent;
 }
 
-.diary-streak-dots [data-today][data-logged='true'] {
-  outline-color: var(--diary-logged);
-}
-
-.diary-streak-dots [data-future] {
-  border: 1px dotted var(--muted);
+.diary-streak-bars [data-future] {
+  border-color: color-mix(in srgb, var(--muted) 54%, var(--background));
+  background: transparent;
 }
 
 .diary-inline {
@@ -798,14 +784,20 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 }
 
 @media (max-width: 370px) {
+  .diary-page-header { column-gap: .25rem; }
+
   .diary-date-heading .diary-icon-button {
-    width: 1.75rem;
+    width: 1.625rem;
   }
 
-  .diary-streak-dots {
-    gap: .16rem;
+  .diary-date-short { font-size: .9em; letter-spacing: -.025em; }
+
+  .diary-streak-bars {
+    gap: .175rem;
     padding-inline: .25rem;
   }
+
+  .diary-streak-bars span { width: .4375rem; }
 
   .diary-energy {
     padding-inline: .75rem;

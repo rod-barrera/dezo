@@ -793,10 +793,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
       <div className="diary-day stack" ref={dayContent}>
         <header className="diary-page-header">
           <div className="diary-date-heading">
-            {past && <button className="diary-icon-button diary-day-lock" type="button" aria-label={drafting ? 'Bloquear día' : 'Desbloquear día'}
-              aria-pressed={drafting} title={drafting ? 'Bloquear día' : 'Desbloquear día'} onClick={onToggleDayLock}>
-              <DayLock size={14} aria-hidden="true" />
-            </button>}
+            {date !== today && <button type="button" className="diary-icon-button" title="Volver a Hoy" aria-label="Volver a Hoy" onClick={() => setDate(today)}><Undo2 size={16} aria-hidden="true" /></button>}
             <h1>
               <time dateTime={date}>
                 {relativeDate ?? <>
@@ -806,7 +803,10 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
               </time>
               {!drafting && !isDiaryDateEditable(date, today) && <span className="visually-hidden">, día de solo lectura</span>}
             </h1>
-            {date !== today && <button type="button" className="diary-icon-button" title="Volver a Hoy" aria-label="Volver a Hoy" onClick={() => setDate(today)}><Undo2 size={16} aria-hidden="true" /></button>}
+            {past && <button className="diary-icon-button diary-day-lock" type="button" aria-label={drafting ? 'Bloquear día' : 'Desbloquear día'}
+              aria-pressed={drafting} title={drafting ? 'Bloquear día' : 'Desbloquear día'} onClick={onToggleDayLock}>
+              <DayLock size={14} aria-hidden="true" />
+            </button>}
           </div>
           <DiaryCalendar date={date} today={today} loggedDates={loggedDates} setDate={setDate} />
           <DiaryStreakCount today={today} loggedDates={loggedDates} />

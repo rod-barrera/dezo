@@ -135,7 +135,7 @@ export function DiaryCalendar({ date, today, loggedDates, setDate }: CalendarPro
   const daysDescription = useId()
   const todayLogged = loggedDates.has(today)
   const previousTodayLogged = useRef(todayLogged)
-  const currentDot = useRef<HTMLSpanElement>(null)
+  const currentBar = useRef<HTMLSpanElement>(null)
   const days = Array.from({ length: 9 }, (_, index) => {
     const offset = index - 6
     const date = shiftCivilDate(today, offset)
@@ -148,16 +148,16 @@ export function DiaryCalendar({ date, today, loggedDates, setDate }: CalendarPro
 
   useLayoutEffect(() => {
     if (todayLogged && !previousTodayLogged.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      currentDot.current?.animate([{ scale: '1' }, { scale: '1.2' }, { scale: '1' }], { duration: 300 })
+      currentBar.current?.animate([{ scale: '1' }, { scale: '1 1.25' }, { scale: '1' }], { duration: 300 })
     }
     previousTodayLogged.current = todayLogged
   }, [todayLogged])
 
   return (
     <>
-      <button type="button" className="diary-streak-dots" title="Abrir calendario" aria-label="Abrir calendario" aria-describedby={daysDescription} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button type="button" className="diary-streak-bars" title="Abrir calendario" aria-label="Abrir calendario" aria-describedby={daysDescription} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         {days.map(({ offset, logged }) => (
-          <span key={offset} ref={offset === 0 ? currentDot : undefined} data-today={offset === 0 ? '' : undefined} data-future={offset > 0 ? '' : undefined} data-logged={logged} aria-hidden="true" />
+          <span key={offset} ref={offset === 0 ? currentBar : undefined} data-today={offset === 0 ? '' : undefined} data-future={offset > 0 ? '' : undefined} data-logged={logged} aria-hidden="true" />
         ))}
       </button>
       <span id={daysDescription} hidden>
