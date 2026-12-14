@@ -162,13 +162,20 @@ const diaryDataSchema = versionedDataSchema.safeExtend({
   diaryPreferences: foodLockPreferences.optional(),
 });
 const snapshotSchema = diaryDataSchema.safeExtend({
-  caloriesByDate: z.record(date, amount.gt(0)).optional(),
+  nutritionOverridesByDate: z.record(date, z.strictObject({
+    calories: amount.gt(0).nullish(), protein: amount.nullish(), carbs: amount.nullish(), fat: amount.nullish(),
+  }).refine((overrides) => Object.values(overrides).some((value) => value !== undefined))).optional(),
 });
+const legacyCalories = z.record(date, amount.gt(0));
 
 export function migrateDiaryState(value: unknown): unknown {
-  if (value === null || typeof value !== 'object' || !('diaryCorrections' in value || 'dayTypeHistory' in value)) return value;
+  if (value === null || typeof value !== 'object' || !('diaryCorrections' in value || 'dayTypeHistory' in value || 'caloriesByDate' in value)) return value;
   const { diaryCorrections: _diary, dayTypeHistory: _dayType, ...snapshot } = value as Record<string, unknown>;
-  return snapshot;
+  const { caloriesByDate, ...data } = snapshot;
+  if (caloriesByDate === undefined) return data;
+  const parsed = legacyCalories.safeParse(caloriesByDate);
+  if (!parsed.success || 'nutritionOverridesByDate' in data) return snapshot;
+  return { ...data, nutritionOverridesByDate: Object.fromEntries(Object.entries(parsed.data).map(([date, calories]) => [date, { calories }])) };
 }
 
 const versionedDataMigration = versionedDataSchema.transform((data): AppData => {
@@ -188,9 +195,9 @@ const backupFields = z.strictObject({
   app: z.literal("dezo"),
   exportedAt: z.iso.datetime(),
 });
-const backupVersion = 15;
+const backupVersion = 16;
 const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: snapshotSchema });
-const calorieTargetBackupSchema = backupFields.extend({ version: z.literal([13, 14]), data: z.preprocess(migrateDiaryState, snapshotSchema) });
+const calorieTargetBackupSchema = backupFields.extend({ version: z.literal([13, 14, 15]), data: z.preprocess(migrateDiaryState, snapshotSchema) });
 const diaryBackupSchema = backupFields.extend({ version: z.literal(12), data: z.preprocess(migrateDiaryState, diaryDataSchema) });
 const foodVersionsBackupSchema = backupFields.extend({ version: z.literal(11), data: z.preprocess(migrateDiaryState, versionedDataMigration) });
 const datedDayTypeBackupSchema = backupFields.extend({ version: z.literal(10), data: z.preprocess(migrateDiaryState, nutritionByDateDataSchema) });

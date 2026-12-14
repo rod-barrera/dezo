@@ -2,10 +2,11 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { civilDateAsUTC } from '../calendar'
 import {
-  formatNumberInput, goalStateForDate, parseNumber, withCalorieTarget,
-  type AppData, type DiaryChange, type UpdateData,
+  formatNumberInput, goalStateForDate, GOAL_TARGET_FIELDS, parseMacroNumber, parseNumber, programmedNutritionTargets, withNutritionOverrides,
+  type AppData, type DiaryChange, type GoalTargets, type UpdateData,
 } from '../model'
 import { AppDialog } from './AppDialog'
+import { OptionalField } from './OptionalField'
 import './diary-corrections.css'
 
 const dateFormatter = new Intl.DateTimeFormat('es-CL', { dateStyle: 'long', timeZone: 'UTC' })
@@ -40,33 +41,71 @@ export function DiaryCorrectionReview({ date, changes, saving, error, onSave, on
   </AppDialog>
 }
 
-export function DiaryCalorieCorrection({ data, date, update, onClose }: {
+export function DiaryGoalCorrection({ data, date, update, onClose }: {
   data: AppData; date: string; update: UpdateData; onClose: () => void
 }) {
-  const previous = goalStateForDate(data, date).goal?.targets.calories
-  const [value, setValue] = useState(() => previous === undefined ? '' : formatNumberInput(previous))
+  const previous = goalStateForDate(data, date).goal?.targets
+  const programmed = programmedNutritionTargets(data, date)
+  const exact = data.nutritionByDate?.[date]
+  const savedOverrides = data.nutritionOverridesByDate?.[date]
+  const [edits, setEdits] = useState<Partial<Record<keyof GoalTargets, string | null>>>({})
   const [error, setError] = useState('')
+  const [calorieField, ...macroFields] = GOAL_TARGET_FIELDS
 
-  async function apply(calories: number | null) {
-    const saved = await update((current) => withCalorieTarget(current, date, calories))
-    if (saved) onClose()
+  function numberInput(value?: number) {
+    return value === undefined ? '' : formatNumberInput(value)
+  }
+
+  function targetField({ key, label, unit }: (typeof GOAL_TARGET_FIELDS)[number]) {
+    const edit = edits[key]
+    const usual = numberInput(programmed?.[key])
+    const canReset = edit !== null && (edit === undefined
+      ? typeof savedOverrides?.[key] === 'number' || (savedOverrides?.[key] === undefined && !!exact && exact[key] !== programmed?.[key])
+      : edit.trim() !== usual)
+    return <div className="diary-goal-field" key={key}>
+      <label className="field">{label} ({unit})
+        <input inputMode="decimal" value={edit === null ? usual : edit ?? numberInput(previous?.[key])} placeholder="Sin meta"
+          onChange={(event) => setEdits({ ...edits, [key]: event.target.value })} />
+      </label>
+      {canReset && <button className="diary-text-button" type="button" aria-label={`Usar meta habitual de ${label.toLocaleLowerCase('es-CL')}`}
+        onClick={() => setEdits({ ...edits, [key]: null })}>Usar habitual</button>}
+    </div>
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const overrides = { ...savedOverrides }
+    for (const { key, label } of GOAL_TARGET_FIELDS) {
+      const edit = edits[key]
+      if (edit === undefined) continue
+      const usual = programmed?.[key]
+      const baseline = exact ? exact[key] : usual
+      if (edit === null || !edit.trim()) {
+        if (usual === baseline) delete overrides[key]
+        else overrides[key] = null
+        continue
+      }
+      const value = key === 'calories' ? parseNumber(edit) : parseMacroNumber(edit, previous?.[key])
+      if (value === null || (key === 'calories' && value <= 0)) {
+        setError(key === 'calories' ? 'Ingresa una meta de calorías mayor que cero.' : `Revisa el valor de ${label.toLocaleLowerCase('es-CL')}. Puedes usar hasta dos decimales.`)
+        return
+      }
+      if (value === baseline) delete overrides[key]
+      else overrides[key] = value === usual ? null : value
+    }
+    if (await update((current) => withNutritionOverrides(current, date, overrides))) onClose()
     else setError('No se pudo actualizar el borrador.')
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const calories = parseNumber(value)
-    if (calories === null || calories <= 0) { setError('Ingresa una meta de calorías mayor que cero.'); return }
-    if (calories === previous) onClose()
-    else void apply(calories)
-  }
-
-  return <AppDialog title="Editar meta de kcal" onClose={onClose}>
+  return <AppDialog title="Editar meta del día" onClose={onClose}>
     <form className="stack" onSubmit={submit}>
-      <label className="field">Calorías (kcal)<input inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} /></label>
+      {targetField(calorieField)}
+      <OptionalField label="Macros" emptyLabel="Macros">
+        <div className="stack">{macroFields.map(targetField)}</div>
+      </OptionalField>
+      <p className="muted diary-caption">Deja un campo vacío para usar la meta habitual de esa fecha.</p>
       {error && <p className="diary-error" role="alert">{error}</p>}
       <button className="button primary" type="submit">Listo</button>
-      {data.caloriesByDate?.[date] !== undefined && <button type="button" className="button quiet" onClick={() => void apply(null)}>Quitar ajuste de kcal</button>}
     </form>
   </AppDialog>
 }

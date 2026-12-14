@@ -47,7 +47,7 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 
 ### Corregir un día pasado
 
-- El candado del Diario abre un borrador para una sola fecha y habilita los mismos controles de comidas y suplementos que en **Hoy**. Cuando el día tiene un tipo asignado y el otro está disponible, se puede alternar **Entreno** y **Descanso** con un toque. Un lápiz junto al total permite ajustar solo la meta de kcal. Los objetivos de macros siguen la meta del día o la pauta que les corresponda.
+- El candado del Diario abre un borrador para una sola fecha y habilita los mismos controles de comidas y suplementos que en **Hoy**. Cuando el día tiene un tipo asignado y el otro está disponible, se puede alternar **Entreno** y **Descanso** con un toque. **Editar meta del día**, junto al total, permite corregir kcal y desplegar los macros. Cada campo puede usar el valor habitual de la fecha o guardar uno específico.
 - **Listo** aplica los datos al borrador. Al tocar el candado abierto, elegir **Revisar cambios** o intentar salir del día, la revisión muestra los valores anteriores y nuevos, incluidas las altas y las eliminaciones. **Guardar y bloquear** confirma juntos los cambios, **Seguir editando** vuelve al borrador y **Descartar cambios** recupera el registro guardado.
 - Si se elige copiar o guardar una comida como plantilla mientras el día está desbloqueado, primero se resuelve el borrador. La copia o plantilla toma los alimentos de la comida guardada.
 
@@ -104,8 +104,8 @@ La plantilla conserva referencias al catálogo. Una corrección de una ficha edi
 
 ## Perfil y metas
 
-- Al abrir **Perfil** aparecen primero los datos personales. Debajo, **Metas** agrupa **Entreno y Descanso**, **Calorías y macros** y **Suplementos** en ese orden. Cada sección muestra su configuración vigente y tiene su propio panel para configurar o editar. El panel guarda los cambios de su sección y permite elegir su vigencia. Las próximas vigencias se muestran debajo del resumen con acceso al panel correspondiente.
-- **Calorías y macros** admite **Meta única**, **Sin meta** o **Metas por tipo de día**. Con una meta única, el Diario muestra la etiqueta y el objetivo común. Con **Sin meta**, muestra solo lo consumido. Las kcal quedan visibles y son obligatorias al configurar un objetivo. **Añadir macros** despliega los tres campos opcionales de cada meta.
+- En **Perfil**, los datos personales aparecen arriba. En **Metas**, **Calorías y macros** va primero. **Entreno y Descanso** aparece debajo si están vigentes las metas por tipo de día. Sigue **Suplementos**. Cada sección muestra su configuración vigente y permite editarla y elegir su vigencia. Las próximas vigencias aparecen debajo del resumen.
+- **Calorías y macros** permite elegir **Meta única**, **Metas por tipo de día** o **Sin meta** antes de ingresar los valores. **Metas por tipo de día** permite definir objetivos distintos para Entreno y Descanso. Con una meta única, el Diario muestra la etiqueta y el objetivo común. Con **Sin meta**, muestra lo consumido y las metas puntuales que se hayan ajustado. En la programación las kcal son obligatorias y **Añadir macros** despliega los tres campos opcionales de cada meta.
 - **Calorías y macros** y **Entreno y Descanso** muestran **Programación habitual** y **Ajustes por fecha** como bloques separados en Perfil. En **Calorías y macros**, **Vigente desde** cambia la programación a partir de la fecha elegida. En **Ajustar un día**, **Solo hoy** y **Solo mañana** guardan un objetivo nutricional para una fecha. El ajuste tiene prioridad en su día, incluso si la programación indica **Sin meta**, y se puede editar o quitar desde su fila.
 - **Metas por tipo de día** habilita la pauta de **Entreno y Descanso**. En **Semanal**, los días marcados son de Entreno y el resto de Descanso. Para modificar una fecha desde hoy en adelante, **Ajustar un día** abre un formulario que muestra la asignación habitual y permite guardar **Entreno** o **Descanso**. En el Diario, tocar el tipo de día de **Hoy** o **Mañana** alterna entre ambos cuando está configurada la meta correspondiente. Quitar el ajuste devuelve esa fecha a la pauta.
 - En **Suplementos** se añaden los elementos al catálogo y se puede programar cada uno para ciertos días de la semana o todos los días. Esta pauta se configura por separado del tipo de día y de las metas nutricionales.
@@ -157,7 +157,7 @@ El repositorio público contiene el código de Dezo. Los datos personales se reg
 - Mantener la interfaz, las reglas de cálculo y el acceso a IndexedDB en módulos identificables. El modelo incluye alimentos, comidas y entradas, plantillas y sus alimentos, perfiles de meta, metas por fecha y perfil personal.
 - Usar identificadores estables y guardar las fechas del diario como fechas civiles locales. El cálculo de cada nutriente es `valor por 100 × cantidad consumida / 100`, usando gramos o mililitros según la ficha. La unidad se guarda también en cada entrada y el redondeo se aplica al mostrar.
 - Guardar copias, correcciones del Diario y cambios de programación en transacciones completas. Añadir versiones al esquema local para actualizar la app conservando registros existentes.
-- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos usan la versión 15 y restauran la programación y las asignaciones por fecha, además de los registros del Diario. Se pueden restaurar respaldos de las versiones 1 a 15.
+- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos usan la versión 16 e incluyen los ajustes por fecha de kcal y macros. Se pueden restaurar respaldos de las versiones 1 a 16.
 
 ## Orden de trabajo
 

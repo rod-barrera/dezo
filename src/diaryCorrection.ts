@@ -1,17 +1,10 @@
 import {
   dayTypeAdjustment, formatNumberInput, goalStateForDate, habitualDayType, isCivilDate, programmedNutritionTargets, requireEditableDiaryDate, setDayTypeAdjustment, todayKey,
-  withCalorieTarget, withDayTypeAdjustment, withNutritionTarget,
-  type AppData, type DiaryChange, type GoalKind, type GoalTargets, type Meal, type MealEntry, type SupplementIntake,
+  GOAL_TARGET_FIELDS, withDayTypeAdjustment, withNutritionOverrides, withNutritionTarget,
+  type AppData, type DiaryChange, type GoalKind, type Meal, type MealEntry, type SupplementIntake,
 } from './model.ts'
 
 export const dayTypeLabels = { training: 'Entreno', rest: 'Descanso' }
-const targetFields = [
-  { key: 'calories', label: 'Calorías', unit: 'kcal' },
-  { key: 'protein', label: 'Proteínas', unit: 'g' },
-  { key: 'carbs', label: 'Carbohidratos', unit: 'g' },
-  { key: 'fat', label: 'Grasas', unit: 'g' },
-] as const
-
 export function diaryDayType(data: AppData, date: string): GoalKind | undefined {
   return dayTypeAdjustment(data, date) ?? goalStateForDate(data, date).dayKind
 }
@@ -70,24 +63,27 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
     const kind = diaryDayType(data, date)
     return kind ? `${dayTypeLabels[kind]}${dayTypeAdjustment(data, date) ? ' · Ajuste' : ''}` : 'Sin asignar'
   }
-  function goal(data: AppData): GoalTargets | undefined {
-    return goalStateForDate(data, date).goal?.targets
-  }
   add('Tipo de día', type(original), type(draft))
-  const oldGoal = goal(original)
-  const newGoal = goal(draft)
+  const oldGoal = goalStateForDate(original, date).goal?.targets
+  const newGoal = goalStateForDate(draft, date).goal?.targets
   function origin(data: AppData) {
     return data.nutritionByDate?.[date] ? 'Meta del día' : programmedNutritionTargets(data, date) ? 'Meta programada' : 'Sin meta'
   }
   add('Origen de la meta', origin(original), origin(draft))
-  if (original.caloriesByDate?.[date] !== draft.caloriesByDate?.[date] && oldGoal?.calories === newGoal?.calories) {
-    add('Origen de las kcal', original.caloriesByDate?.[date] ? 'Ajuste de kcal' : origin(original),
-      draft.caloriesByDate?.[date] ? 'Ajuste de kcal' : origin(draft))
-  }
-  for (const { key, label, unit } of targetFields) {
+  for (const { key, label, unit } of GOAL_TARGET_FIELDS) {
     const before = oldGoal?.[key]
     const after = newGoal?.[key]
-    add(`Meta de ${label.toLocaleLowerCase('es-CL')}`, before === undefined ? null : `${formatNumberInput(before)} ${unit}`,
+    const caption = label.toLocaleLowerCase('es-CL')
+    const beforeOverride = original.nutritionOverridesByDate?.[date]?.[key]
+    const afterOverride = draft.nutritionOverridesByDate?.[date]?.[key]
+    function source(override: number | null | undefined, data: AppData) {
+      if (override === null) return 'Según la pauta'
+      return override === undefined ? origin(data) : 'Ajuste del día'
+    }
+    if (before === after && beforeOverride !== afterOverride) {
+      add(`Origen de la meta de ${caption}`, source(beforeOverride, original), source(afterOverride, draft))
+    }
+    add(`Meta de ${caption}`, before === undefined ? null : `${formatNumberInput(before)} ${unit}`,
       after === undefined ? null : `${formatNumberInput(after)} ${unit}`)
   }
 
@@ -137,7 +133,7 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
 function savedValues(data: AppData, date: string) {
   const goal = goalStateForDate(data, date)
   return [byDate(data.meals, date), byDate(data.supplements?.intakes ?? [], date), data.dailyGoals[date], data.dayOverrides?.[date],
-    data.nutritionByDate?.[date], data.caloriesByDate?.[date], goal.plan, goal.rule, goal.goal, goal.presets]
+    data.nutritionByDate?.[date], data.nutritionOverridesByDate?.[date], goal.plan, goal.rule, goal.goal, goal.presets]
 }
 
 export function commitDiaryCorrection(current: AppData, original: AppData, draft: AppData, date: string, now = new Date()): AppData {
@@ -160,9 +156,7 @@ export function commitDiaryCorrection(current: AppData, original: AppData, draft
   if (JSON.stringify(original.nutritionByDate?.[date]) !== JSON.stringify(draft.nutritionByDate?.[date])) {
     next = withNutritionTarget(next, date, draft.nutritionByDate?.[date] ?? null)
   }
-  if (original.caloriesByDate?.[date] !== draft.caloriesByDate?.[date]) {
-    next = withCalorieTarget(next, date, draft.caloriesByDate?.[date] ?? null)
-  }
+  next = withNutritionOverrides(next, date, draft.nutritionOverridesByDate?.[date] ?? {})
   return {
     ...next,
     meals: replaceDate(current.meals, meals, date),

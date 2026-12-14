@@ -11,7 +11,7 @@ import { AppDialog as DiaryDialog } from './AppDialog'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { DiaryCalendar } from './DiaryCalendar'
 import { DiaryDestination } from './DiaryDestination'
-import { DiaryCalorieCorrection } from './DiaryCorrectionDialogs'
+import { DiaryGoalCorrection } from './DiaryCorrectionDialogs'
 import { DiaryTimeField } from './DiaryTimeField'
 import { OptionalField } from './OptionalField'
 import { SupplementDiary } from './SupplementDiary'
@@ -232,7 +232,7 @@ export function MealComposer({
   )
 }
 
-function DayGoals({ data, date, entries, state, past, editable, drafting, update, onEditCalories }: {
+function DayGoals({ data, date, entries, state, past, editable, drafting, update, onEditGoal }: {
   data: AppData
   date: string
   entries: MealEntry[]
@@ -241,7 +241,7 @@ function DayGoals({ data, date, entries, state, past, editable, drafting, update
   editable: boolean
   drafting: boolean
   update: UpdateData
-  onEditCalories?: () => void
+  onEditGoal?: () => void
 }) {
   const [switching, setSwitching] = useState(false)
   const [switchError, setSwitchError] = useState(false)
@@ -273,7 +273,7 @@ function DayGoals({ data, date, entries, state, past, editable, drafting, update
             <span role={calorieTarget === undefined ? undefined : 'status'} aria-label={calorieTarget === undefined ? undefined : `Meta de ${formatNumber(calorieTarget, 0)} kcal`}>
               {calorieTarget === undefined ? ' kcal' : ` / ${formatNumber(calorieTarget, 0)} kcal`}
             </span>
-            {onEditCalories && <button type="button" className="diary-icon-button diary-edit-calories" aria-label="Editar meta de kcal" aria-haspopup="dialog" onClick={onEditCalories}>
+            {onEditGoal && <button type="button" className="diary-icon-button diary-edit-goal" aria-label="Editar meta del día" aria-haspopup="dialog" onClick={onEditGoal}>
               <Pencil size={15} aria-hidden="true" />
             </button>}
           </p>
@@ -601,7 +601,7 @@ type DiaryOverlay = DiaryMealAction
   | { kind: 'meal'; meal?: Meal }
   | { kind: 'append' | 'delete'; meal: Meal }
   | { kind: 'quantity'; meal: Meal; entry: MealEntry }
-  | { kind: 'calories' }
+  | { kind: 'goal' }
 
 type DaySwipe = {
   id: number
@@ -817,7 +817,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
         </div>}
 
         <DayGoals key={`goals-${date}`} data={data} date={date} entries={entries} state={dayGoals} update={update} past={past} editable={editable} drafting={drafting}
-          onEditCalories={drafting ? () => setOverlay({ kind: 'calories' }) : undefined} />
+          onEditGoal={drafting ? () => setOverlay({ kind: 'goal' }) : undefined} />
         <SupplementDiary key={`supplements-${date}`} log={data.supplements} plan={dayGoals.plan} date={date} today={today}
           autoTime={data.diaryPreferences?.supplementTime} update={update} drafting={drafting} />
 
@@ -905,7 +905,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           }}
         />
       </DiaryDialog>}
-      {drafting && overlay?.kind === 'calories' && <DiaryCalorieCorrection data={data} date={date} update={update} onClose={close} />}
+      {drafting && overlay?.kind === 'goal' && <DiaryGoalCorrection data={data} date={date} update={update} onClose={close} />}
     </div>
   )
 }

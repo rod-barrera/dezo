@@ -8,7 +8,7 @@ let connection: Promise<IDBDatabase> | undefined;
 function openDatabase(): Promise<IDBDatabase> {
   if (!connection) {
     connection = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("dezo-alimentacion", 3);
+      const request = indexedDB.open("dezo-alimentacion", 4);
       request.onupgradeneeded = (event) => {
         if (event.oldVersion === 0) {
           request.result.createObjectStore(STORE);

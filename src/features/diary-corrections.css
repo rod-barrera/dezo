@@ -40,3 +40,10 @@
 
 .diary-review-actions .primary { flex: 1 0 100%; }
 .diary-review-actions button:not(.primary) { flex: 1; }
+
+.diary-goal-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .4rem;
+}

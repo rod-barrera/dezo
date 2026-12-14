@@ -89,6 +89,32 @@
 .planning-targets tbody tr + tr, .planning-targets tbody { border-top: 1px solid var(--border); }
 .planning-targets tbody tr:first-child td { font-size: .91rem; font-weight: 650; }
 
+.planning-goal-modes {
+  display: grid;
+  min-width: 0;
+  gap: .3rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.planning-goal-modes legend { padding: 0; margin-bottom: .35rem; }
+
+.planning-goal-mode {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+  padding: .5rem .6rem;
+  border: 1px solid var(--border);
+  border-radius: .45rem;
+  font-size: .9rem;
+  cursor: pointer;
+}
+
+.planning-goal-mode:has(input:checked) { background: var(--surface-raised); }
+.planning-goal-mode small { display: block; margin-top: .13rem; }
+
 .planning-nutrition-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .4rem; }
 .planning-nutrition-fields fieldset { min-inline-size: 0; padding: .35rem; margin: 0; border: 1px solid var(--border); border-radius: .45rem; gap: .3rem; }
 .planning-nutrition-fields legend { padding-inline: .2rem; font-size: .8rem; }

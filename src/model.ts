@@ -75,6 +75,14 @@ export type SupplementLogData = {
 export type GoalKind = "training" | "rest";
 export type DiaryChange = { label: string; before: string | null; after: string | null };
 export type GoalTargets = { calories: number; protein?: number; carbs?: number; fat?: number };
+// A null override uses the programmed value even if a full goal was saved for the date.
+export type NutritionOverrides = Partial<Record<keyof GoalTargets, number | null>>;
+export const GOAL_TARGET_FIELDS = [
+  { key: 'calories', label: 'Calorías', unit: 'kcal' },
+  { key: 'protein', label: 'Proteínas', unit: 'g' },
+  { key: 'carbs', label: 'Carbohidratos', unit: 'g' },
+  { key: 'fat', label: 'Grasas', unit: 'g' },
+] as const;
 export type DailyGoal = { preset: GoalKind; targets: GoalTargets; manual?: boolean };
 export type GoalRule =
   | { mode: "daily"; targets: GoalTargets }
@@ -106,7 +114,7 @@ export type AppData = {
   goalRules?: Record<string, GoalRule>;
   goalPlans?: Record<string, GoalPlanVersion>;
   nutritionByDate?: Record<string, GoalTargets>;
-  caloriesByDate?: Record<string, number>;
+  nutritionOverridesByDate?: Record<string, NutritionOverrides>;
   dayOverrides?: Record<string, GoalKind>;
   currentWeightKg: number | null;
   profile?: { name?: string; heightCm?: number };
@@ -267,13 +275,23 @@ function scheduledGoalState(data: AppData, date: string, ignoreAdjustment = fals
 
 export function goalStateForDate(data: AppData, date: string) {
   const scheduled = scheduledGoalState(data, date);
-  const targets = data.nutritionByDate?.[date];
-  const calories = data.caloriesByDate?.[date];
-  const goal = targets ? { preset: scheduled.goal?.preset ?? 'daily', targets } : scheduled.goal;
+  const exact = data.nutritionByDate?.[date];
+  const overrides = data.nutritionOverridesByDate?.[date];
+  const base = exact ? { preset: scheduled.goal?.preset ?? 'daily', targets: exact } : scheduled.goal;
+  if (!overrides) return { ...scheduled, goal: base, oneDay: exact !== undefined };
+
+  const targets: Partial<GoalTargets> = { ...base?.targets };
+  for (const { key } of GOAL_TARGET_FIELDS) {
+    const value = overrides[key];
+    if (value === undefined) continue;
+    const target = value ?? scheduled.goal?.targets[key];
+    if (target === undefined) delete targets[key];
+    else targets[key] = target;
+  }
   return {
     ...scheduled,
-    goal: calories === undefined ? goal : { preset: goal?.preset ?? 'daily', targets: { ...goal?.targets, calories } },
-    oneDay: targets !== undefined || calories !== undefined,
+    goal: Object.keys(targets).length ? { ...base, preset: base?.preset ?? 'daily', targets } : undefined,
+    oneDay: true,
   };
 }
 
@@ -289,11 +307,13 @@ export function withNutritionTarget(data: AppData, date: string, targets: GoalTa
   return { ...data, nutritionByDate };
 }
 
-export function withCalorieTarget(data: AppData, date: string, calories: number | null): AppData {
-  const caloriesByDate = { ...data.caloriesByDate };
-  if (calories === null) delete caloriesByDate[date];
-  else caloriesByDate[date] = calories;
-  return { ...data, caloriesByDate };
+export function withNutritionOverrides(data: AppData, date: string, overrides: NutritionOverrides): AppData {
+  const current = data.nutritionOverridesByDate?.[date];
+  if (GOAL_TARGET_FIELDS.every(({ key }) => current?.[key] === overrides[key])) return data;
+  const nutritionOverridesByDate = { ...data.nutritionOverridesByDate };
+  if (Object.keys(overrides).length) nutritionOverridesByDate[date] = overrides;
+  else delete nutritionOverridesByDate[date];
+  return { ...data, nutritionOverridesByDate };
 }
 
 export function habitualDayType(data: AppData, date: string): GoalKind | undefined {
