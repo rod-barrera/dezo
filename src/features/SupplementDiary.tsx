@@ -1,4 +1,4 @@
-import { ChevronDown, Circle, CircleCheck, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { ChevronDown, Circle, CircleCheck, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { automaticDiaryTime, compareDiaryTimes, isDiaryDateEditable, isValidTime, requireEditableDiaryDate, searchableName } from '../model'
@@ -29,13 +29,12 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
   const details = useId()
   const toggle = useRef<HTMLButtonElement>(null)
   const [expanded, setExpanded] = useState(false)
-  const [editingRows, setEditingRows] = useState(false)
   const [overlay, setOverlay] = useState<SupplementOverlay | null>(null)
   const names = new Map(log.catalog.map((item) => [item.id, item.name]))
   const intakes = log.intakes.filter((item) => item.date === date).sort(compareDiaryTimes)
   const { total, pending } = supplementScheduleProgress(log, plan, date)
   const done = total - pending.length
-  const editable = isDiaryDateEditable(date, today) || (drafting && editingRows)
+  const editable = isDiaryDateEditable(date, today) || drafting
   const status = date > today ? 'future' : !pending.length ? 'complete' : date === today ? 'pending' : 'missed'
   const ProgressIcon = status === 'complete' ? CircleCheck : Circle
   const recording = overlay?.kind === 'pending' ? log.catalog.find(({ id }) => id === overlay.supplementId) : undefined
@@ -51,7 +50,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
 
   return (
     <section className="supplement-diary" aria-labelledby={heading}>
-      <header className={`supplement-header${drafting ? ' supplement-header-drafting' : ''}`}>
+      <header className="supplement-header">
         <h2 className="supplement-heading">
           <button ref={toggle} type="button" className="diary-disclosure-header supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => setExpanded(!expanded)}>
             <span id={heading}>Suplementos</span>
@@ -63,10 +62,6 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
             <ChevronDown className="diary-disclosure-chevron" size={18} aria-hidden="true" />
           </button>
         </h2>
-        {drafting && <button type="button" className="diary-icon-button" aria-label="Editar suplementos" aria-pressed={editingRows} onClick={() => {
-          setEditingRows(!editingRows)
-          if (!editingRows) setExpanded(true)
-        }}><Pencil size={16} aria-hidden="true" /></button>}
       </header>
       <div id={details} hidden={!expanded}>
         {!pending.length && !intakes.length && (!editable || log.catalog.length > 0) && <p className="muted diary-caption supplement-empty">Aún no hay tomas registradas.</p>}

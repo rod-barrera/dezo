@@ -108,6 +108,7 @@ export type AppData = {
   goalRules?: Record<string, GoalRule>;
   goalPlans?: Record<string, GoalPlanVersion>;
   nutritionByDate?: Record<string, GoalTargets>;
+  caloriesByDate?: Record<string, number>;
   dayOverrides?: Record<string, GoalKind>;
   dayTypeHistory?: Record<string, DayTypeChange[]>;
   diaryCorrections?: Record<string, DiaryCorrection[]>;
@@ -271,10 +272,12 @@ function scheduledGoalState(data: AppData, date: string, ignoreAdjustment = fals
 export function goalStateForDate(data: AppData, date: string) {
   const scheduled = scheduledGoalState(data, date);
   const targets = data.nutritionByDate?.[date];
+  const calories = data.caloriesByDate?.[date];
+  const goal = targets ? { preset: scheduled.goal?.preset ?? 'daily', targets } : scheduled.goal;
   return {
     ...scheduled,
-    goal: targets ? { preset: scheduled.goal?.preset ?? 'daily', targets } : scheduled.goal,
-    oneDay: targets !== undefined,
+    goal: calories === undefined ? goal : { preset: goal?.preset ?? 'daily', targets: { ...goal?.targets, calories } },
+    oneDay: targets !== undefined || calories !== undefined,
   };
 }
 
@@ -288,6 +291,13 @@ export function withNutritionTarget(data: AppData, date: string, targets: GoalTa
   if (targets) nutritionByDate[date] = targets;
   else delete nutritionByDate[date];
   return { ...data, nutritionByDate };
+}
+
+export function withCalorieTarget(data: AppData, date: string, calories: number | null): AppData {
+  const caloriesByDate = { ...data.caloriesByDate };
+  if (calories === null) delete caloriesByDate[date];
+  else caloriesByDate[date] = calories;
+  return { ...data, caloriesByDate };
 }
 
 export function habitualDayType(data: AppData, date: string): GoalKind | undefined {

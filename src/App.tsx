@@ -255,7 +255,7 @@ export function App() {
         ) : page === "diary" ? (
           <Diary data={correction.session?.draft ?? data} update={correction.session ? correction.stage : update} date={date} today={today}
             loggedDates={loggedDates} recentFoods={recentFoods} setDate={openDiary} drafting={Boolean(correction.session)}
-            hasChanges={correction.changes.length > 0} onToggleDayLock={() => {
+            hasChanges={correction.changes.length > 0} onLeaveDraft={correction.requestExit} onToggleDayLock={() => {
               if (correction.session) correction.requestExit();
               else if (date < today) correction.begin(data, date);
             }} />

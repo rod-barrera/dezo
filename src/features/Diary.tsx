@@ -1,17 +1,17 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
-import { Bookmark, ChevronDown, Copy, Flame, History, Lock, LockOpen, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Flame, History, Lock, LockOpen, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import {
   automaticDiaryTime, calculateNutrition, compareDiaryTimes, createId, foodFamilyId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isDiaryDateEditable, isValidTime, parseNumber, requireEditableDiaryDate, searchableName, selectableFoods,
 } from '../model'
 import type { AppData, Food, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
 import { countLoggingStreak, shiftCivilDate } from '../calendar'
-import { diaryCorrectionHistory, diaryDayType } from '../diaryCorrection'
+import { changeDiaryDayType, diaryCorrectionHistory, diaryDayType, diaryDayTypeSwitch, dayTypeLabels } from '../diaryCorrection'
 import { AppDialog as DiaryDialog } from './AppDialog'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { DiaryCalendar } from './DiaryCalendar'
 import { DiaryDestination } from './DiaryDestination'
-import { DiaryCorrectionHistory, DiaryDayTypeCorrection, DiaryNutritionCorrection } from './DiaryCorrectionDialogs'
+import { DiaryCalorieCorrection, DiaryCorrectionHistory } from './DiaryCorrectionDialogs'
 import { DiaryTimeField } from './DiaryTimeField'
 import { OptionalField } from './OptionalField'
 import { SupplementDiary } from './SupplementDiary'
@@ -25,7 +25,6 @@ const MACROS = [
   { key: 'fat', label: 'Grasas' },
 ] as const
 
-const GOAL_LABELS = { daily: 'Meta diaria', training: 'Entreno', rest: 'Descanso' }
 const UNIT_NAMES = { g: 'gramos', ml: 'mililitros' } as const
 const UNIT_LABELS = { g: 'Gramos', ml: 'Mililitros' } as const
 const abbreviatedMonth = new Intl.DateTimeFormat('es-CL', { month: 'short', timeZone: 'UTC' })
@@ -233,45 +232,60 @@ export function MealComposer({
   )
 }
 
-function DayGoals({ data, entries, state, recordedType, onEditType, onEditNutrition }: {
+function DayGoals({ data, date, entries, state, past, editable, drafting, update, onEditCalories }: {
   data: AppData
+  date: string
   entries: MealEntry[]
   state: ReturnType<typeof goalStateForDate>
-  recordedType?: 'training' | 'rest'
-  onEditType?: () => void
-  onEditNutrition?: () => void
+  past: boolean
+  editable: boolean
+  drafting: boolean
+  update: UpdateData
+  onEditCalories?: () => void
 }) {
+  const [switching, setSwitching] = useState(false)
+  const [switchError, setSwitchError] = useState(false)
   const nutrition = calculateNutrition(entries, data.foods)
   const { goal, oneDay } = state
-  const dayKind = recordedType ?? (goal?.preset === 'daily' ? undefined : goal?.preset)
+  const dayKind = past ? diaryDayType(data, date) : goal?.preset === 'daily' ? undefined : goal?.preset
+  const daySwitch = editable ? diaryDayTypeSwitch(data, date, drafting) : undefined
   const calorieTarget = goal?.targets.calories
+
+  async function toggleDayType() {
+    if (!daySwitch || switching) return
+    setSwitching(true)
+    setSwitchError(false)
+    try {
+      const saved = await update((current) => changeDiaryDayType(current, date, daySwitch.kind, drafting))
+      if (!saved && drafting) setSwitchError(true)
+    } finally {
+      setSwitching(false)
+    }
+  }
 
   return (
     <section className="diary-energy" aria-label="Totales de alimentación">
       <div className="diary-inline">
         <div className="diary-energy-heading">
-          <div className="diary-edit-heading">
-            <p className="muted diary-caption">Calorías del día</p>
-            {onEditNutrition && <button type="button" className="diary-icon-button" aria-label="Editar meta de calorías y macros" aria-haspopup="dialog" onClick={onEditNutrition}>
-              <Pencil size={15} aria-hidden="true" />
-            </button>}
-          </div>
+          <p className="muted diary-caption">Calorías del día</p>
           <p className="diary-energy-total">
             <strong>{formatNumber(nutrition.totals.calories, 0)}</strong>
             <span role={calorieTarget === undefined ? undefined : 'status'} aria-label={calorieTarget === undefined ? undefined : `Meta de ${formatNumber(calorieTarget, 0)} kcal`}>
               {calorieTarget === undefined ? ' kcal' : ` / ${formatNumber(calorieTarget, 0)} kcal`}
             </span>
+            {onEditCalories && <button type="button" className="diary-icon-button diary-edit-calories" aria-label="Editar meta de kcal" aria-haspopup="dialog" onClick={onEditCalories}>
+              <Pencil size={15} aria-hidden="true" />
+            </button>}
           </p>
         </div>
-        <div className="diary-edit-heading">
-          {dayKind ? <span className="muted diary-caption">{GOAL_LABELS[dayKind]}</span>
-            : onEditType ? <span className="muted diary-caption">Tipo de día</span>
-              : goal?.preset === 'daily' && <span className="muted diary-caption">{oneDay ? 'Meta del día' : 'Meta única'}</span>}
-          {onEditType && <button type="button" className="diary-icon-button" aria-label="Editar Entreno o Descanso" aria-haspopup="dialog" onClick={onEditType}>
-            <Pencil size={15} aria-hidden="true" />
-          </button>}
-        </div>
+        {daySwitch ? <button type="button" className="button quiet diary-goal-toggle"
+          aria-label={`Tipo de día, ${dayTypeLabels[daySwitch.kind]}. Cambiar a ${dayTypeLabels[daySwitch.alternative]}`}
+          onClick={() => void toggleDayType()} disabled={switching}>
+          {dayTypeLabels[daySwitch.kind]} <ArrowRightLeft size={15} aria-hidden="true" />
+        </button> : dayKind ? <span className="muted diary-caption">{dayTypeLabels[dayKind]}</span>
+          : goal?.preset === 'daily' && <span className="muted diary-caption">{oneDay ? 'Meta del día' : 'Meta única'}</span>}
       </div>
+      {switchError && <p className="diary-error" role="alert">No se pudo cambiar el tipo de día. Intenta otra vez.</p>}
       {calorieTarget !== undefined && (
         <meter aria-label="Calorías consumidas" min={0} max={Math.max(1, calorieTarget)} value={Math.min(nutrition.totals.calories, Math.max(0, calorieTarget))} />
       )}
@@ -285,12 +299,11 @@ function DayGoals({ data, entries, state, recordedType, onEditType, onEditNutrit
   )
 }
 
-function MealCard({ meal, title, foods, editable, drafting, expandedByDefault, onAddFood, onEdit, onEditQuantity, onCopy, onDelete, onSaveTemplate }: {
+function MealCard({ meal, title, foods, editable, expandedByDefault, onAddFood, onEdit, onEditQuantity, onCopy, onDelete, onSaveTemplate }: {
   meal: Meal
   title: string
   foods: Food[]
   editable: boolean
-  drafting: boolean
   expandedByDefault: boolean
   onAddFood: () => void
   onEdit: () => void
@@ -315,7 +328,7 @@ function MealCard({ meal, title, foods, editable, drafting, expandedByDefault, o
     <article className="panel diary-meal">
       <div className="diary-disclosure-header diary-meal-header">
         <h3>
-          {(editable || (!drafting && canExpand)) ? (
+          {canExpand ? (
             <button type="button" className="diary-meal-title" title={`Acciones de ${title}`} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
               {title}
             </button>
@@ -361,7 +374,7 @@ function MealCard({ meal, title, foods, editable, drafting, expandedByDefault, o
       {menuOpen && <DiaryDialog title={title} className="diary-meal-actions-dialog" onClose={() => setMenuOpen(false)}>
         <div className="diary-meal-actions">
           {editable && <button type="button" onClick={() => act(onEdit)}><Pencil size={16} aria-hidden="true" />Editar comida</button>}
-          {!drafting && meal.entries.length > 0 && <>
+          {meal.entries.length > 0 && <>
             <button type="button" onClick={() => act(onCopy)}><Copy size={16} aria-hidden="true" />Copiar comida</button>
             <button type="button" onClick={() => act(onSaveTemplate)}><Bookmark size={16} aria-hidden="true" />Guardar como plantilla</button>
           </>}
@@ -582,12 +595,13 @@ function SaveTemplate({ meal, title, update, onDone }: { meal: Meal; title: stri
   )
 }
 
-type DiaryOverlay =
+type DiaryMealAction = { kind: 'copy'; mealId?: string } | { kind: 'template'; mealId: string }
+
+type DiaryOverlay = DiaryMealAction
   | { kind: 'meal'; meal?: Meal }
-  | { kind: 'copy'; title: 'Copiar día' | 'Copiar comida'; meals: Meal[] }
-  | { kind: 'append' | 'template' | 'delete'; meal: Meal }
+  | { kind: 'append' | 'delete'; meal: Meal }
   | { kind: 'quantity'; meal: Meal; entry: MealEntry }
-  | { kind: 'dayType' | 'nutrition' | 'history' }
+  | { kind: 'calories' | 'history' }
 
 type DaySwipe = {
   id: number
@@ -609,7 +623,7 @@ function DiaryStreakCount({ today, loggedDates }: { today: string; loggedDates: 
   )
 }
 
-export function Diary({ data, update, date, today, loggedDates, recentFoods, setDate, drafting, hasChanges, onToggleDayLock }: {
+export function Diary({ data, update, date, today, loggedDates, recentFoods, setDate, drafting, hasChanges, onToggleDayLock, onLeaveDraft }: {
   data: AppData
   update: UpdateData
   date: string
@@ -620,9 +634,9 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   drafting: boolean
   hasChanges: boolean
   onToggleDayLock: () => void
+  onLeaveDraft: (leave: () => void) => void
 }) {
   const [overlay, setOverlay] = useState<DiaryOverlay | null>(null)
-  const [editingMeals, setEditingMeals] = useState(false)
   const [savingMeal, setSavingMeal] = useState(false)
   const dayContent = useRef<HTMLDivElement>(null)
   const swipeOrigin = useRef<DaySwipe | null>(null)
@@ -633,7 +647,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   const mealsWithFood = meals.filter((meal) => meal.entries.length > 0)
   const entries = meals.flatMap((meal) => meal.entries)
   const dayGoals = goalStateForDate(data, date)
-  const editable = isDiaryDateEditable(date, today) || (drafting && editingMeals)
+  const editable = isDiaryDateEditable(date, today) || drafting
   const past = date < today
   const history = past ? diaryCorrectionHistory(data, date) : []
   const DayLock = drafting ? LockOpen : Lock
@@ -642,13 +656,11 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   const month = abbreviatedMonth.format(new Date(`${date}T00:00:00Z`)).replace(/\.$/, '')
   const formattedDate = `${Number(date.slice(-2))} ${month}`
   const close = () => setOverlay((current) => current === overlay ? null : current)
+  const copySource = overlay?.kind === 'copy' ? mealsWithFood.filter(({ id }) => !overlay.mealId || id === overlay.mealId) : []
+  const templateSource = overlay?.kind === 'template' ? mealsWithFood.find(({ id }) => id === overlay.mealId) : undefined
 
   useLayoutEffect(() => {
-    setEditingMeals(false)
     setOverlay(null)
-  }, [date, drafting])
-
-  useLayoutEffect(() => {
     const slide = nextSlide.current
     if (!slide) return
     nextSlide.current = null
@@ -658,6 +670,11 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
       { duration: 200, easing: 'ease-out' },
     ) ?? null
   }, [date])
+
+  function openMealAction(action: DiaryMealAction) {
+    if (drafting) onLeaveDraft(() => setOverlay(action))
+    else setOverlay(action)
+  }
 
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary) return
@@ -803,24 +820,20 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           {hasChanges && <button type="button" className="diary-text-button" aria-haspopup="dialog" onClick={onToggleDayLock}>Revisar cambios</button>}
         </div>}
 
-        <DayGoals data={data} entries={entries} state={dayGoals} recordedType={past ? diaryDayType(data, date) : undefined}
-          onEditType={drafting ? () => setOverlay({ kind: 'dayType' }) : undefined}
-          onEditNutrition={drafting ? () => setOverlay({ kind: 'nutrition' }) : undefined} />
-        <SupplementDiary key={`supplements-${date}-${drafting}`} log={data.supplements} plan={dayGoals.plan} date={date} today={today}
+        <DayGoals key={`goals-${date}`} data={data} date={date} entries={entries} state={dayGoals} update={update} past={past} editable={editable} drafting={drafting}
+          onEditCalories={drafting ? () => setOverlay({ kind: 'calories' }) : undefined} />
+        <SupplementDiary key={`supplements-${date}`} log={data.supplements} plan={dayGoals.plan} date={date} today={today}
           autoTime={data.diaryPreferences?.supplementTime} update={update} drafting={drafting} />
 
         <section className="stack diary-meals" aria-label="Comidas del día">
           <div className="diary-inline diary-meals-heading">
             <h2>Comidas del día</h2>
             <div className="diary-day-controls">
-              {!drafting && mealsWithFood.length > 0 && (
-                <button className="diary-icon-button" type="button" aria-label="Copiar día" title="Copiar día" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'copy', title: 'Copiar día', meals: mealsWithFood })}>
+              {mealsWithFood.length > 0 && (
+                <button className="diary-icon-button" type="button" aria-label="Copiar día" title="Copiar día" aria-haspopup="dialog" onClick={() => openMealAction({ kind: 'copy' })}>
                   <Copy size={18} aria-hidden="true" />
                 </button>
               )}
-              {drafting && <button className="diary-icon-button" type="button" aria-label="Editar comidas" aria-pressed={editingMeals} onClick={() => setEditingMeals(!editingMeals)}>
-                <Pencil size={17} aria-hidden="true" />
-              </button>}
               {editable && <button className="diary-icon-button" type="button" aria-label="Añadir comida" title="Añadir comida" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'meal' })}>
                 <Plus size={18} aria-hidden="true" />
               </button>}
@@ -834,13 +847,12 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
                 title={mealLabel(meal, meals)}
                 foods={data.foods}
                 editable={editable}
-                drafting={drafting}
                 expandedByDefault={data.diaryPreferences?.mealsExpanded ?? false}
                 onAddFood={() => setOverlay({ kind: 'append', meal })}
                 onEdit={() => setOverlay({ kind: 'meal', meal })}
                 onEditQuantity={(entry) => setOverlay({ kind: 'quantity', meal, entry })}
-                onCopy={() => setOverlay({ kind: 'copy', title: 'Copiar comida', meals: [meal] })}
-                onSaveTemplate={() => setOverlay({ kind: 'template', meal })}
+                onCopy={() => openMealAction({ kind: 'copy', mealId: meal.id })}
+                onSaveTemplate={() => openMealAction({ kind: 'template', mealId: meal.id })}
                 onDelete={() => setOverlay({ kind: 'delete', meal })}
               />)}
             </div>
@@ -872,11 +884,13 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           submitLabel={drafting ? 'Listo' : 'Guardar comida'}
         />
       </DiaryDialog>}
-      {!drafting && overlay?.kind === 'copy' && <DiaryDialog title={overlay.title} onClose={close}>
-        <CopyMeals data={data} dateMeals={meals} date={date} today={today} source={overlay.meals} update={update} onDone={(destination) => { setDate(destination); close() }} />
+      {!drafting && overlay?.kind === 'copy' && <DiaryDialog title={overlay.mealId ? 'Copiar comida' : 'Copiar día'} onClose={close}>
+        {copySource.length ? <CopyMeals data={data} dateMeals={meals} date={date} today={today} source={copySource} update={update} onDone={(destination) => { setDate(destination); close() }} />
+          : <p className="muted">No hay alimentos guardados para copiar.</p>}
       </DiaryDialog>}
       {!drafting && overlay?.kind === 'template' && <DiaryDialog title="Guardar como plantilla" onClose={close}>
-        <SaveTemplate meal={overlay.meal} title={mealLabel(overlay.meal, meals)} update={update} onDone={close} />
+        {templateSource ? <SaveTemplate meal={templateSource} title={mealLabel(templateSource, meals)} update={update} onDone={close} />
+          : <p className="muted">La comida no tiene alimentos guardados.</p>}
       </DiaryDialog>}
       {editable && overlay?.kind === 'delete' && <DiaryDialog title="Borrar comida" onClose={close}>
         <DeleteDiaryItem
@@ -895,8 +909,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           }}
         />
       </DiaryDialog>}
-      {drafting && overlay?.kind === 'dayType' && <DiaryDayTypeCorrection data={data} date={date} update={update} onClose={close} />}
-      {drafting && overlay?.kind === 'nutrition' && <DiaryNutritionCorrection data={data} date={date} update={update} onClose={close} />}
+      {drafting && overlay?.kind === 'calories' && <DiaryCalorieCorrection data={data} date={date} update={update} onClose={close} />}
       {overlay?.kind === 'history' && <DiaryCorrectionHistory date={date} history={history} onClose={close} />}
     </div>
   )

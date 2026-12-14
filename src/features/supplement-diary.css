@@ -7,13 +7,6 @@
 
 .supplement-header { margin-inline: calc(-1 * var(--diary-card-inset)); }
 
-.supplement-header-drafting {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  padding-inline-end: .35rem;
-}
-
 .supplement-heading {
   font-size: .92rem;
   font-weight: 620;

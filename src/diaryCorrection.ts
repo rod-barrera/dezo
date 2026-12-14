@@ -1,10 +1,11 @@
 import {
-  dayTypeAdjustment, formatNumberInput, goalStateForDate, isCivilDate, todayKey, withDayTypeAdjustment, withNutritionTarget,
+  dayTypeAdjustment, formatNumberInput, goalStateForDate, habitualDayType, isCivilDate, programmedNutritionTargets, requireEditableDiaryDate, setDayTypeAdjustment, todayKey,
+  withCalorieTarget, withDayTypeAdjustment, withNutritionTarget,
   type AppData, type DiaryChange, type DiaryCorrection, type GoalKind, type GoalTargets, type Meal, type MealEntry, type SupplementIntake,
 } from './model.ts'
 
 export const dayTypeLabels = { training: 'Entreno', rest: 'Descanso' }
-export const targetFields = [
+const targetFields = [
   { key: 'calories', label: 'Calorías', unit: 'kcal' },
   { key: 'protein', label: 'Proteínas', unit: 'g' },
   { key: 'carbs', label: 'Carbohidratos', unit: 'g' },
@@ -13,6 +14,27 @@ export const targetFields = [
 
 export function diaryDayType(data: AppData, date: string): GoalKind | undefined {
   return dayTypeAdjustment(data, date) ?? goalStateForDate(data, date).dayKind
+}
+
+export function diaryDayTypeSwitch(data: AppData, date: string, drafting: boolean) {
+  const { goal, presets, dayKind } = goalStateForDate(data, date)
+  const adjustment = drafting ? dayTypeAdjustment(data, date) : undefined
+  const kind = drafting ? adjustment ?? dayKind : goal?.preset === 'daily' ? undefined : goal?.preset
+  if (!kind) return undefined
+  const alternative = kind === 'training' ? 'rest' : 'training'
+  return presets?.[alternative] || adjustment ? { kind, alternative } as const : undefined
+}
+
+export function changeDiaryDayType(data: AppData, date: string, expected: GoalKind, drafting: boolean, now = new Date()): AppData {
+  const today = todayKey(now)
+  if (drafting) {
+    if (!isCivilDate(date) || date >= today) throw new Error('Elige un día anterior a hoy.')
+  } else requireEditableDiaryDate(date, today)
+
+  const change = diaryDayTypeSwitch(data, date, drafting)
+  if (!change || change.kind !== expected) throw new Error('El tipo de día cambió. Vuelve a intentarlo.')
+  const target = change.alternative === habitualDayType(data, date) ? null : change.alternative
+  return drafting ? withDayTypeAdjustment(data, date, target) : setDayTypeAdjustment(data, date, target, now)
 }
 
 function byDate<T extends { date: string }>(items: T[], date: string) {
@@ -54,10 +76,14 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
   add('Tipo de día', type(original), type(draft))
   const oldGoal = goal(original)
   const newGoal = goal(draft)
-  function origin(data: AppData, target?: GoalTargets) {
-    return data.nutritionByDate?.[date] ? 'Meta del día' : target ? 'Meta programada' : 'Sin meta'
+  function origin(data: AppData) {
+    return data.nutritionByDate?.[date] ? 'Meta del día' : programmedNutritionTargets(data, date) ? 'Meta programada' : 'Sin meta'
   }
-  add('Origen de la meta', origin(original, oldGoal), origin(draft, newGoal))
+  add('Origen de la meta', origin(original), origin(draft))
+  if (original.caloriesByDate?.[date] !== draft.caloriesByDate?.[date] && oldGoal?.calories === newGoal?.calories) {
+    add('Origen de las kcal', original.caloriesByDate?.[date] ? 'Ajuste de kcal' : origin(original),
+      draft.caloriesByDate?.[date] ? 'Ajuste de kcal' : origin(draft))
+  }
   for (const { key, label, unit } of targetFields) {
     const before = oldGoal?.[key]
     const after = newGoal?.[key]
@@ -111,7 +137,7 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
 function savedValues(data: AppData, date: string) {
   const goal = goalStateForDate(data, date)
   return [byDate(data.meals, date), byDate(data.supplements?.intakes ?? [], date), data.dailyGoals[date], data.dayOverrides?.[date],
-    data.nutritionByDate?.[date], goal.plan, goal.rule, goal.goal, goal.presets]
+    data.nutritionByDate?.[date], data.caloriesByDate?.[date], goal.plan, goal.rule, goal.goal, goal.presets]
 }
 
 export function commitDiaryCorrection(current: AppData, original: AppData, draft: AppData, date: string, now = new Date()): AppData {
@@ -134,6 +160,9 @@ export function commitDiaryCorrection(current: AppData, original: AppData, draft
   }
   if (JSON.stringify(original.nutritionByDate?.[date]) !== JSON.stringify(draft.nutritionByDate?.[date])) {
     next = withNutritionTarget(next, date, draft.nutritionByDate?.[date] ?? null)
+  }
+  if (original.caloriesByDate?.[date] !== draft.caloriesByDate?.[date]) {
+    next = withCalorieTarget(next, date, draft.caloriesByDate?.[date] ?? null)
   }
   return {
     ...next,

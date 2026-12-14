@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { appDataSchema, createBackup, readBackup } from '../src/backup.ts'
-import { commitDiaryCorrection, diaryCorrectionHistory, diaryDayType, reviewDiaryCorrection } from '../src/diaryCorrection.ts'
-import { emptyData, goalStateForDate, setNutritionForDate, withDayTypeAdjustment, withNutritionTarget, type AppData, type Meal } from '../src/model.ts'
+import { changeDiaryDayType, commitDiaryCorrection, diaryCorrectionHistory, diaryDayType, diaryDayTypeSwitch, reviewDiaryCorrection } from '../src/diaryCorrection.ts'
+import { emptyData, goalStateForDate, setNutritionForDate, withCalorieTarget, withDayTypeAdjustment, withNutritionTarget, type AppData, type Meal } from '../src/model.ts'
 
 const date = '2026-12-11'
 const today = '2026-12-12'
@@ -69,4 +69,54 @@ test('los respaldos anteriores conservan las metas, las fichas y el historial, c
   assert.deepEqual(migrated.dayTypeHistory, original.dayTypeHistory)
   assert.deepEqual(appDataSchema.parse(oldData), migrated)
   assert.throws(() => setNutritionForDate(migrated, date, { calories: 2100 }, today), /Hoy y Mañana/)
+})
+
+function scheduledDays(): AppData {
+  return {
+    ...emptyData(),
+    goalPlans: { [date]: { changes: {
+      dayType: { mode: 'weekly', days: {} },
+      nutrition: { mode: 'by-day', presets: { training: { calories: 2200, protein: 160 }, rest: { calories: 1800, protein: 140 } } },
+    } } },
+  }
+}
+
+test('el toque de Entreno y Descanso guarda hoy y pasa por el borrador en el historial', () => {
+  const original = scheduledDays()
+  assert.deepEqual(diaryDayTypeSwitch(original, today, false), { kind: 'rest', alternative: 'training' })
+  const switchedToday = changeDiaryDayType(original, today, 'rest', false, now)
+  assert.equal(goalStateForDate(switchedToday, today).goal?.targets.calories, 2200)
+  assert.deepEqual(switchedToday.dayTypeHistory?.[today], [{ at: now.toISOString(), before: 'rest', after: 'training', removed: false }])
+  assert.throws(() => changeDiaryDayType(original, date, 'rest', false, now), /registros de Hoy y Mañana/)
+  assert.throws(() => changeDiaryDayType(switchedToday, today, 'rest', false, now), /cambió/)
+
+  const draft = changeDiaryDayType(original, date, 'rest', true, now)
+  assert.equal(diaryDayType(original, date), 'rest')
+  assert.equal(diaryDayType(draft, date), 'training')
+  assert.deepEqual(reviewDiaryCorrection(original, changeDiaryDayType(draft, date, 'training', true, now), date), [])
+  const committed = commitDiaryCorrection(original, original, draft, date, now)
+  assert.deepEqual(committed.diaryCorrections?.[date]?.[0]?.changes[0], { label: 'Tipo de día', before: 'Descanso', after: 'Entreno · Ajuste' })
+  assert.equal(diaryDayType(committed, today), 'rest')
+})
+
+test('editar solo las kcal deja los macros vinculados a la pauta o a la meta del día', () => {
+  const original = scheduledDays()
+  const draft = withCalorieTarget(original, date, 2050)
+  const changes = reviewDiaryCorrection(original, draft, date)
+  assert.deepEqual(changes, [{ label: 'Meta de calorías', before: '1800 kcal', after: '2050 kcal' }])
+  const withTraining = changeDiaryDayType(draft, date, 'rest', true, now)
+  assert.deepEqual(goalStateForDate(draft, date).goal?.targets, { calories: 2050, protein: 140 })
+  assert.deepEqual(goalStateForDate(withTraining, date).goal?.targets, { calories: 2050, protein: 160 })
+  const saved = commitDiaryCorrection(original, original, withTraining, date, now)
+  assert.equal(saved.caloriesByDate?.[date], 2050)
+  assert.equal(saved.nutritionByDate, undefined)
+  assert.equal(goalStateForDate(saved, today).goal?.targets.calories, 1800)
+  assert.deepEqual(readBackup(JSON.stringify(createBackup(saved))).data, saved)
+  const removed = commitDiaryCorrection(saved, saved, withCalorieTarget(saved, date, null), date, now)
+  assert.deepEqual(goalStateForDate(removed, date).goal?.targets, { calories: 2200, protein: 160 })
+
+  const legacy = withNutritionTarget(original, date, { calories: 1700, carbs: 220 })
+  assert.deepEqual(readBackup(JSON.stringify({ ...createBackup(legacy), version: 12 })).data, legacy)
+  assert.deepEqual(goalStateForDate(withCalorieTarget(legacy, date, 2050), date).goal?.targets, { calories: 2050, carbs: 220 })
+  assert.deepEqual(goalStateForDate(withCalorieTarget(emptyData(), date, 1950), date).goal?.targets, { calories: 1950 })
 })
