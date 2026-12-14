@@ -264,11 +264,11 @@ test("el respaldo conserva los vínculos y rechaza referencias, fechas o version
   }];
   const backup = createBackup(data, new Date("2026-12-06T15:21:00Z"));
 
-  assert.equal(backup.version, 14);
+  assert.equal(backup.version, 15);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 3 })), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 2 })), backup);
-  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 15 })), /incompatible/);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 16 })), /incompatible/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 1 })), /inválidos/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, data: { ...data, foods: [] } })), /inválidos/);
   const meals = [{ ...data.meals[0], date: "2026-02-29" }];
@@ -296,7 +296,7 @@ test("los datos y respaldos antiguos conservan los gramos de cada comida y plant
   for (const item of [...migrated.meals, ...migrated.templates]) {
     assert.deepEqual(item.entries, [{ id: legacyEntry.id, foodId: yogurt.id, quantity: 125.5, unit: "g" }]);
   }
-  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 14, data: migrated });
+  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 15, data: migrated });
   assert.deepEqual(appDataSchema.parse(migrated), migrated);
 });
 
@@ -496,11 +496,10 @@ test('las metas de un día tienen prioridad en su fecha y se guardan por separad
   assert.equal(appDataSchema.safeParse({ ...both, nutritionByDate: { [today]: { calories: 0 } } }).success, false);
 });
 
-test('un ajuste de Entreno o Descanso afecta solo a su fecha y registra el cambio y su retiro', () => {
+test('un ajuste de Entreno o Descanso afecta solo a su fecha y al quitarlo se recupera la pauta', () => {
   const today = '2026-12-12';
   const tomorrow = '2026-12-13';
   const now = new Date(2026, 11, 12, 9);
-  const later = new Date(2026, 11, 12, 12);
   const presets = { training: { calories: 2500 }, rest: { calories: 1900 } };
   const nutrition = { mode: 'by-day', presets } as const;
   const scheduled = setGoalPlan(emptyData(), today, { changes: {
@@ -508,7 +507,7 @@ test('un ajuste de Entreno o Descanso afecta solo a su fecha y registra el cambi
   } }, today);
   const oneDay = setNutritionForDate(scheduled, tomorrow, { calories: 2100 }, today);
   const adjusted = setDayTypeAdjustment(oneDay, tomorrow, 'training', now);
-  const removed = setDayTypeAdjustment(adjusted, tomorrow, null, later);
+  const removed = setDayTypeAdjustment(adjusted, tomorrow, null, now);
 
   assert.equal(dayTypeAdjustment(adjusted, tomorrow), 'training');
   assert.equal(habitualDayType(adjusted, tomorrow), 'rest');
@@ -517,10 +516,6 @@ test('un ajuste de Entreno o Descanso afecta solo a su fecha y registra el cambi
   assert.deepEqual(adjusted.goalPlans, scheduled.goalPlans);
   assert.deepEqual(goalStateForDate(removed, tomorrow).goal, { preset: 'rest', targets: { calories: 2100 } });
   assert.equal(dayTypeAdjustment(removed, tomorrow), undefined);
-  assert.deepEqual(removed.dayTypeHistory?.[tomorrow], [
-    { at: now.toISOString(), before: 'rest', after: 'training', removed: false },
-    { at: later.toISOString(), before: 'training', after: 'rest', removed: true },
-  ]);
   assert.throws(() => setDayTypeAdjustment(adjusted, '2026-12-11', 'training', now), /desde hoy/);
   assert.throws(() => setDayTypeAdjustment(emptyData(), tomorrow, 'rest', now), /metas por tipo/);
   assert.deepEqual(readBackup(JSON.stringify(createBackup(removed))).data, removed);

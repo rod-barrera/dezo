@@ -15,7 +15,6 @@ function dataForCorrection(): AppData {
     foods: [{ id: 'oats', name: 'Avena', unit: 'g', nutrition: { calories: 350, protein: 10, fat: 5, carbs: 55, sugar: 0, sodium: 0 } }],
     meals: [meal, { id: 'snack', name: 'Colación', date, time: '16:00', entries: [] }],
     dayOverrides: { [date]: 'rest' },
-    dayTypeHistory: { [date]: [{ at: '2026-12-10T18:00:00.000Z', before: null, after: 'rest', removed: false }] },
     nutritionByDate: { [date]: { calories: 1800, protein: 140 } },
     supplements: { catalog: [{ id: 'zinc', name: 'Zinc' }, { id: 'mag', name: 'Magnesio' }], intakes: [{ id: 'z1', supplementId: 'zinc', date, time: null }] },
   }
@@ -64,21 +63,25 @@ test('los respaldos anteriores conservan las metas y las fichas, con los días p
   const migrated = readBackup(JSON.stringify(backup)).data
   assert.deepEqual(migrated.diaryPreferences, { lockUsedFoods: false })
   assert.deepEqual(migrated.nutritionByDate, original.nutritionByDate)
-  assert.deepEqual(migrated.dayTypeHistory, original.dayTypeHistory)
+  assert.deepEqual(migrated.dayOverrides, original.dayOverrides)
   assert.deepEqual(appDataSchema.parse(oldData), migrated)
   assert.throws(() => setNutritionForDate(migrated, date, { calories: 2100 }, today), /Hoy y Mañana/)
 })
 
-test('los respaldos de versiones 12 y 13 recuperan el estado final y descartan el campo retirado', () => {
+test('los respaldos de versiones 10 a 14 recuperan las asignaciones finales y descartan los campos retirados', () => {
   const original = dataForCorrection()
+  original.dailyGoals[today] = { preset: 'training', targets: { calories: 2300 }, manual: true }
+  const dayTypeHistory = { [date]: [{ at: now.toISOString(), before: 'training', after: 'rest', removed: false }] }
   const diaryCorrections = { [date]: [{ at: now.toISOString(), changes: [{ label: 'Desayuno · Avena', before: '40 g', after: '50 g' }] }] }
-  for (const version of [12, 13]) {
-    const state = version === 13 ? withCalorieTarget(original, date, 1850) : original
-    const oldData = { ...state, diaryCorrections }
+  for (const version of [10, 11, 12, 13, 14]) {
+    const state = version >= 13 ? withCalorieTarget(original, date, 1850) : original
+    const oldData = { ...state, dayTypeHistory, ...(version === 12 || version === 13 ? { diaryCorrections } : {}) }
     const backup = createBackup(state, now)
     const restored = readBackup(JSON.stringify({ ...backup, version, data: oldData }))
 
     assert.deepEqual(restored, backup)
+    assert.equal(diaryDayType(restored.data, date), 'rest')
+    assert.equal(diaryDayType(restored.data, today), 'training')
     assert.deepEqual(migrateDiaryState(oldData), state)
     assert.equal(migrateDiaryState(state), state)
     assert.deepEqual(createBackup(oldData, now), backup)
@@ -101,7 +104,7 @@ test('el toque de Entreno y Descanso guarda hoy y pasa por el borrador en días 
   assert.deepEqual(diaryDayTypeSwitch(original, today, false), { kind: 'rest', alternative: 'training' })
   const switchedToday = changeDiaryDayType(original, today, 'rest', false, now)
   assert.equal(goalStateForDate(switchedToday, today).goal?.targets.calories, 2200)
-  assert.deepEqual(switchedToday.dayTypeHistory?.[today], [{ at: now.toISOString(), before: 'rest', after: 'training', removed: false }])
+  assert.equal(switchedToday.dayOverrides?.[today], 'training')
   assert.throws(() => changeDiaryDayType(original, date, 'rest', false, now), /registros de Hoy y Mañana/)
   assert.throws(() => changeDiaryDayType(switchedToday, today, 'rest', false, now), /cambió/)
 

@@ -13,7 +13,6 @@ const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado
 const shortDays = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']
 const shortDate = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'UTC' })
 const adjustmentDate = new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const historyTime = new Intl.DateTimeFormat('es-CL', { dateStyle: 'short', timeStyle: 'short' })
 const singleGoalLabel = 'Meta única'
 const dayTypeLabels = { training: 'Entreno', rest: 'Descanso' }
 const calorieField = { key: 'calories', label: 'Calorías', unit: 'kcal' } as const
@@ -142,22 +141,6 @@ function AdjustmentList({ entries, label, onOpen }: {
   </ul>
 }
 
-function DayTypeHistory({ changes, today }: { changes: AppData['dayTypeHistory']; today: string }) {
-  const records = Object.entries(changes ?? {}).filter(([date]) => date >= today).flatMap(([date, items]) => items.map((item, index) => ({ ...item, date, index })))
-    .sort((left, right) => right.at.localeCompare(left.at))
-  if (!records.length) return null
-  return <details className="planning-history">
-    <summary>Historial de cambios</summary>
-    <ul className="planning-summary-list" aria-label="Cambios de Entreno y Descanso">
-      {records.map(({ date, index, at, before, after, removed }) => <li key={`${date}-${index}`}>
-        <time dateTime={date}>{shortDate.format(civilDateAsUTC(date))}</time>
-        <span>{removed && 'Ajuste quitado · '}{before ? dayTypeLabels[before] : 'Sin asignar'} → {after ? dayTypeLabels[after] : 'Sin asignar'}</span>
-        <time className="muted planning-caption" dateTime={at}>{historyTime.format(new Date(at))}</time>
-      </li>)}
-    </ul>
-  </details>
-}
-
 export function GoalPlanning({ data, update, today }: PlanningProps) {
   const [editing, setEditing] = useState<{ date: string; section: EditorSection } | null>(null)
   const [notice, setNotice] = useState('')
@@ -215,7 +198,6 @@ export function GoalPlanning({ data, update, today }: PlanningProps) {
             <button type="button" className="planning-action" onClick={() => edit(today, 'dayTypeAdjustment')}><Plus size={15} aria-hidden="true" />Ajustar un día</button>
           </div>
           <AdjustmentList entries={oneDayTypes} label="Ajustes de Entreno y Descanso" onOpen={(date) => edit(date, 'dayTypeAdjustment')} />
-          <DayTypeHistory changes={data.dayTypeHistory} today={today} />
         </div>
       </section>
       <section className="panel planning-block" aria-label="Calorías y macros">

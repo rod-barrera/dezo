@@ -73,7 +73,6 @@ export type SupplementLogData = {
 };
 
 export type GoalKind = "training" | "rest";
-export type DayTypeChange = { at: string; before: GoalKind | null; after: GoalKind | null; removed: boolean };
 export type DiaryChange = { label: string; before: string | null; after: string | null };
 export type GoalTargets = { calories: number; protein?: number; carbs?: number; fat?: number };
 export type DailyGoal = { preset: GoalKind; targets: GoalTargets; manual?: boolean };
@@ -109,7 +108,6 @@ export type AppData = {
   nutritionByDate?: Record<string, GoalTargets>;
   caloriesByDate?: Record<string, number>;
   dayOverrides?: Record<string, GoalKind>;
-  dayTypeHistory?: Record<string, DayTypeChange[]>;
   currentWeightKg: number | null;
   profile?: { name?: string; heightCm?: number };
   diaryPreferences?: DiaryPreferences;
@@ -315,14 +313,7 @@ export function setDayTypeAdjustment(data: AppData, date: string, kind: GoalKind
   if (!isCivilDate(date) || date < todayKey(now)) throw new Error('Elige una fecha desde hoy.');
   const current = scheduledGoalState(data, date);
   if (kind && !current.presets?.[kind]) throw new Error('Elige una fecha con metas por tipo de día.');
-  if ((dayTypeAdjustment(data, date) ?? null) === kind) return data;
-
-  const next = withDayTypeAdjustment(data, date, kind);
-  const change: DayTypeChange = {
-    at: now.toISOString(), before: current.dayKind ?? null,
-    after: scheduledGoalState(next, date).dayKind ?? null, removed: kind === null,
-  };
-  return { ...next, dayTypeHistory: { ...data.dayTypeHistory, [date]: [...(data.dayTypeHistory?.[date] ?? []), change] } };
+  return withDayTypeAdjustment(data, date, kind);
 }
 
 export function withDayTypeAdjustment(data: AppData, date: string, kind: GoalKind | null): AppData {

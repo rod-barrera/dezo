@@ -53,13 +53,26 @@
 .diary-day-lock[aria-pressed='true'] { color: var(--text); background: var(--surface-raised); }
 
 .diary-correction-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .25rem .5rem;
+  display: grid;
+  gap: .2rem;
 }
 
-.diary-correction-bar > [role='status'] { margin-inline-end: auto; }
+.diary-correction-bar > [role='status'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .7rem;
+  text-align: center;
+}
+
+.diary-correction-bar > [role='status']::before,
+.diary-correction-bar > [role='status']::after {
+  content: '';
+  height: 1px;
+  background: var(--border);
+}
+
+.diary-correction-bar > button { justify-self: end; }
 
 .diary-date-short,
 .diary-date-year {

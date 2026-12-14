@@ -133,11 +133,6 @@ const diaryPreferencesDataSchema = profileDataSchema.safeExtend({
 const nutritionByDateDataSchema = diaryPreferencesDataSchema.safeExtend({
   nutritionByDate: z.record(date, targets).optional(),
 });
-const dayTypeHistoryDataSchema = nutritionByDateDataSchema.safeExtend({
-  dayTypeHistory: z.record(date, z.array(z.strictObject({
-    at: z.iso.datetime(), before: goalKind.nullable(), after: goalKind.nullable(), removed: z.boolean(),
-  }))).optional(),
-});
 const foodValues = foodFields.pick({ name: true, brand: true, nutrition: true }).extend({ unit });
 const versionedFood = food.safeExtend({
   familyId: id.optional(),
@@ -147,7 +142,7 @@ const versionedFood = food.safeExtend({
   })).optional(),
 });
 const foodLockPreferences = diaryPreferencesDataSchema.shape.diaryPreferences.unwrap().extend({ lockUsedFoods: z.boolean().optional() });
-const versionedDataSchema = dayTypeHistoryDataSchema.safeExtend({
+const versionedDataSchema = nutritionByDateDataSchema.safeExtend({
   foods: z.array(versionedFood).refine((foods) => {
     const originals = new Set<string>();
     return foods.every((food) => {
@@ -171,8 +166,8 @@ const snapshotSchema = diaryDataSchema.safeExtend({
 });
 
 export function migrateDiaryState(value: unknown): unknown {
-  if (value === null || typeof value !== 'object' || !('diaryCorrections' in value)) return value;
-  const { diaryCorrections: _discarded, ...snapshot } = value;
+  if (value === null || typeof value !== 'object' || !('diaryCorrections' in value || 'dayTypeHistory' in value)) return value;
+  const { diaryCorrections: _diary, dayTypeHistory: _dayType, ...snapshot } = value as Record<string, unknown>;
   return snapshot;
 }
 
@@ -193,12 +188,12 @@ const backupFields = z.strictObject({
   app: z.literal("dezo"),
   exportedAt: z.iso.datetime(),
 });
-const backupVersion = 14;
+const backupVersion = 15;
 const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: snapshotSchema });
-const calorieTargetBackupSchema = backupFields.extend({ version: z.literal(13), data: z.preprocess(migrateDiaryState, snapshotSchema) });
+const calorieTargetBackupSchema = backupFields.extend({ version: z.literal([13, 14]), data: z.preprocess(migrateDiaryState, snapshotSchema) });
 const diaryBackupSchema = backupFields.extend({ version: z.literal(12), data: z.preprocess(migrateDiaryState, diaryDataSchema) });
-const foodVersionsBackupSchema = backupFields.extend({ version: z.literal(11), data: versionedDataMigration });
-const dayTypeHistoryBackupSchema = backupFields.extend({ version: z.literal(10), data: dayTypeHistoryDataSchema });
+const foodVersionsBackupSchema = backupFields.extend({ version: z.literal(11), data: z.preprocess(migrateDiaryState, versionedDataMigration) });
+const datedDayTypeBackupSchema = backupFields.extend({ version: z.literal(10), data: z.preprocess(migrateDiaryState, nutritionByDateDataSchema) });
 const nutritionByDateBackupSchema = backupFields.extend({ version: z.literal(9), data: nutritionByDateDataSchema });
 const diaryPreferencesBackupSchema = backupFields.extend({ version: z.literal(8), data: diaryPreferencesDataSchema });
 const profileBackupSchema = backupFields.extend({ version: z.literal(7), data: profileDataSchema });
@@ -208,7 +203,7 @@ const supplementBackupSchema = backupFields.extend({ version: z.literal(4), data
 const scheduledBackupSchema = backupFields.extend({ version: z.literal(3), data: scheduledDataSchema });
 const portionBackupSchema = backupFields.extend({ version: z.literal(2), data: currentDataSchema });
 const legacyBackupSchema = backupFields.extend({ version: z.literal(1), data: legacyDataSchema });
-const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, calorieTargetBackupSchema, diaryBackupSchema, foodVersionsBackupSchema, dayTypeHistoryBackupSchema, nutritionByDateBackupSchema, diaryPreferencesBackupSchema, profileBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
+const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, calorieTargetBackupSchema, diaryBackupSchema, foodVersionsBackupSchema, datedDayTypeBackupSchema, nutritionByDateBackupSchema, diaryPreferencesBackupSchema, profileBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
 
 export type Backup = z.infer<typeof currentBackupSchema>;
 

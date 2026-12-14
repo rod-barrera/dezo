@@ -37,9 +37,6 @@
 .planning-adjustment-row strong { font-weight: 580; }
 .planning-adjustment-row > svg { color: var(--muted); }
 .planning-adjustment-row:hover { background: var(--surface-raised); }
-.planning-history { border-top: 1px solid var(--border); }
-.planning-history summary { display: list-item; padding-block: .8rem; cursor: pointer; font-size: .83rem; color: var(--muted); }
-.planning-history li { display: grid; gap: .12rem; padding-block: .45rem; }
 
 .planning-week {
   display: grid;
