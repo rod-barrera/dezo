@@ -49,7 +49,6 @@ La versión compilada sirve la app bajo la ruta `/dezo/`. El flujo de GitHub Act
 
 - El candado del Diario abre un borrador para una sola fecha y habilita los mismos controles de comidas y suplementos que en **Hoy**. Cuando el día tiene un tipo asignado y el otro está disponible, se puede alternar **Entreno** y **Descanso** con un toque. Un lápiz junto al total permite ajustar solo la meta de kcal. Los objetivos de macros siguen la meta del día o la pauta que les corresponda.
 - **Listo** aplica los datos al borrador. Al tocar el candado abierto, elegir **Revisar cambios** o intentar salir del día, la revisión muestra los valores anteriores y nuevos, incluidas las altas y las eliminaciones. **Guardar y bloquear** confirma juntos los cambios, **Seguir editando** vuelve al borrador y **Descartar cambios** recupera el registro guardado.
-- **Historial** muestra las correcciones de esa fecha, agrupadas por el momento del guardado. Incluye los ajustes de Entreno y Descanso guardados antes de esta función. Las versiones de las fichas nutricionales se administran en **Mis alimentos**.
 - Si se elige copiar o guardar una comida como plantilla mientras el día está desbloqueado, primero se resuelve el borrador. La copia o plantilla toma los alimentos de la comida guardada.
 
 ### Bitácora de suplementos
@@ -158,7 +157,7 @@ El repositorio público contiene el código de Dezo. Los datos personales se reg
 - Mantener la interfaz, las reglas de cálculo y el acceso a IndexedDB en módulos identificables. El modelo incluye alimentos, comidas y entradas, plantillas y sus alimentos, perfiles de meta, metas por fecha y perfil personal.
 - Usar identificadores estables y guardar las fechas del diario como fechas civiles locales. El cálculo de cada nutriente es `valor por 100 × cantidad consumida / 100`, usando gramos o mililitros según la ficha. La unidad se guarda también en cada entrada y el redondeo se aplica al mostrar.
 - Guardar copias, correcciones del Diario y cambios de programación en transacciones completas. Añadir versiones al esquema local para actualizar la app conservando registros existentes.
-- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos nuevos usan la versión 13 e incluyen los ajustes de kcal por fecha y el historial de correcciones. Se pueden restaurar respaldos de las versiones 1 a 12.
+- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos usan la versión 13 e incluyen los ajustes de kcal por fecha y las correcciones antiguas que se guardaron con historial. Se pueden restaurar respaldos de las versiones 1 a 13.
 
 ## Orden de trabajo
 

@@ -3,13 +3,12 @@ import type { FormEvent } from 'react'
 import { civilDateAsUTC } from '../calendar'
 import {
   formatNumberInput, goalStateForDate, parseNumber, withCalorieTarget,
-  type AppData, type DiaryChange, type DiaryCorrection, type UpdateData,
+  type AppData, type DiaryChange, type UpdateData,
 } from '../model'
 import { AppDialog } from './AppDialog'
 import './diary-corrections.css'
 
 const dateFormatter = new Intl.DateTimeFormat('es-CL', { dateStyle: 'long', timeZone: 'UTC' })
-const historyFormatter = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short' })
 
 function Changes({ changes }: { changes: DiaryChange[] }) {
   return <ul className="diary-correction-changes" aria-label="Cambios">
@@ -37,18 +36,6 @@ export function DiaryCorrectionReview({ date, changes, saving, error, onSave, on
         <button type="button" className="button quiet" disabled={saving} onClick={onContinue}>Seguir editando</button>
         <button type="button" className="button danger-outline" disabled={saving} onClick={onDiscard}>Descartar cambios</button>
       </div>
-    </div>
-  </AppDialog>
-}
-
-export function DiaryCorrectionHistory({ date, history, onClose }: { date: string; history: DiaryCorrection[]; onClose: () => void }) {
-  return <AppDialog title="Historial de cambios" onClose={onClose}>
-    <div className="stack">
-      <time className="muted" dateTime={date}>{dateFormatter.format(civilDateAsUTC(date))}</time>
-      {history.map(({ at, changes }, index) => <details className="diary-correction-history" key={`${at}-${index}`} open={index === 0}>
-        <summary><time dateTime={at}>{historyFormatter.format(new Date(at))}</time></summary>
-        <Changes changes={changes} />
-      </details>)}
     </div>
   </AppDialog>
 }

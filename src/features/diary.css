@@ -55,17 +55,11 @@
 .diary-correction-bar {
   display: flex;
   align-items: center;
-  gap: .25rem;
-}
-
-.diary-correction-bar {
-  justify-content: flex-end;
   flex-wrap: wrap;
-  column-gap: .5rem;
+  gap: .25rem .5rem;
 }
 
 .diary-correction-bar > [role='status'] { margin-inline-end: auto; }
-.diary-correction-bar button { display: inline-flex; align-items: center; gap: .3rem; }
 
 .diary-date-short,
 .diary-date-year {

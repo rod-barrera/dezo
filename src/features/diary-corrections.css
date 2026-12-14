@@ -40,12 +40,3 @@
 
 .diary-review-actions .primary { flex: 1 0 100%; }
 .diary-review-actions button:not(.primary) { flex: 1; }
-
-.diary-correction-history {
-  padding: .6rem;
-  border: 1px solid var(--border);
-  border-radius: .6rem;
-}
-
-.diary-correction-history summary { cursor: pointer; }
-.diary-correction-history .diary-correction-changes { margin-top: .55rem; }

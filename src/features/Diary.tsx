@@ -1,17 +1,17 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
-import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Flame, History, Lock, LockOpen, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Flame, Lock, LockOpen, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import {
   automaticDiaryTime, calculateNutrition, compareDiaryTimes, createId, foodFamilyId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isDiaryDateEditable, isValidTime, parseNumber, requireEditableDiaryDate, searchableName, selectableFoods,
 } from '../model'
 import type { AppData, Food, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
 import { countLoggingStreak, shiftCivilDate } from '../calendar'
-import { changeDiaryDayType, diaryCorrectionHistory, diaryDayType, diaryDayTypeSwitch, dayTypeLabels } from '../diaryCorrection'
+import { changeDiaryDayType, diaryDayType, diaryDayTypeSwitch, dayTypeLabels } from '../diaryCorrection'
 import { AppDialog as DiaryDialog } from './AppDialog'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { DiaryCalendar } from './DiaryCalendar'
 import { DiaryDestination } from './DiaryDestination'
-import { DiaryCalorieCorrection, DiaryCorrectionHistory } from './DiaryCorrectionDialogs'
+import { DiaryCalorieCorrection } from './DiaryCorrectionDialogs'
 import { DiaryTimeField } from './DiaryTimeField'
 import { OptionalField } from './OptionalField'
 import { SupplementDiary } from './SupplementDiary'
@@ -601,7 +601,7 @@ type DiaryOverlay = DiaryMealAction
   | { kind: 'meal'; meal?: Meal }
   | { kind: 'append' | 'delete'; meal: Meal }
   | { kind: 'quantity'; meal: Meal; entry: MealEntry }
-  | { kind: 'calories' | 'history' }
+  | { kind: 'calories' }
 
 type DaySwipe = {
   id: number
@@ -649,7 +649,6 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   const dayGoals = goalStateForDate(data, date)
   const editable = isDiaryDateEditable(date, today) || drafting
   const past = date < today
-  const history = past ? diaryCorrectionHistory(data, date) : []
   const DayLock = drafting ? LockOpen : Lock
   const relativeDate = today === date ? 'Hoy' : date === shiftCivilDate(today, -1) ? 'Ayer' : date === shiftCivilDate(today, 1) ? 'Mañana' : null
   const year = date.slice(0, 4)
@@ -812,11 +811,8 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           <DiaryCalendar date={date} today={today} loggedDates={loggedDates} setDate={setDate} />
           <DiaryStreakCount today={today} loggedDates={loggedDates} />
         </header>
-        {(drafting || history.length > 0) && <div className="diary-correction-bar">
-          {drafting && <span className="muted diary-caption" role="status">Día desbloqueado</span>}
-          {history.length > 0 && <button type="button" className="diary-text-button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'history' })}>
-            <History size={15} aria-hidden="true" /> Historial
-          </button>}
+        {drafting && <div className="diary-correction-bar">
+          <span className="muted diary-caption" role="status">Día desbloqueado</span>
           {hasChanges && <button type="button" className="diary-text-button" aria-haspopup="dialog" onClick={onToggleDayLock}>Revisar cambios</button>}
         </div>}
 
@@ -910,7 +906,6 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
         />
       </DiaryDialog>}
       {drafting && overlay?.kind === 'calories' && <DiaryCalorieCorrection data={data} date={date} update={update} onClose={close} />}
-      {overlay?.kind === 'history' && <DiaryCorrectionHistory date={date} history={history} onClose={close} />}
     </div>
   )
 }

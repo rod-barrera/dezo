@@ -1,7 +1,7 @@
 import {
   dayTypeAdjustment, formatNumberInput, goalStateForDate, habitualDayType, isCivilDate, programmedNutritionTargets, requireEditableDiaryDate, setDayTypeAdjustment, todayKey,
   withCalorieTarget, withDayTypeAdjustment, withNutritionTarget,
-  type AppData, type DiaryChange, type DiaryCorrection, type GoalKind, type GoalTargets, type Meal, type MealEntry, type SupplementIntake,
+  type AppData, type DiaryChange, type GoalKind, type GoalTargets, type Meal, type MealEntry, type SupplementIntake,
 } from './model.ts'
 
 export const dayTypeLabels = { training: 'Entreno', rest: 'Descanso' }
@@ -142,8 +142,7 @@ function savedValues(data: AppData, date: string) {
 
 export function commitDiaryCorrection(current: AppData, original: AppData, draft: AppData, date: string, now = new Date()): AppData {
   if (!isCivilDate(date) || date >= todayKey(now)) throw new Error('Elige un día anterior a hoy.')
-  const changes = reviewDiaryCorrection(original, draft, date)
-  if (!changes.length) return current
+  if (!reviewDiaryCorrection(original, draft, date).length) return current
   const meals = byDate(draft.meals, date)
   const intakes = byDate(draft.supplements?.intakes ?? [], date)
   const foodIds = new Set([...byDate(original.meals, date), ...meals].flatMap(({ entries }) => entries.map(({ foodId }) => foodId)))
@@ -168,14 +167,5 @@ export function commitDiaryCorrection(current: AppData, original: AppData, draft
     ...next,
     meals: replaceDate(current.meals, meals, date),
     ...(current.supplements && { supplements: { ...current.supplements, intakes: replaceDate(current.supplements.intakes, intakes, date) } }),
-    diaryCorrections: { ...current.diaryCorrections, [date]: [...(current.diaryCorrections?.[date] ?? []), { at: now.toISOString(), changes }] },
   }
-}
-
-export function diaryCorrectionHistory(data: AppData, date: string): DiaryCorrection[] {
-  const oldDayTypes = (data.dayTypeHistory?.[date] ?? []).map(({ at, before, after, removed }) => ({
-    at,
-    changes: [{ label: removed ? 'Tipo de día · Ajuste quitado' : 'Tipo de día', before: before && dayTypeLabels[before], after: after && dayTypeLabels[after] }],
-  }))
-  return [...oldDayTypes, ...(data.diaryCorrections?.[date] ?? [])].reverse().sort((a, b) => b.at.localeCompare(a.at))
 }
