@@ -75,7 +75,6 @@ export type SupplementLogData = {
 export type GoalKind = "training" | "rest";
 export type DayTypeChange = { at: string; before: GoalKind | null; after: GoalKind | null; removed: boolean };
 export type DiaryChange = { label: string; before: string | null; after: string | null };
-export type DiaryCorrection = { at: string; changes: DiaryChange[] };
 export type GoalTargets = { calories: number; protein?: number; carbs?: number; fat?: number };
 export type DailyGoal = { preset: GoalKind; targets: GoalTargets; manual?: boolean };
 export type GoalRule =
@@ -111,7 +110,6 @@ export type AppData = {
   caloriesByDate?: Record<string, number>;
   dayOverrides?: Record<string, GoalKind>;
   dayTypeHistory?: Record<string, DayTypeChange[]>;
-  diaryCorrections?: Record<string, DiaryCorrection[]>;
   currentWeightKg: number | null;
   profile?: { name?: string; heightCm?: number };
   diaryPreferences?: DiaryPreferences;

@@ -157,7 +157,7 @@ El repositorio público contiene el código de Dezo. Los datos personales se reg
 - Mantener la interfaz, las reglas de cálculo y el acceso a IndexedDB en módulos identificables. El modelo incluye alimentos, comidas y entradas, plantillas y sus alimentos, perfiles de meta, metas por fecha y perfil personal.
 - Usar identificadores estables y guardar las fechas del diario como fechas civiles locales. El cálculo de cada nutriente es `valor por 100 × cantidad consumida / 100`, usando gramos o mililitros según la ficha. La unidad se guarda también en cada entrada y el redondeo se aplica al mostrar.
 - Guardar copias, correcciones del Diario y cambios de programación en transacciones completas. Añadir versiones al esquema local para actualizar la app conservando registros existentes.
-- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos usan la versión 13 e incluyen los ajustes de kcal por fecha y las correcciones antiguas que se guardaron con historial. Se pueden restaurar respaldos de las versiones 1 a 13.
+- Validar la versión, los campos y las referencias de un respaldo antes de importar. Los respaldos usan la versión 14 y restauran el estado guardado del Diario, incluidos los ajustes de kcal por fecha. Se pueden restaurar respaldos de las versiones 1 a 14.
 
 ## Orden de trabajo
 

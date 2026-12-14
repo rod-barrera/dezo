@@ -163,16 +163,19 @@ const versionedDataSchema = dayTypeHistoryDataSchema.safeExtend({
     unlockedNutritionDate: date.optional(),
   }).optional(),
 });
-const correctionDataSchema = versionedDataSchema.safeExtend({
+const diaryDataSchema = versionedDataSchema.safeExtend({
   diaryPreferences: foodLockPreferences.optional(),
-  diaryCorrections: z.record(date, z.array(z.strictObject({
-    at: z.iso.datetime(),
-    changes: z.array(z.strictObject({ label: requiredText, before: z.string().nullable(), after: z.string().nullable() })).min(1),
-  }))).optional(),
 });
-const calorieCorrectionDataSchema = correctionDataSchema.safeExtend({
+const snapshotSchema = diaryDataSchema.safeExtend({
   caloriesByDate: z.record(date, amount.gt(0)).optional(),
 });
+
+export function migrateDiaryState(value: unknown): unknown {
+  if (value === null || typeof value !== 'object' || !('diaryCorrections' in value)) return value;
+  const { diaryCorrections: _discarded, ...snapshot } = value;
+  return snapshot;
+}
+
 const versionedDataMigration = versionedDataSchema.transform((data): AppData => {
   if (!data.diaryPreferences) return data;
   const { lockPastNutrition, unlockedNutritionDate, ...diaryPreferences } = data.diaryPreferences;
@@ -184,15 +187,16 @@ const legacyDataSchema = settings.extend({
   templates: z.array(legacyTemplate),
 }).refine(hasValidReferences, { message: invalidReferences });
 
-export const appDataSchema = z.union([calorieCorrectionDataSchema, versionedDataMigration, legacyDataSchema]);
+export const appDataSchema = z.union([snapshotSchema, versionedDataMigration, legacyDataSchema]);
 
 const backupFields = z.strictObject({
   app: z.literal("dezo"),
   exportedAt: z.iso.datetime(),
 });
-const backupVersion = 13;
-const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: calorieCorrectionDataSchema });
-const correctionsBackupSchema = backupFields.extend({ version: z.literal(12), data: correctionDataSchema });
+const backupVersion = 14;
+const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: snapshotSchema });
+const calorieTargetBackupSchema = backupFields.extend({ version: z.literal(13), data: z.preprocess(migrateDiaryState, snapshotSchema) });
+const diaryBackupSchema = backupFields.extend({ version: z.literal(12), data: z.preprocess(migrateDiaryState, diaryDataSchema) });
 const foodVersionsBackupSchema = backupFields.extend({ version: z.literal(11), data: versionedDataMigration });
 const dayTypeHistoryBackupSchema = backupFields.extend({ version: z.literal(10), data: dayTypeHistoryDataSchema });
 const nutritionByDateBackupSchema = backupFields.extend({ version: z.literal(9), data: nutritionByDateDataSchema });
@@ -204,12 +208,12 @@ const supplementBackupSchema = backupFields.extend({ version: z.literal(4), data
 const scheduledBackupSchema = backupFields.extend({ version: z.literal(3), data: scheduledDataSchema });
 const portionBackupSchema = backupFields.extend({ version: z.literal(2), data: currentDataSchema });
 const legacyBackupSchema = backupFields.extend({ version: z.literal(1), data: legacyDataSchema });
-const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, correctionsBackupSchema, foodVersionsBackupSchema, dayTypeHistoryBackupSchema, nutritionByDateBackupSchema, diaryPreferencesBackupSchema, profileBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
+const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, calorieTargetBackupSchema, diaryBackupSchema, foodVersionsBackupSchema, dayTypeHistoryBackupSchema, nutritionByDateBackupSchema, diaryPreferencesBackupSchema, profileBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
 
 export type Backup = z.infer<typeof currentBackupSchema>;
 
 export function createBackup(data: AppData, now = new Date()): Backup {
-  return { app: "dezo", version: backupVersion, exportedAt: now.toISOString(), data };
+  return { app: "dezo", version: backupVersion, exportedAt: now.toISOString(), data: snapshotSchema.parse(migrateDiaryState(data)) };
 }
 
 export function readBackup(text: string): Backup {

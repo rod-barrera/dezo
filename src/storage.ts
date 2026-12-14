@@ -1,4 +1,4 @@
-import { appDataSchema } from "./backup.ts";
+import { appDataSchema, migrateDiaryState } from "./backup.ts";
 import { emptyData, type AppData } from "./model.ts";
 
 const STORE = "state";
@@ -8,8 +8,21 @@ let connection: Promise<IDBDatabase> | undefined;
 function openDatabase(): Promise<IDBDatabase> {
   if (!connection) {
     connection = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("dezo-alimentacion", 1);
-      request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+      const request = indexedDB.open("dezo-alimentacion", 2);
+      request.onupgradeneeded = (event) => {
+        if (event.oldVersion === 0) {
+          request.result.createObjectStore(STORE);
+          return;
+        }
+
+        const store = request.transaction!.objectStore(STORE);
+        const stored = store.get(STATE_KEY);
+        stored.onsuccess = () => {
+          const current = stored.result;
+          const snapshot = migrateDiaryState(current);
+          if (snapshot !== current) store.put(snapshot, STATE_KEY);
+        };
+      };
       request.onsuccess = () => {
         const database = request.result;
         database.onversionchange = () => {

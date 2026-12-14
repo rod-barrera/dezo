@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { appDataSchema, createBackup, readBackup } from '../src/backup.ts'
+import { appDataSchema, createBackup, migrateDiaryState, readBackup } from '../src/backup.ts'
 import { changeDiaryDayType, commitDiaryCorrection, diaryDayType, diaryDayTypeSwitch, reviewDiaryCorrection } from '../src/diaryCorrection.ts'
 import { emptyData, goalStateForDate, setNutritionForDate, withCalorieTarget, withDayTypeAdjustment, withNutritionTarget, type AppData, type Meal } from '../src/model.ts'
 
@@ -35,15 +35,13 @@ test('la corrección muestra los valores anteriores y nuevos y confirma el borra
   assert.equal(original.supplements!.intakes[0].supplementId, 'zinc')
 
   const otherMeal = { ...meal, id: 'today', date: today }
-  const priorCorrections = { [date]: [{ at: '2026-12-11T18:00:00.000Z', changes: [{ label: 'Desayuno · Avena', before: '40 g', after: '50 g' }] }] }
-  const current = { ...original, meals: [...original.meals, otherMeal], nutritionByDate: { ...original.nutritionByDate, [today]: { calories: 1700 } }, diaryCorrections: priorCorrections }
+  const current = { ...original, meals: [...original.meals, otherMeal], nutritionByDate: { ...original.nutritionByDate, [today]: { calories: 1700 } } }
   const saved = commitDiaryCorrection(current, original, draft, date, now)
   assert.equal(diaryDayType(saved, date), 'training')
   assert.equal(goalStateForDate(saved, date).goal?.targets.calories, 2100)
   assert.equal(goalStateForDate(saved, today).goal?.targets.calories, 1700)
   assert.deepEqual(saved.meals, [draft.meals[0], otherMeal, draft.meals[1]])
   assert.deepEqual(saved.supplements, draft.supplements)
-  assert.deepEqual(saved.diaryCorrections, priorCorrections)
   assert.deepEqual(readBackup(JSON.stringify(createBackup(saved))).data, saved)
 })
 
@@ -59,7 +57,7 @@ test('una revisión rechaza ediciones concurrentes de ese día y evita guardados
   assert.equal(commitDiaryCorrection(original, original, original, date, now), original)
 })
 
-test('los respaldos anteriores conservan las metas, las fichas y el historial, con los días pasados bloqueados', () => {
+test('los respaldos anteriores conservan las metas y las fichas, con los días pasados bloqueados', () => {
   const original = dataForCorrection()
   const oldData = { ...original, diaryPreferences: { lockPastNutrition: false, unlockedNutritionDate: date, lockUsedFoods: false } }
   const backup = { ...createBackup(original), version: 11, data: oldData }
@@ -69,6 +67,23 @@ test('los respaldos anteriores conservan las metas, las fichas y el historial, c
   assert.deepEqual(migrated.dayTypeHistory, original.dayTypeHistory)
   assert.deepEqual(appDataSchema.parse(oldData), migrated)
   assert.throws(() => setNutritionForDate(migrated, date, { calories: 2100 }, today), /Hoy y Mañana/)
+})
+
+test('los respaldos de versiones 12 y 13 recuperan el estado final y descartan el campo retirado', () => {
+  const original = dataForCorrection()
+  const diaryCorrections = { [date]: [{ at: now.toISOString(), changes: [{ label: 'Desayuno · Avena', before: '40 g', after: '50 g' }] }] }
+  for (const version of [12, 13]) {
+    const state = version === 13 ? withCalorieTarget(original, date, 1850) : original
+    const oldData = { ...state, diaryCorrections }
+    const backup = createBackup(state, now)
+    const restored = readBackup(JSON.stringify({ ...backup, version, data: oldData }))
+
+    assert.deepEqual(restored, backup)
+    assert.deepEqual(migrateDiaryState(oldData), state)
+    assert.equal(migrateDiaryState(state), state)
+    assert.deepEqual(createBackup(oldData, now), backup)
+    assert.throws(() => readBackup(JSON.stringify({ ...backup, version, data: { ...oldData, foods: [] } })), /inválidos/)
+  }
 })
 
 function scheduledDays(): AppData {
@@ -96,7 +111,6 @@ test('el toque de Entreno y Descanso guarda hoy y pasa por el borrador en días 
   assert.deepEqual(reviewDiaryCorrection(original, changeDiaryDayType(draft, date, 'training', true, now), date), [])
   const committed = commitDiaryCorrection(original, original, draft, date, now)
   assert.deepEqual(reviewDiaryCorrection(original, draft, date)[0], { label: 'Tipo de día', before: 'Descanso', after: 'Entreno · Ajuste' })
-  assert.equal(committed.diaryCorrections, undefined)
   assert.equal(diaryDayType(committed, today), 'rest')
 })
 
@@ -114,7 +128,6 @@ test('el tipo manual de un día pasado se puede corregir con meta única o sin m
     const committed = commitDiaryCorrection(original, original, draft, date, now)
     assert.equal(diaryDayType(committed, date), 'training')
     assert.deepEqual(goalStateForDate(committed, date).goal?.targets, nutrition?.targets)
-    assert.equal(committed.diaryCorrections, undefined)
   }
 })
 

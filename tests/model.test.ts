@@ -264,11 +264,11 @@ test("el respaldo conserva los vínculos y rechaza referencias, fechas o version
   }];
   const backup = createBackup(data, new Date("2026-12-06T15:21:00Z"));
 
-  assert.equal(backup.version, 13);
+  assert.equal(backup.version, 14);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 3 })), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 2 })), backup);
-  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 14 })), /incompatible/);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 15 })), /incompatible/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 1 })), /inválidos/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, data: { ...data, foods: [] } })), /inválidos/);
   const meals = [{ ...data.meals[0], date: "2026-02-29" }];
@@ -296,7 +296,7 @@ test("los datos y respaldos antiguos conservan los gramos de cada comida y plant
   for (const item of [...migrated.meals, ...migrated.templates]) {
     assert.deepEqual(item.entries, [{ id: legacyEntry.id, foodId: yogurt.id, quantity: 125.5, unit: "g" }]);
   }
-  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 13, data: migrated });
+  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 14, data: migrated });
   assert.deepEqual(appDataSchema.parse(migrated), migrated);
 });
 
