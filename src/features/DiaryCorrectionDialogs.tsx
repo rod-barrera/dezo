@@ -98,7 +98,7 @@ export function DiaryGoalCorrection({ data, date, update, onClose }: {
     else setError('No se pudo actualizar el borrador.')
   }
 
-  return <AppDialog title="Editar meta del día" onClose={onClose}>
+  return <AppDialog title="Editar meta nutricional" onClose={onClose}>
     <form className="stack" onSubmit={submit}>
       {targetField(calorieField)}
       <OptionalField label="Macros" emptyLabel="Macros">
@@ -134,7 +134,7 @@ export function DiarySupplementCorrection({ data, date, update, onClose }: {
     }
   }
 
-  return <AppDialog title="Pauta de suplementos" onClose={onClose} closeDisabled={saving}>
+  return <AppDialog title="Editar meta de suplementos" onClose={onClose} closeDisabled={saving}>
     {catalog.length ? <form className="stack" onSubmit={submit}>
       <fieldset className="diary-pauta-options" disabled={saving} aria-label="Suplementos previstos para esta fecha">
         {catalog.map(({ id, name }) => <label key={id}>

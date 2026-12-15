@@ -21,7 +21,7 @@
 
 .diary-page-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
   align-items: center;
   gap: .4rem;
 }
@@ -42,8 +42,6 @@
   font-size: clamp(1rem, 4.75vw, 1.65rem);
   line-height: 1.12;
 }
-
-.diary-day-lock[aria-pressed='true'] { color: var(--text); background: var(--surface-raised); }
 
 .diary-correction-bar {
   display: grid;
@@ -122,12 +120,37 @@
   font-weight: 520;
 }
 
-.diary-date-heading .diary-icon-button {
-  flex: none;
+.diary-date-heading .diary-icon-button:not(.diary-day-lock) {
   width: 2rem;
 }
 
-.diary-date-heading .diary-day-lock { width: 1.75rem; }
+.diary-date-heading .diary-day-lock {
+  position: relative;
+  isolation: isolate;
+  width: 2.25rem;
+  height: 2.5rem;
+  margin-inline-start: .22rem;
+  border: 0;
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.diary-day-lock::before {
+  position: absolute;
+  z-index: -1;
+  inset: .4375rem .3125rem;
+  border: 1px solid #585858;
+  border-radius: .4375rem;
+  background: #222;
+  content: '';
+}
+
+.diary-day-lock[aria-pressed='true']::before {
+  border-color: #858585;
+  background: #343434;
+}
+
+.diary-day-lock:active::before { background: #454545; }
 
 .diary-streak-count {
   display: flex;
@@ -150,44 +173,51 @@
   opacity: .55;
 }
 
-.diary-streak-bars {
-  display: flex;
+.diary-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1.0625rem);
   align-items: center;
-  gap: .22rem;
+  justify-self: center;
+  gap: .1875rem;
   min-height: 2.75rem;
-  padding: 0 .35rem;
+  padding: 0;
   border: 0;
-  border-radius: .7rem;
+  border-radius: .45rem;
   background: transparent;
 }
 
-.diary-streak-bars:active { opacity: .75; }
+.diary-week-strip:active { opacity: .75; }
 
-.diary-streak-bars span {
-  width: .65rem;
-  height: .31rem;
+.diary-week-strip span {
+  display: grid;
+  min-inline-size: 0;
+  height: 1.1875rem;
+  place-items: center;
   border: 1px solid transparent;
-  border-radius: .2rem;
-  background: color-mix(in srgb, var(--muted) 38%, var(--background));
+  border-radius: .3125rem;
+  background: #262626;
+  color: #aaa;
+  font-size: .625rem;
+  font-weight: 650;
+  line-height: 1;
 }
 
-.diary-streak-bars [data-logged='true'] {
-  border-color: var(--diary-logged);
+.diary-week-strip [data-logged='true'] {
   background: var(--diary-logged);
+  color: #14261d;
 }
 
-.diary-streak-bars [data-today] {
-  height: .52rem;
-}
-
-.diary-streak-bars [data-today][data-logged='false'] {
-  border-color: var(--muted);
+.diary-week-strip [data-future] {
+  border-color: #505050;
   background: transparent;
 }
 
-.diary-streak-bars [data-future] {
-  border-color: color-mix(in srgb, var(--muted) 54%, var(--background));
-  background: transparent;
+.diary-week-strip span:empty { visibility: hidden; }
+
+.diary-week-strip [data-today] {
+  border-color: var(--text);
+  outline: 1px solid var(--text);
+  outline-offset: 1px;
 }
 
 .diary-inline {
@@ -814,7 +844,7 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 
   .diary-meal-title:hover,
   button.diary-meal-time:hover,
-  .diary-icon-button:hover,
+  .diary-icon-button:not(.diary-day-lock):hover,
   .diary-text-button:hover {
     background: var(--surface-raised);
     color: var(--text);
@@ -824,23 +854,25 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
   .diary-search-results button:hover {
     background: var(--border);
   }
+
+  .diary-day-lock:hover::before { border-color: #9a9a9a; }
 }
 
 @media (max-width: 370px) {
   .diary-page-header { column-gap: .25rem; }
 
-  .diary-date-heading .diary-icon-button {
+  .diary-date-heading .diary-icon-button:not(.diary-day-lock) {
     width: 1.625rem;
   }
 
   .diary-date-short { font-size: .9em; letter-spacing: -.025em; }
 
-  .diary-streak-bars {
-    gap: .175rem;
-    padding-inline: .25rem;
+  .diary-week-strip {
+    grid-template-columns: repeat(7, .9375rem);
+    gap: .125rem;
   }
 
-  .diary-streak-bars span { width: .4375rem; }
+  .diary-week-strip span { font-size: .5625rem; }
 
   .diary-energy {
     padding-inline: .75rem;

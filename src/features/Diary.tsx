@@ -802,7 +802,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
             </h1>
             {past && <button className="diary-icon-button diary-day-lock" type="button" aria-label={drafting ? 'Bloquear día' : 'Desbloquear día'}
               aria-pressed={drafting} title={drafting ? 'Bloquear día' : 'Desbloquear día'} onClick={onToggleDayLock}>
-              <DayLock size={14} aria-hidden="true" />
+              <DayLock size={16} strokeWidth={2.1} aria-hidden="true" />
             </button>}
           </div>
           <DiaryCalendar date={date} today={today} loggedDates={loggedDates} setDate={setDate} />
@@ -814,8 +814,8 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
               : <span role="status">Día desbloqueado</span>}
           </div>
           <div className="diary-correction-actions" role="group" aria-label="Ajustes del día">
-            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'goal' })}><span>Editar meta</span></button>
-            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'supplement-schedule' })}><span>Editar pauta</span></button>
+            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'goal' })}><span>Meta nutricional</span></button>
+            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'supplement-schedule' })}><span>Meta de suplementos</span></button>
           </div>
         </div>}
 

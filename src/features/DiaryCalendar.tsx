@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { civilDateAsUTC, getCalendarWeeks, mondayOffset, shiftCivilDate, shiftCivilMonth } from '../calendar'
+import { civilDateAsUTC, getCalendarWeeks, getCivilWeek, mondayOffset, shiftCivilDate, shiftCivilMonth } from '../calendar'
 import { AppDialog } from './AppDialog'
 import './diary-calendar.css'
 
@@ -135,33 +135,38 @@ export function DiaryCalendar({ date, today, loggedDates, setDate }: CalendarPro
   const daysDescription = useId()
   const todayLogged = loggedDates.has(today)
   const previousTodayLogged = useRef(todayLogged)
-  const currentBar = useRef<HTMLSpanElement>(null)
-  const days = Array.from({ length: 9 }, (_, index) => {
-    const offset = index - 6
-    const date = shiftCivilDate(today, offset)
+  const currentDay = useRef<HTMLSpanElement>(null)
+  const days = getCivilWeek(today).map((date, index) => {
+    const [short, weekday] = weekdays[index]
+    const future = date !== null && date > today
     return {
-      offset,
+      weekday,
+      initial: short[0],
       date,
-      logged: offset <= 0 && loggedDates.has(date),
+      future,
+      logged: date !== null && !future && loggedDates.has(date),
     }
   })
 
   useLayoutEffect(() => {
     if (todayLogged && !previousTodayLogged.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      currentBar.current?.animate([{ scale: '1' }, { scale: '1 1.25' }, { scale: '1' }], { duration: 300 })
+      currentDay.current?.animate([{ scale: '1' }, { scale: '1 1.15' }, { scale: '1' }], { duration: 300 })
     }
     previousTodayLogged.current = todayLogged
   }, [todayLogged])
 
   return (
     <>
-      <button type="button" className="diary-streak-bars" title="Abrir calendario" aria-label="Abrir calendario" aria-describedby={daysDescription} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        {days.map(({ offset, logged }) => (
-          <span key={offset} ref={offset === 0 ? currentBar : undefined} data-today={offset === 0 ? '' : undefined} data-future={offset > 0 ? '' : undefined} data-logged={logged} aria-hidden="true" />
+      <button type="button" className="diary-week-strip" title="Abrir calendario" aria-label="Abrir calendario" aria-describedby={daysDescription} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        {days.map(({ weekday, initial, date, future, logged }) => (
+          <span key={weekday} ref={date === today ? currentDay : undefined} data-today={date === today ? '' : undefined}
+            data-future={future ? '' : undefined} data-logged={logged} aria-hidden="true">{date && initial}</span>
         ))}
       </button>
       <span id={daysDescription} hidden>
-        {days.map(({ offset, date, logged }) => `${offset === 0 ? 'Hoy, ' : ''}${dateFormatter.format(civilDateAsUTC(date))}, ${offset > 0 ? 'día futuro' : logged ? 'con registro' : 'sin registro'}`).join('. ')}.
+        {days.flatMap(({ date, future, logged }) => date
+          ? [`${date === today ? 'Hoy, ' : ''}${dateFormatter.format(civilDateAsUTC(date))}, ${future ? 'día futuro' : logged ? 'con registro' : 'sin registro'}`]
+          : []).join('. ')}.
       </span>
       {open && <CalendarPicker date={date} today={today} loggedDates={loggedDates} setDate={setDate} onClose={() => setOpen(false)} />}
     </>

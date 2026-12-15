@@ -31,6 +31,18 @@ export function mondayOffset(date: string): number {
   return (civilDateAsUTC(date).getUTCDay() + 6) % 7;
 }
 
+export function getCivilWeek(date: string): (string | null)[] {
+  const day = civilDateAsUTC(date);
+  day.setUTCDate(day.getUTCDate() - mondayOffset(date));
+
+  return Array.from({ length: 7 }, () => {
+    const year = day.getUTCFullYear();
+    const key = year < 0 || year > 9999 ? null : dateKey(day);
+    day.setUTCDate(day.getUTCDate() + 1);
+    return key;
+  });
+}
+
 export function getCalendarWeeks(month: string): (string | null)[][] {
   const first = `${month}-01`;
   const end = civilDateAsUTC(first);
