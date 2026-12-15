@@ -40,6 +40,7 @@
 .diary-date-heading h1 {
   min-inline-size: 0;
   font-size: clamp(1rem, 4.75vw, 1.65rem);
+  font-variant-numeric: tabular-nums;
   line-height: 1.12;
 }
 
@@ -112,16 +113,6 @@
 
 @media (hover: hover) {
   .diary-correction-actions button:hover { text-decoration: underline; text-underline-offset: .2em; }
-}
-
-.diary-date-year {
-  color: var(--muted);
-  font-size: .75em;
-  font-weight: 520;
-}
-
-.diary-date-heading .diary-icon-button:not(.diary-day-lock) {
-  width: 2rem;
 }
 
 .diary-date-heading .diary-day-lock {
@@ -860,12 +851,6 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 
 @media (max-width: 370px) {
   .diary-page-header { column-gap: .25rem; }
-
-  .diary-date-heading .diary-icon-button:not(.diary-day-lock) {
-    width: 1.625rem;
-  }
-
-  .diary-date-short { font-size: .9em; letter-spacing: -.025em; }
 
   .diary-week-strip {
     grid-template-columns: repeat(7, .9375rem);

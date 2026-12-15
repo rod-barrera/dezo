@@ -97,26 +97,8 @@
   font-size: .8rem;
 }
 
-.diary-calendar-shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .3rem;
-}
-
-.diary-calendar-shortcuts .button {
+.diary-calendar-footer .button {
   padding-inline: .55rem;
-}
-
-.diary-calendar-jump {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: .5rem;
-  margin-top: .6rem;
-}
-
-.diary-calendar-jump input::-webkit-date-and-time-value {
-  text-align: start;
 }
 
 @media (hover: hover) {

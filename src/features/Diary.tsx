@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
-import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Lock, LockOpen, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import {
   automaticDiaryTime, calculateNutrition, compareDiaryTimes, createId, foodFamilyId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isDiaryDateEditable, isValidTime, parseNumber, requireEditableDiaryDate, searchableName, selectableFoods,
 } from '../model'
@@ -27,7 +27,6 @@ const MACROS = [
 
 const UNIT_NAMES = { g: 'gramos', ml: 'mililitros' } as const
 const UNIT_LABELS = { g: 'Gramos', ml: 'Mililitros' } as const
-const abbreviatedMonth = new Intl.DateTimeFormat('es-CL', { month: 'short', timeZone: 'UTC' })
 
 function mealLabel(meal: Pick<Meal, 'id' | 'name'>, meals: Meal[]) {
   if (meal.name) return meal.name
@@ -646,11 +645,9 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   const dayGoals = goalStateForDate(data, date)
   const editable = isDiaryDateEditable(date, today) || drafting
   const past = date < today
-  const DayLock = drafting ? LockOpen : Lock
   const relativeDate = today === date ? 'Hoy' : date === shiftCivilDate(today, -1) ? 'Ayer' : date === shiftCivilDate(today, 1) ? 'Mañana' : null
-  const year = date.slice(0, 4)
-  const month = abbreviatedMonth.format(new Date(`${date}T00:00:00Z`)).replace(/\.$/, '')
-  const formattedDate = `${Number(date.slice(-2))} ${month}`
+  const [, month, day] = date.split('-')
+  const dayLabel = relativeDate ?? `${day}/${month}`
   const close = () => setOverlay((current) => current === overlay ? null : current)
   const copySource = overlay?.kind === 'copy' ? mealsWithFood.filter(({ id }) => !overlay.mealId || id === overlay.mealId) : []
   const templateSource = overlay?.kind === 'template' ? mealsWithFood.find(({ id }) => id === overlay.mealId) : undefined
@@ -790,19 +787,18 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
       <div className="diary-day stack" ref={dayContent}>
         <header className="diary-page-header">
           <div className="diary-date-heading">
-            {date !== today && <button type="button" className="diary-icon-button" title="Volver a Hoy" aria-label="Volver a Hoy" onClick={() => setDate(today)}><Undo2 size={16} aria-hidden="true" /></button>}
             <h1>
-              <time dateTime={date}>
-                {relativeDate ?? <>
-                  <span className="diary-date-short">{formattedDate}</span>
-                  {year !== today.slice(0, 4) && <> <span className="diary-date-year">{year}</span></>}
-                </>}
-              </time>
+              <time dateTime={date}>{dayLabel}</time>
               {!drafting && !isDiaryDateEditable(date, today) && <span className="visually-hidden">, día de solo lectura</span>}
             </h1>
             {past && <button className="diary-icon-button diary-day-lock" type="button" aria-label={drafting ? 'Bloquear día' : 'Desbloquear día'}
               aria-pressed={drafting} title={drafting ? 'Bloquear día' : 'Desbloquear día'} onClick={onToggleDayLock}>
-              <DayLock size={16} strokeWidth={2.1} aria-hidden="true" />
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d={drafting ? 'M7.25 11V7a4.75 4.75 0 0 1 9.25-1.5' : 'M7.25 11V7a4.75 4.75 0 0 1 9.5 0v4'}
+                  fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                <path fill="currentColor" fillRule="evenodd"
+                  d="M5 10h14a2.3 2.3 0 0 1 2.3 2.3v7.4A2.3 2.3 0 0 1 19 22H5a2.3 2.3 0 0 1-2.3-2.3v-7.4A2.3 2.3 0 0 1 5 10zm7 3.4a1.55 1.55 0 0 0-.65 2.956V18a.65.65 0 0 0 1.3 0v-1.644A1.55 1.55 0 0 0 12 13.4z" />
+              </svg>
             </button>}
           </div>
           <DiaryCalendar date={date} today={today} loggedDates={loggedDates} setDate={setDate} />

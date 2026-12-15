@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent } from 'react'
+import type { KeyboardEvent } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { civilDateAsUTC, getCalendarWeeks, getCivilWeek, mondayOffset, shiftCivilDate, shiftCivilMonth } from '../calendar'
 import { AppDialog } from './AppDialog'
@@ -21,11 +21,9 @@ type CalendarProps = {
 
 function CalendarPicker({ date, today, loggedDates, setDate, onClose }: CalendarProps & { onClose: () => void }) {
   const [active, setActive] = useState(date)
-  const [jumpDate, setJumpDate] = useState<string | null>(null)
   const activeButton = useRef<HTMLButtonElement>(null)
   const moveFocus = useRef(false)
   const monthId = useId()
-  const jumpFormId = useId()
   const month = active.slice(0, 7)
   const monthName = monthFormatter.format(civilDateAsUTC(active))
   const monthLabel = `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} ${month.slice(0, 4)}`
@@ -58,11 +56,6 @@ function CalendarPicker({ date, today, loggedDates, setDate, onClose }: Calendar
   function selectDate(value: string) {
     setDate(value)
     onClose()
-  }
-
-  function jumpToDate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (jumpDate) selectDate(jumpDate)
   }
 
   return (
@@ -110,21 +103,7 @@ function CalendarPicker({ date, today, loggedDates, setDate, onClose }: Calendar
       </table>
       <div className="diary-calendar-footer">
         <span className="diary-calendar-legend muted"><span className="diary-calendar-dot" aria-hidden="true" /> Con alimentos</span>
-        <div className="diary-calendar-shortcuts">
-          {today !== date && <button type="button" className="button quiet" onClick={() => selectDate(today)}>Ir a Hoy</button>}
-          <button type="button" className="button quiet" aria-expanded={jumpDate !== null} aria-controls={jumpFormId} onClick={() => setJumpDate(jumpDate === null ? active : null)}>Ir a fecha</button>
-        </div>
-      </div>
-      <div id={jumpFormId} hidden={jumpDate === null}>
-        {jumpDate !== null && (
-          <form className="diary-calendar-jump" onSubmit={jumpToDate}>
-            <label className="field">
-              Fecha exacta
-              <input type="date" max="9999-12-31" required value={jumpDate} onChange={(event) => setJumpDate(event.target.value)} />
-            </label>
-            <button type="submit" className="button primary">Ir</button>
-          </form>
-        )}
+        {today !== date && <button type="button" className="button quiet" onClick={() => selectDate(today)}>Ir a Hoy</button>}
       </div>
     </AppDialog>
   )
