@@ -1,4 +1,4 @@
-import { createId, scheduleValue, searchableName, type AppData, type GoalPlan, type Supplement, type SupplementLogData } from './model.ts'
+import { createId, goalStateForDate, scheduleValue, searchableName, type AppData, type GoalPlan, type Supplement, type SupplementLogData } from './model.ts'
 
 export function addSupplementToCatalog(data: AppData, name: string): AppData {
   const key = searchableName(name)
@@ -7,8 +7,30 @@ export function addSupplementToCatalog(data: AppData, name: string): AppData {
   return { ...data, supplements: { ...log, catalog: [...log.catalog, { id: createId(), name: name.trim() }] } }
 }
 
-export function supplementScheduleProgress(log: SupplementLogData, plan: GoalPlan | undefined, date: string) {
-  const scheduled = plan ? log.catalog.filter(({ id }) => scheduleValue(plan.supplements[id], date)) : []
+export function scheduledSupplements(log: SupplementLogData | undefined, plan: GoalPlan | undefined, date: string, override?: readonly string[]) {
+  const selected = override && new Set(override)
+  return log?.catalog.filter(({ id }) => selected ? selected.has(id) : scheduleValue(plan?.supplements[id], date)) ?? []
+}
+
+export function withSupplementScheduleForDate(data: AppData, date: string, ids: readonly string[] | null): AppData {
+  const overrides = { ...data.supplementScheduleByDate }
+  if (ids === null) delete overrides[date]
+  else {
+    const selected = new Set(ids)
+    const ordered = data.supplements?.catalog.filter(({ id }) => selected.has(id)).map(({ id }) => id) ?? []
+    if (ordered.length !== selected.size) throw new Error('Un suplemento ya no está en el catálogo.')
+
+    const habitual = scheduledSupplements(data.supplements, goalStateForDate(data, date).plan, date)
+    if (habitual.length === ordered.length && habitual.every(({ id }) => selected.has(id))) delete overrides[date]
+    else overrides[date] = ordered
+  }
+  if (Object.keys(overrides).length) return { ...data, supplementScheduleByDate: overrides }
+  const { supplementScheduleByDate: _overrides, ...rest } = data
+  return rest
+}
+
+export function supplementScheduleProgress(log: SupplementLogData, plan: GoalPlan | undefined, date: string, override?: readonly string[]) {
+  const scheduled = scheduledSupplements(log, plan, date, override)
   const recorded = new Set(log.intakes.filter((item) => item.date === date).map(({ supplementId }) => supplementId))
   return { total: scheduled.length, pending: scheduled.filter(({ id }) => !recorded.has(id)) }
 }

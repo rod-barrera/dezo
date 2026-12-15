@@ -3,6 +3,7 @@ import {
   GOAL_TARGET_FIELDS, withDayTypeAdjustment, withNutritionOverrides, withNutritionTarget,
   type AppData, type DiaryChange, type GoalKind, type Meal, type MealEntry, type SupplementIntake,
 } from './model.ts'
+import { scheduledSupplements, withSupplementScheduleForDate } from './supplements.ts'
 
 export const dayTypeLabels = { training: 'Entreno', rest: 'Descanso' }
 export function diaryDayType(data: AppData, date: string): GoalKind | undefined {
@@ -64,8 +65,10 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
     return kind ? `${dayTypeLabels[kind]}${dayTypeAdjustment(data, date) ? ' · Ajuste' : ''}` : 'Sin asignar'
   }
   add('Tipo de día', type(original), type(draft))
-  const oldGoal = goalStateForDate(original, date).goal?.targets
-  const newGoal = goalStateForDate(draft, date).goal?.targets
+  const oldState = goalStateForDate(original, date)
+  const newState = goalStateForDate(draft, date)
+  const oldGoal = oldState.goal?.targets
+  const newGoal = newState.goal?.targets
   function origin(data: AppData) {
     return data.nutritionByDate?.[date] ? 'Meta del día' : programmedNutritionTargets(data, date) ? 'Meta programada' : 'Sin meta'
   }
@@ -119,6 +122,13 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
     })
   })
 
+  const oldSchedule = scheduledSupplements(original.supplements, oldState.plan, date, original.supplementScheduleByDate?.[date])
+  const newSchedule = scheduledSupplements(draft.supplements, newState.plan, date, draft.supplementScheduleByDate?.[date])
+  forEachPair(oldSchedule, newSchedule, (before, after) => {
+    const name = (before ?? after!).name
+    add(`Pauta de suplementos · ${name}`, before ? 'En la pauta' : 'Fuera de la pauta', after ? 'En la pauta' : 'Fuera de la pauta')
+  })
+
   const supplementNames = new Map(draft.supplements?.catalog.map(({ id, name }) => [id, name]))
   function intakeValue(intake?: SupplementIntake) {
     return intake ? intake.time ?? 'Sin hora' : null
@@ -133,7 +143,7 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
 function savedValues(data: AppData, date: string) {
   const goal = goalStateForDate(data, date)
   return [byDate(data.meals, date), byDate(data.supplements?.intakes ?? [], date), data.dailyGoals[date], data.dayOverrides?.[date],
-    data.nutritionByDate?.[date], data.nutritionOverridesByDate?.[date], goal.plan, goal.rule, goal.goal, goal.presets]
+    data.nutritionByDate?.[date], data.nutritionOverridesByDate?.[date], data.supplementScheduleByDate?.[date], goal.plan, goal.rule, goal.goal, goal.presets]
 }
 
 export function commitDiaryCorrection(current: AppData, original: AppData, draft: AppData, date: string, now = new Date()): AppData {
@@ -143,6 +153,15 @@ export function commitDiaryCorrection(current: AppData, original: AppData, draft
   const intakes = byDate(draft.supplements?.intakes ?? [], date)
   const foodIds = new Set([...byDate(original.meals, date), ...meals].flatMap(({ entries }) => entries.map(({ foodId }) => foodId)))
   const supplementIds = new Set([...byDate(original.supplements?.intakes ?? [], date), ...intakes].map(({ supplementId }) => supplementId))
+  const beforeSchedule = original.supplementScheduleByDate?.[date]
+  const afterSchedule = draft.supplementScheduleByDate?.[date]
+  const scheduleChanged = JSON.stringify(beforeSchedule) !== JSON.stringify(afterSchedule)
+  if (scheduleChanged) {
+    for (const data of [original, draft]) {
+      const schedule = scheduledSupplements(data.supplements, goalStateForDate(data, date).plan, date, data.supplementScheduleByDate?.[date])
+      for (const { id } of schedule) supplementIds.add(id)
+    }
+  }
   const references = (data: AppData) => [data.foods.filter(({ id }) => foodIds.has(id)), data.supplements?.catalog.filter(({ id }) => supplementIds.has(id)) ?? []]
   if (JSON.stringify(savedValues(current, date)) !== JSON.stringify(savedValues(original, date))
     || JSON.stringify(references(current)) !== JSON.stringify(references(original))) {
@@ -157,6 +176,7 @@ export function commitDiaryCorrection(current: AppData, original: AppData, draft
     next = withNutritionTarget(next, date, draft.nutritionByDate?.[date] ?? null)
   }
   next = withNutritionOverrides(next, date, draft.nutritionOverridesByDate?.[date] ?? {})
+  if (scheduleChanged) next = withSupplementScheduleForDate(next, date, afterSchedule ?? null)
   return {
     ...next,
     meals: replaceDate(current.meals, meals, date),

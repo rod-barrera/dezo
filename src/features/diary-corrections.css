@@ -47,3 +47,32 @@
   align-items: end;
   gap: .4rem;
 }
+
+.diary-pauta-options {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 .75rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+}
+
+.diary-pauta-options label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 2.75rem;
+  padding-block: .4rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.diary-pauta-options label + label { border-top: 1px solid var(--border); }
+
+.diary-pauta-options input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: #79cfa0;
+}

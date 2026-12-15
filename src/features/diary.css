@@ -47,25 +47,74 @@
 
 .diary-correction-bar {
   display: grid;
-  gap: .2rem;
+  margin-bottom: -.5rem;
 }
 
-.diary-correction-bar > [role='status'] {
+.diary-correction-status {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: .7rem;
+  color: var(--muted);
+  font-size: .8125rem;
+  line-height: 1rem;
   text-align: center;
 }
 
-.diary-correction-bar > [role='status']::before,
-.diary-correction-bar > [role='status']::after {
+.diary-correction-status::before,
+.diary-correction-status::after {
   content: '';
   height: 1px;
   background: var(--border);
 }
 
-.diary-correction-bar > button { justify-self: end; }
+.diary-correction-status button,
+.diary-correction-actions button {
+  border: 0;
+  border-radius: .3rem;
+  background: transparent;
+  color: var(--text);
+  font-weight: 620;
+}
+
+.diary-correction-status button {
+  min-height: 1.75rem;
+  padding: 0 .3rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.diary-correction-actions {
+  display: flex;
+  justify-content: center;
+  font-size: .8125rem;
+  line-height: 1rem;
+}
+
+.diary-correction-actions button {
+  position: relative;
+  display: grid;
+  min-width: 6rem;
+  min-height: 2.25rem;
+  place-items: center;
+  padding: 0 .875rem;
+}
+
+.diary-correction-actions button span { transform: translateY(-.09375rem); }
+
+.diary-correction-actions button + button::before {
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(50% - .5625rem);
+  width: 1px;
+  height: .9375rem;
+  background: var(--border);
+  content: '';
+}
+
+@media (hover: hover) {
+  .diary-correction-actions button:hover { text-decoration: underline; text-underline-offset: .2em; }
+}
 
 .diary-date-year {
   color: var(--muted);
@@ -96,8 +145,9 @@
   font-size: .94rem;
 }
 
-.diary-streak-count[data-active='true'] > svg {
-  color: var(--amber);
+.diary-streak-count[data-active='false'] > img {
+  filter: grayscale(1);
+  opacity: .55;
 }
 
 .diary-streak-bars {
@@ -192,13 +242,6 @@
 .diary-energy-total span {
   color: var(--muted);
   font-size: .80rem;
-}
-
-.diary-energy-total .diary-edit-goal {
-  display: inline-flex;
-  vertical-align: middle;
-  width: 1.75rem;
-  min-height: 1.75rem;
 }
 
 .diary-energy .button.diary-goal-toggle {

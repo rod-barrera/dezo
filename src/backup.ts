@@ -161,11 +161,18 @@ const versionedDataSchema = nutritionByDateDataSchema.safeExtend({
 const diaryDataSchema = versionedDataSchema.safeExtend({
   diaryPreferences: foodLockPreferences.optional(),
 });
-const snapshotSchema = diaryDataSchema.safeExtend({
+const nutritionCorrectionSchema = diaryDataSchema.safeExtend({
   nutritionOverridesByDate: z.record(date, z.strictObject({
     calories: amount.gt(0).nullish(), protein: amount.nullish(), carbs: amount.nullish(), fat: amount.nullish(),
   }).refine((overrides) => Object.values(overrides).some((value) => value !== undefined))).optional(),
 });
+const snapshotSchema = nutritionCorrectionSchema.safeExtend({
+  supplementScheduleByDate: z.record(date, z.array(id)).optional(),
+}).refine(({ supplementScheduleByDate, supplements }) => {
+  if (!supplementScheduleByDate) return true;
+  const catalog = new Set(supplements?.catalog.map(({ id }) => id));
+  return Object.values(supplementScheduleByDate).every((ids) => new Set(ids).size === ids.length && ids.every((id) => catalog.has(id)));
+}, { message: 'Hay fechas con suplementos de la pauta duplicados o fuera del catálogo.' });
 const legacyCalories = z.record(date, amount.gt(0));
 
 export function migrateDiaryState(value: unknown): unknown {
@@ -195,9 +202,10 @@ const backupFields = z.strictObject({
   app: z.literal("dezo"),
   exportedAt: z.iso.datetime(),
 });
-const backupVersion = 16;
+const backupVersion = 17;
 const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: snapshotSchema });
-const calorieTargetBackupSchema = backupFields.extend({ version: z.literal([13, 14, 15]), data: z.preprocess(migrateDiaryState, snapshotSchema) });
+const nutritionCorrectionBackupSchema = backupFields.extend({ version: z.literal(16), data: nutritionCorrectionSchema });
+const calorieTargetBackupSchema = backupFields.extend({ version: z.literal([13, 14, 15]), data: z.preprocess(migrateDiaryState, nutritionCorrectionSchema) });
 const diaryBackupSchema = backupFields.extend({ version: z.literal(12), data: z.preprocess(migrateDiaryState, diaryDataSchema) });
 const foodVersionsBackupSchema = backupFields.extend({ version: z.literal(11), data: z.preprocess(migrateDiaryState, versionedDataMigration) });
 const datedDayTypeBackupSchema = backupFields.extend({ version: z.literal(10), data: z.preprocess(migrateDiaryState, nutritionByDateDataSchema) });
@@ -210,7 +218,7 @@ const supplementBackupSchema = backupFields.extend({ version: z.literal(4), data
 const scheduledBackupSchema = backupFields.extend({ version: z.literal(3), data: scheduledDataSchema });
 const portionBackupSchema = backupFields.extend({ version: z.literal(2), data: currentDataSchema });
 const legacyBackupSchema = backupFields.extend({ version: z.literal(1), data: legacyDataSchema });
-const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, calorieTargetBackupSchema, diaryBackupSchema, foodVersionsBackupSchema, datedDayTypeBackupSchema, nutritionByDateBackupSchema, diaryPreferencesBackupSchema, profileBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
+const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, nutritionCorrectionBackupSchema, calorieTargetBackupSchema, diaryBackupSchema, foodVersionsBackupSchema, datedDayTypeBackupSchema, nutritionByDateBackupSchema, diaryPreferencesBackupSchema, profileBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
 
 export type Backup = z.infer<typeof currentBackupSchema>;
 

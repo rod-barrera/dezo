@@ -16,9 +16,10 @@ type SupplementOverlay =
   | { kind: 'pending'; supplementId: string }
   | { kind: 'edit'; intakeId: string }
 
-export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, update, drafting }: {
+export function SupplementDiary({ log = emptyLog, plan, scheduleOverride, date, today, autoTime, update, drafting }: {
   log?: SupplementLogData
   plan?: GoalPlan
+  scheduleOverride?: string[]
   date: string
   today: string
   autoTime?: boolean
@@ -32,7 +33,7 @@ export function SupplementDiary({ log = emptyLog, plan, date, today, autoTime, u
   const [overlay, setOverlay] = useState<SupplementOverlay | null>(null)
   const names = new Map(log.catalog.map((item) => [item.id, item.name]))
   const intakes = log.intakes.filter((item) => item.date === date).sort(compareDiaryTimes)
-  const { total, pending } = supplementScheduleProgress(log, plan, date)
+  const { total, pending } = supplementScheduleProgress(log, plan, date, scheduleOverride)
   const done = total - pending.length
   const editable = isDiaryDateEditable(date, today) || drafting
   const status = date > today ? 'future' : !pending.length ? 'complete' : date === today ? 'pending' : 'missed'

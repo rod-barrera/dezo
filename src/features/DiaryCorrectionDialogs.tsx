@@ -5,6 +5,7 @@ import {
   formatNumberInput, goalStateForDate, GOAL_TARGET_FIELDS, parseMacroNumber, parseNumber, programmedNutritionTargets, withNutritionOverrides,
   type AppData, type DiaryChange, type GoalTargets, type UpdateData,
 } from '../model'
+import { scheduledSupplements, withSupplementScheduleForDate } from '../supplements'
 import { AppDialog } from './AppDialog'
 import { OptionalField } from './OptionalField'
 import './diary-corrections.css'
@@ -107,5 +108,50 @@ export function DiaryGoalCorrection({ data, date, update, onClose }: {
       {error && <p className="diary-error" role="alert">{error}</p>}
       <button className="button primary" type="submit">Listo</button>
     </form>
+  </AppDialog>
+}
+
+export function DiarySupplementCorrection({ data, date, update, onClose }: {
+  data: AppData; date: string; update: UpdateData; onClose: () => void
+}) {
+  const catalog = data.supplements?.catalog ?? []
+  const [selected, setSelected] = useState(() => new Set(
+    scheduledSupplements(data.supplements, goalStateForDate(data, date).plan, date, data.supplementScheduleByDate?.[date]).map(({ id }) => id),
+  ))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    setError('')
+    try {
+      if (await update((current) => withSupplementScheduleForDate(current, date, [...selected]))) onClose()
+      else setError('No se pudo actualizar el borrador. Intenta otra vez.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <AppDialog title="Pauta de suplementos" onClose={onClose} closeDisabled={saving}>
+    {catalog.length ? <form className="stack" onSubmit={submit}>
+      <fieldset className="diary-pauta-options" disabled={saving} aria-label="Suplementos previstos para esta fecha">
+        {catalog.map(({ id, name }) => <label key={id}>
+          <span>{name}</span>
+          <input type="checkbox" checked={selected.has(id)} onChange={(event) => {
+            const checked = event.target.checked
+            setSelected((previous) => {
+              const next = new Set(previous)
+              if (checked) next.add(id)
+              else next.delete(id)
+              return next
+            })
+          }} />
+        </label>)}
+      </fieldset>
+      {error && <p className="diary-error" role="alert">{error}</p>}
+      <button className="button primary" type="submit" disabled={saving}>{saving ? 'Aplicando…' : 'Listo'}</button>
+    </form> : <p className="muted">Añade suplementos en Perfil para configurar la pauta.</p>}
   </AppDialog>
 }

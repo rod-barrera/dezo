@@ -109,6 +109,7 @@ export type AppData = {
   meals: Meal[];
   templates: MealTemplate[];
   supplements?: SupplementLogData;
+  supplementScheduleByDate?: Record<string, string[]>;
   goalPresets: Record<GoalKind, GoalTargets | null>;
   dailyGoals: Record<string, DailyGoal>;
   goalRules?: Record<string, GoalRule>;

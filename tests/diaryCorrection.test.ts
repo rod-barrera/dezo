@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { appDataSchema, createBackup, migrateDiaryState, readBackup } from '../src/backup.ts'
 import { changeDiaryDayType, commitDiaryCorrection, diaryDayType, diaryDayTypeSwitch, reviewDiaryCorrection } from '../src/diaryCorrection.ts'
 import { emptyData, goalStateForDate, setNutritionForDate, withDayTypeAdjustment, withNutritionOverrides, withNutritionTarget, type AppData, type Meal } from '../src/model.ts'
+import { supplementScheduleProgress, withSupplementScheduleForDate } from '../src/supplements.ts'
 
 const date = '2026-12-11'
 const today = '2026-12-12'
@@ -54,6 +55,33 @@ test('una revisión rechaza ediciones concurrentes de ese día y evita guardados
   const saved = commitDiaryCorrection(original, original, draft, date, now)
   assert.throws(() => commitDiaryCorrection(saved, original, draft, date, now), /cambiaron/)
   assert.equal(commitDiaryCorrection(original, original, original, date, now), original)
+})
+
+test('la pauta corregida se revisa y guarda por fecha sin modificar las tomas ni la pauta habitual', () => {
+  const original = dataForCorrection()
+  original.goalPlans = { '2026-12-01': { dayType: null, supplements: { zinc: { mode: 'general', value: true } } } }
+  const draft = withSupplementScheduleForDate(withNutritionOverrides(original, date, { calories: 1900 }), date, ['mag'])
+  assert.deepEqual(reviewDiaryCorrection(original, draft, date), [
+    { label: 'Meta de calorías', before: '1800 kcal', after: '1900 kcal' },
+    { label: 'Pauta de suplementos · Zinc', before: 'En la pauta', after: 'Fuera de la pauta' },
+    { label: 'Pauta de suplementos · Magnesio', before: 'Fuera de la pauta', after: 'En la pauta' },
+  ])
+  const saved = commitDiaryCorrection(original, original, draft, date, now)
+  assert.deepEqual(saved.supplementScheduleByDate, { [date]: ['mag'] })
+  assert.deepEqual(saved.supplements, original.supplements)
+  assert.deepEqual(saved.goalPlans, original.goalPlans)
+  assert.deepEqual(supplementScheduleProgress(saved.supplements!, goalStateForDate(saved, date).plan, date, saved.supplementScheduleByDate?.[date]), {
+    total: 1, pending: [{ id: 'mag', name: 'Magnesio' }],
+  })
+  assert.equal(supplementScheduleProgress(saved.supplements!, goalStateForDate(saved, today).plan, today).total, 1)
+  const empty = withSupplementScheduleForDate(saved, date, [])
+  assert.deepEqual(empty.supplementScheduleByDate, { [date]: [] })
+  assert.deepEqual(readBackup(JSON.stringify(createBackup(empty, now))).data, empty)
+  assert.equal(withSupplementScheduleForDate(saved, date, ['zinc']).supplementScheduleByDate, undefined)
+  assert.throws(() => commitDiaryCorrection(empty, original, draft, date, now), /cambiaron/)
+  for (const ids of [['otro'], ['mag', 'mag']]) {
+    assert.equal(appDataSchema.safeParse({ ...saved, supplementScheduleByDate: { [date]: ids } }).success, false)
+  }
 })
 
 test('los respaldos anteriores conservan las metas y las fichas, con los días pasados bloqueados', () => {

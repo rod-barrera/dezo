@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
-import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Flame, Lock, LockOpen, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Lock, LockOpen, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import {
   automaticDiaryTime, calculateNutrition, compareDiaryTimes, createId, foodFamilyId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isDiaryDateEditable, isValidTime, parseNumber, requireEditableDiaryDate, searchableName, selectableFoods,
 } from '../model'
@@ -11,7 +11,7 @@ import { AppDialog as DiaryDialog } from './AppDialog'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { DiaryCalendar } from './DiaryCalendar'
 import { DiaryDestination } from './DiaryDestination'
-import { DiaryGoalCorrection } from './DiaryCorrectionDialogs'
+import { DiaryGoalCorrection, DiarySupplementCorrection } from './DiaryCorrectionDialogs'
 import { DiaryTimeField } from './DiaryTimeField'
 import { OptionalField } from './OptionalField'
 import { SupplementDiary } from './SupplementDiary'
@@ -232,7 +232,7 @@ export function MealComposer({
   )
 }
 
-function DayGoals({ data, date, entries, state, past, editable, drafting, update, onEditGoal }: {
+function DayGoals({ data, date, entries, state, past, editable, drafting, update }: {
   data: AppData
   date: string
   entries: MealEntry[]
@@ -241,7 +241,6 @@ function DayGoals({ data, date, entries, state, past, editable, drafting, update
   editable: boolean
   drafting: boolean
   update: UpdateData
-  onEditGoal?: () => void
 }) {
   const [switching, setSwitching] = useState(false)
   const [switchError, setSwitchError] = useState(false)
@@ -273,9 +272,6 @@ function DayGoals({ data, date, entries, state, past, editable, drafting, update
             <span role={calorieTarget === undefined ? undefined : 'status'} aria-label={calorieTarget === undefined ? undefined : `Meta de ${formatNumber(calorieTarget, 0)} kcal`}>
               {calorieTarget === undefined ? ' kcal' : ` / ${formatNumber(calorieTarget, 0)} kcal`}
             </span>
-            {onEditGoal && <button type="button" className="diary-icon-button diary-edit-goal" aria-label="Editar meta del día" aria-haspopup="dialog" onClick={onEditGoal}>
-              <Pencil size={15} aria-hidden="true" />
-            </button>}
           </p>
         </div>
         {daySwitch ? <button type="button" className="button quiet diary-goal-toggle"
@@ -602,6 +598,7 @@ type DiaryOverlay = DiaryMealAction
   | { kind: 'append' | 'delete'; meal: Meal }
   | { kind: 'quantity'; meal: Meal; entry: MealEntry }
   | { kind: 'goal' }
+  | { kind: 'supplement-schedule' }
 
 type DaySwipe = {
   id: number
@@ -616,7 +613,7 @@ function DiaryStreakCount({ today, loggedDates }: { today: string; loggedDates: 
 
   return (
     <p className="diary-streak-count" data-active={streak > 0} role="status" aria-label="Racha">
-      <Flame size={20} strokeWidth={1.7} aria-hidden="true" />
+      <img src={`${import.meta.env.BASE_URL}streak-flame.png`} width={20} height={20} alt="" />
       <strong>{formatNumber(streak, 0)}</strong>
       <span className="visually-hidden"> {streak === 1 ? 'día seguido' : 'días seguidos'}</span>
     </p>
@@ -812,14 +809,19 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           <DiaryStreakCount today={today} loggedDates={loggedDates} />
         </header>
         {drafting && <div className="diary-correction-bar">
-          <span className="muted diary-caption" role="status">Día desbloqueado</span>
-          {hasChanges && <button type="button" className="diary-text-button" aria-haspopup="dialog" onClick={onToggleDayLock}>Revisar cambios</button>}
+          <div className="diary-correction-status">
+            {hasChanges ? <button type="button" aria-haspopup="dialog" onClick={onToggleDayLock}>Revisar cambios</button>
+              : <span role="status">Día desbloqueado</span>}
+          </div>
+          <div className="diary-correction-actions" role="group" aria-label="Ajustes del día">
+            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'goal' })}><span>Editar meta</span></button>
+            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'supplement-schedule' })}><span>Editar pauta</span></button>
+          </div>
         </div>}
 
-        <DayGoals key={`goals-${date}`} data={data} date={date} entries={entries} state={dayGoals} update={update} past={past} editable={editable} drafting={drafting}
-          onEditGoal={drafting ? () => setOverlay({ kind: 'goal' }) : undefined} />
+        <DayGoals key={`goals-${date}`} data={data} date={date} entries={entries} state={dayGoals} update={update} past={past} editable={editable} drafting={drafting} />
         <SupplementDiary key={`supplements-${date}`} log={data.supplements} plan={dayGoals.plan} date={date} today={today}
-          autoTime={data.diaryPreferences?.supplementTime} update={update} drafting={drafting} />
+          scheduleOverride={data.supplementScheduleByDate?.[date]} autoTime={data.diaryPreferences?.supplementTime} update={update} drafting={drafting} />
 
         <section className="stack diary-meals" aria-label="Comidas del día">
           <div className="diary-inline diary-meals-heading">
@@ -906,6 +908,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
         />
       </DiaryDialog>}
       {drafting && overlay?.kind === 'goal' && <DiaryGoalCorrection data={data} date={date} update={update} onClose={close} />}
+      {drafting && overlay?.kind === 'supplement-schedule' && <DiarySupplementCorrection data={data} date={date} update={update} onClose={close} />}
     </div>
   )
 }
