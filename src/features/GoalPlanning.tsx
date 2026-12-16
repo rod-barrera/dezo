@@ -1,12 +1,14 @@
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
+import { useMacroDisplay } from './macroDisplay'
+import { NutritionObjective, ProfileItem } from './ProfileMenu'
+import { Target, Dumbbell, Pill, CalendarClock, ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { dayTypeAdjustment, formatMacro, formatNumber, formatNumberInput, goalStateForDate, habitualDayType, isCivilDate, isDiaryDateEditable, parseMacroNumber, parseNumber, programmedNutritionTargets, searchableName, setDayTypeAdjustment, setGoalPlan, setNutritionForDate, GOAL_TARGET_FIELDS, WEEKDAYS } from '../model'
+import { dayTypeAdjustment, formatNumber, formatNumberInput, goalStateForDate, habitualDayType, isCivilDate, isDiaryDateEditable, parseMacroNumber, parseNumber, programmedNutritionTargets, searchableName, setDayTypeAdjustment, setGoalPlan, setNutritionForDate, GOAL_TARGET_FIELDS, WEEKDAYS } from '../model'
 import type { AppData, DaySchedule, GoalKind, GoalPlan, GoalRule, GoalTargets, Supplement, UpdateData, Weekday } from '../model'
 import { addSupplementToCatalog } from '../supplements'
 import { civilDateAsUTC, shiftCivilDate } from '../calendar'
 import { AppDialog } from './AppDialog'
-import { OptionalField } from './OptionalField'
+import { NutritionTargetField } from './NutritionTargetField'
 import './goal-planning.css'
 
 const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -16,7 +18,7 @@ const adjustmentDate = new Intl.DateTimeFormat('es-CL', { weekday: 'short', day:
 const singleGoalLabel = 'Meta única'
 const dayTypeLabels = { training: 'Entreno', rest: 'Descanso' }
 const fields = GOAL_TARGET_FIELDS
-const [calorieField, ...macroFields] = fields
+const macroFields = fields.slice(1)
 
 type PlanningProps = { data: AppData; update: UpdateData; today: string }
 type PlanningSection = keyof GoalPlan
@@ -64,6 +66,7 @@ function profilesFor(rule: GoalRule | null | undefined, presets: AppData['goalPr
 }
 
 function NutritionSummary({ profiles }: { profiles: Profile[] }) {
+  const formatMacro = useMacroDisplay()
   if (!profiles.length) return <p className="muted planning-caption">Sin meta configurada.</p>
   return (
     <table className="planning-targets" aria-label="Metas nutricionales">
@@ -169,6 +172,14 @@ export function GoalPlanning({ data, update, today }: PlanningProps) {
     return kind && goalStateForDate(data, date).rule?.mode === 'by-day' ? [{ date, value: dayTypeLabels[kind] }] : []
   })
 
+  const nutritionSummary = profiles.flatMap(({ label, targets }) => targets?.calories
+    ? [`${label} ${formatNumber(targets.calories, 0)} kcal`] : []).join(' · ') || 'Sin meta'
+  const days = weekdays.filter((_, index) => trainingDays.includes(WEEKDAYS[index]))
+  const weekSummary = !dayType ? 'Sin programación' : !days.length ? 'Descanso toda la semana'
+    : days.length === 7 ? 'Entreno todos los días'
+    : new Intl.ListFormat('es').format(days.map((day, i) => i ? day.toLowerCase() : day))
+  const scheduled = supplements.filter(({ id }) => plan?.supplements[id]).length
+
   function edit(date: string, section: EditorSection) {
     setNotice('')
     setEditing({ date, section })
@@ -179,68 +190,69 @@ export function GoalPlanning({ data, update, today }: PlanningProps) {
       <header className="planning-overview-heading">
         <h2 id={heading}>Metas</h2>
       </header>
-      <section className="panel planning-block" aria-label="Calorías y macros">
-        <h3>Calorías y macros</h3>
-        <div className="row planning-subheading">
-          <h4>Programación habitual</h4>
-          <button type="button" className="planning-action" onClick={() => edit(today, 'nutrition')}>{profiles.length ? 'Editar metas' : 'Configurar metas'}</button>
-        </div>
-        {profiles.length > 0 ? <NutritionSummary profiles={profiles} /> : <p className="muted planning-caption">Sin meta</p>}
-        <div className="planning-adjustments">
+      <div className="profile-menu">
+        <NutritionObjective data={data} update={update} />
+        <ProfileItem title="Calorías y macros" icon={Target} summary={nutritionSummary}>
           <div className="row planning-subheading">
-            <h4>Ajustes por fecha</h4>
-            <button type="button" className="planning-action" onClick={() => edit(today, 'nutritionAdjustment')}><Plus size={15} aria-hidden="true" />Ajustar un día</button>
+            <h4>Programación habitual</h4>
+            <button type="button" className="planning-action" onClick={() => edit(today, 'nutrition')}>{profiles.length ? 'Editar metas' : 'Configurar metas'}</button>
           </div>
-          <AdjustmentList entries={oneDayGoals} label="Metas de un día" onOpen={(date) => edit(date, 'nutritionAdjustment')} />
-        </div>
-      </section>
-      {canScheduleDayType && <section className="panel planning-block" aria-label="Entreno y Descanso">
-        <h3>Entreno y Descanso</h3>
-        <div className="row planning-subheading">
-          <h4>Programación habitual</h4>
-          <button type="button" className="planning-action" onClick={() => edit(today, 'dayType')}>{dayType ? 'Editar pauta' : 'Configurar pauta'}</button>
-        </div>
-        {dayType ? <>
-          <ul className="planning-week planning-week-summary" aria-label="Semana habitual">
-            {WEEKDAYS.map((day, index) => {
-              const training = trainingDays.includes(day)
-              return <li key={day} data-training={training} aria-label={`${weekdays[index]}, ${training ? 'Entreno' : 'Descanso'}`}>
-                <span>{shortDays[index]}</span><strong>{training ? 'E' : 'D'}</strong>
+          {profiles.length > 0 ? <NutritionSummary profiles={profiles} /> : <p className="muted planning-caption">Sin meta</p>}
+          <div className="planning-adjustments">
+            <div className="row planning-subheading">
+              <h4>Ajustes por fecha</h4>
+              <button type="button" className="planning-action" onClick={() => edit(today, 'nutritionAdjustment')}><Plus size={15} aria-hidden="true" />Ajustar un día</button>
+            </div>
+            <AdjustmentList entries={oneDayGoals} label="Metas de un día" onOpen={(date) => edit(date, 'nutritionAdjustment')} />
+          </div>
+        </ProfileItem>
+        {canScheduleDayType && <ProfileItem title="Entreno y Descanso" icon={Dumbbell} summary={weekSummary}>
+          <div className="row planning-subheading">
+            <h4>Programación habitual</h4>
+            <button type="button" className="planning-action" onClick={() => edit(today, 'dayType')}>{dayType ? 'Editar pauta' : 'Configurar pauta'}</button>
+          </div>
+          {dayType ? <>
+            <ul className="planning-week planning-week-summary" aria-label="Semana habitual">
+              {WEEKDAYS.map((day, index) => {
+                const training = trainingDays.includes(day)
+                return <li key={day} data-training={training} aria-label={`${weekdays[index]}, ${training ? 'Entreno' : 'Descanso'}`}>
+                  <span>{shortDays[index]}</span><strong>{training ? 'E' : 'D'}</strong>
+                </li>
+              })}
+            </ul>
+            <p className="muted planning-caption">E Entreno · D Descanso</p>
+          </> : <p className="muted planning-caption">Sin programación.</p>}
+          <div className="planning-adjustments">
+            <div className="row planning-subheading">
+              <h4>Ajustes por fecha</h4>
+              <button type="button" className="planning-action" onClick={() => edit(today, 'dayTypeAdjustment')}><Plus size={15} aria-hidden="true" />Ajustar un día</button>
+            </div>
+            <AdjustmentList entries={oneDayTypes} label="Ajustes de Entreno y Descanso" onOpen={(date) => edit(date, 'dayTypeAdjustment')} />
+          </div>
+        </ProfileItem>}
+        <ProfileItem title="Suplementos" icon={Pill} summary={scheduled === 1 ? '1 suplemento programado' : scheduled ? `${scheduled} suplementos programados` : 'Sin programación'}>
+          <div className="row planning-heading">
+            <h3>Programación habitual</h3>
+            <button type="button" className="planning-action" aria-label={`${supplements.length ? 'Editar' : 'Configurar'} suplementos`} onClick={() => edit(today, 'supplements')}>{supplements.length ? 'Editar' : 'Configurar'}</button>
+          </div>
+          {supplements.length > 0 ? <ul className="planning-summary-list">
+            {supplements.map(({ id, name, frequency }) => <li className="row" key={id}><span>{name}</span><span className="muted planning-caption">{frequency}</span></li>)}
+          </ul> : <p className="muted planning-caption">Añade suplementos y elige cuáles aparecerán como pendientes en el Diario.</p>}
+        </ProfileItem>
+        {future.length > 0 && <ProfileItem title="Próximas programaciones" icon={CalendarClock}
+          summary={`Desde el ${shortDate.format(civilDateAsUTC(future[0].date))}`}>
+          <ul className="planning-summary-list">
+            {future.map(({ date, sections }) => {
+              const label = shortDate.format(civilDateAsUTC(date))
+              return <li className="planning-upcoming" key={date}>
+                <time dateTime={date}>{label}</time>
+                <div className="planning-upcoming-actions">{sections.map((section) => <button type="button" key={section} className="planning-action" aria-label={`Editar ${sectionLabels[section]} del ${label}`} onClick={() => edit(date, section)}>{sectionNames[section]}</button>)}</div>
               </li>
             })}
           </ul>
-          <p className="muted planning-caption">E Entreno · D Descanso</p>
-        </> : <p className="muted planning-caption">Sin programación.</p>}
-        <div className="planning-adjustments">
-          <div className="row planning-subheading">
-            <h4>Ajustes por fecha</h4>
-            <button type="button" className="planning-action" onClick={() => edit(today, 'dayTypeAdjustment')}><Plus size={15} aria-hidden="true" />Ajustar un día</button>
-          </div>
-          <AdjustmentList entries={oneDayTypes} label="Ajustes de Entreno y Descanso" onOpen={(date) => edit(date, 'dayTypeAdjustment')} />
-        </div>
-      </section>}
-      <section className="panel planning-block" aria-label="Rutina de suplementos">
-        <div className="row planning-heading">
-          <h3>Suplementos</h3>
-          <button type="button" className="planning-action" aria-label={`${supplements.length ? 'Editar' : 'Configurar'} suplementos`} onClick={() => edit(today, 'supplements')}>{supplements.length ? 'Editar' : 'Configurar'}</button>
-        </div>
-        {supplements.length > 0 ? <ul className="planning-summary-list">
-          {supplements.map(({ id, name, frequency }) => <li className="row" key={id}><span>{name}</span><span className="muted planning-caption">{frequency}</span></li>)}
-        </ul> : <p className="muted planning-caption">Añade suplementos y elige cuáles aparecerán como pendientes en el Diario.</p>}
-      </section>
+        </ProfileItem>}
+      </div>
       {notice && <p className="muted goals-note" role="status">{notice}</p>}
-      {future.length > 0 && <section className="panel planning-block" aria-label="Próximas programaciones">
-        <div className="row planning-heading"><h3>Próximas programaciones</h3></div>
-        <ul className="planning-summary-list">
-          {future.map(({ date, sections }) => {
-            const label = shortDate.format(civilDateAsUTC(date))
-            return <li className="planning-upcoming" key={date}>
-              <time dateTime={date}>{label}</time>
-              <div className="planning-upcoming-actions">{sections.map((section) => <button type="button" key={section} className="planning-action" aria-label={`Editar ${sectionLabels[section]} del ${label}`} onClick={() => edit(date, section)}>{sectionNames[section]}</button>)}</div>
-            </li>
-          })}
-        </ul>
-      </section>}
       {editing && <PlanningEditor key={`${editing.date}-${editing.section}`} data={data} update={update} today={today} baseDate={editing.date} section={editing.section}
         onClose={() => setEditing(null)} onSaved={(message) => {
           setEditing(null)
@@ -449,18 +461,16 @@ function NutritionEditor({ data, adjustment = false, ...props }: SectionEditorPr
   const draft = drafts[timing]
   const programmed = singleDate && isCivilDate(singleDate) ? programmedNutritionTargets(data, singleDate) : undefined
 
-  function targetField(index: number, { key, label, unit }: typeof fields[number]) {
-    return <label className="field" key={key}>{label} ({unit})
-      <input inputMode="decimal" value={draft.values[index][key]} onChange={(event) => {
-        const value = event.target.value
-        setDrafts((current) => {
-          const prior = current[timing]
-          return { ...current, [timing]: { ...prior,
-            values: prior.values.map((profile, position) => position === index ? { ...profile, [key]: value } : profile),
-          } }
-        })
-      }} />
-    </label>
+  function targetField(index: number, field: typeof fields[number]) {
+    const { key } = field
+    return <NutritionTargetField key={key} field={field} value={draft.values[index][key]} onChange={(value) => {
+      setDrafts((current) => {
+        const prior = current[timing]
+        return { ...current, [timing]: { ...prior,
+          values: prior.values.map((profile, position) => position === index ? { ...profile, [key]: value } : profile),
+        } }
+      })
+    }} />
   }
 
   return (
@@ -483,16 +493,13 @@ function NutritionEditor({ data, adjustment = false, ...props }: SectionEditorPr
       {() => <>
         {singleDate && <p className="row muted planning-caption"><span>Meta programada</span><strong>{programmed ? `${formatNumber(programmed.calories, 0)} kcal` : 'Sin meta'}</strong></p>}
         {draft.mode !== 'none' && <div className="planning-nutrition-fields">
-          {draft.values.map((values, index) => {
+          {draft.values.map((_, index) => {
             const label = singleDate ? 'Meta del día' : draft.mode === 'daily' ? singleGoalLabel : index === 0 ? 'Entreno' : 'Descanso'
-            const macroCount = macroFields.filter(({ key }) => values[key].trim()).length
-            return <fieldset className="stack" key={label}><legend>{label}</legend>
-              {targetField(index, calorieField)}
-              <OptionalField label="Macros" emptyLabel="Añadir macros" value={macroCount ? `${macroCount} de ${macroFields.length}` : undefined}>
-                <div className="stack planning-macro-fields">{macroFields.map((field) => targetField(index, field))}</div>
-              </OptionalField>
+            return <fieldset className="nutrition-targets" key={label}><legend>{label}</legend>
+              {fields.map(field => targetField(index, field))}
             </fieldset>
           })}
+          <small className="muted">Los macros son opcionales.</small>
         </div>}
       </>}
     </SectionDialog>

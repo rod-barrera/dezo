@@ -1,3 +1,4 @@
+import { MacroDecimals } from './features/macroDisplay'
 import { Apple, Bookmark, CalendarDays, UserRound } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -235,6 +236,7 @@ export function App() {
         </a>
         <SectionSwitcher />
       </header>
+      <MacroDecimals value={data?.diaryPreferences?.macroDecimals ?? false}>
       <main className={`app-main${page === "diary" && data && !loadError ? " app-main-diary" : ""}`} id="contenido">
         {needRefresh && (
           <div className="app-update-slot">
@@ -267,6 +269,7 @@ export function App() {
           <Profile data={data} update={update} today={today} onExport={exportBackup} onRestore={selectBackup} />
         )}
       </main>
+      </MacroDecimals>
       <nav className="app-nav" aria-label="Secciones de Dezo">
         <div className="app-nav-items">
           {pages.map(({ id, label, icon: Icon }) => (

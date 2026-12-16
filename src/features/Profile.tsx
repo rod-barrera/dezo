@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Download, Upload } from 'lucide-react'
+import { AppDialog } from './AppDialog'
+import { ProfileItem } from './ProfileMenu'
+import { Download, Upload, SlidersHorizontal, ChartNoAxesColumn, HardDrive } from 'lucide-react'
 import { formatNumberInput, NUTRIENT_FIELDS, parseNumber } from '../model'
 import type { AppData, DiaryPreferences, NutrientKey, NutrientLimit, UpdateData } from '../model'
 import { GoalPlanning } from './GoalPlanning'
@@ -18,6 +20,7 @@ interface ProfileProps {
 const INDICATORS = NUTRIENT_FIELDS.filter(({ key }) => !['calories', 'protein', 'carbs', 'fat'].includes(key))
 const DIARY_OPTIONS = [
   { key: 'mealsExpanded', label: 'Comidas desplegadas por defecto', defaultValue: false },
+  { key: 'macroDecimals', label: 'Mostrar decimales en macros', defaultValue: false },
   { key: 'mealTime', label: 'Hora automática en comidas', defaultValue: false },
   { key: 'supplementTime', label: 'Hora automática en suplementos', defaultValue: false },
   { key: 'lockUsedFoods', label: 'Bloquear fichas usadas en días anteriores', defaultValue: true },
@@ -95,57 +98,61 @@ export function Profile({ data, update, today, onExport, onRestore }: ProfilePro
       <PersonalProfile data={data} update={update} />
       <GoalPlanning data={data} update={update} today={today} />
 
-      <section className="panel goals-panel stack" aria-labelledby="diary-preferences">
-        <h2 id="diary-preferences">Preferencias del Diario</h2>
-        <div>
-          {DIARY_OPTIONS.map(({ key, label, defaultValue }) => (
-            <label className="profile-preference" key={key}>
-              <span>{label}</span>
-              <input className="visually-hidden" type="checkbox" role="switch" checked={data.diaryPreferences?.[key] ?? defaultValue} onChange={(event) => setDiaryPreference(key, event.target.checked)} />
-              <span className="profile-switch-track" aria-hidden="true" />
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <details className="panel goals-panel goals-indicators">
-        <summary className="goals-summary">Indicadores nutricionales</summary>
-        <p className="muted goals-note">Elige los nutrientes que quieres seguir y configura un mínimo o máximo diario si lo necesitas.</p>
-        <div className="goals-indicator-list">
-          {INDICATORS.map((indicator) => {
-            const { key, label } = indicator
-            const tracked = data.trackedNutrients.includes(key)
-            const limit = data.nutrientLimits?.[key]
-            return (
-              <div key={key}>
-                <div className="row">
-                  <label className="goals-check">
-                    <input type="checkbox" checked={tracked} onChange={(event) => setTracked(key, event.target.checked)} />
-                    <span>{label}</span>
-                  </label>
-                  {tracked && <button type="button" className="goals-limit-button" aria-label={`Configurar límites de ${label}`} aria-expanded={editingIndicator === key} onClick={() => setEditingIndicator(editingIndicator === key ? null : key)}>
-                    {limit ? 'Editar límites' : 'Añadir límites'}
-                  </button>}
+      <section className="stack profile-options">
+        <h2>Configuración</h2>
+        <div className="profile-menu">
+          <ProfileItem title="Preferencias del Diario" icon={SlidersHorizontal}>
+            <div>
+              {DIARY_OPTIONS.map(({ key, label, defaultValue }) => (
+                <label className="profile-preference" key={key}>
+                  <span>{label}</span>
+                  <input className="visually-hidden" type="checkbox" role="switch" checked={data.diaryPreferences?.[key] ?? defaultValue} onChange={(event) => setDiaryPreference(key, event.target.checked)} />
+                  <span className="profile-switch-track" aria-hidden="true" />
+                </label>
+              ))}
+            </div>
+          </ProfileItem>
+          <ProfileItem title="Indicadores nutricionales" icon={ChartNoAxesColumn}>
+            <p className="muted goals-note">Elige los nutrientes que quieres seguir y configura un mínimo o máximo diario si lo necesitas.</p>
+            <div className="goals-indicator-list">
+              {INDICATORS.map((indicator) => {
+                const { key, label } = indicator
+                const tracked = data.trackedNutrients.includes(key)
+                const limit = data.nutrientLimits?.[key]
+                return (
+                  <div key={key}>
+                    <div className="row">
+                      <label className="goals-check">
+                        <input type="checkbox" checked={tracked} onChange={(event) => setTracked(key, event.target.checked)} />
+                        <span>{label}</span>
+                      </label>
+                      {tracked && <button type="button" className="goals-limit-button" aria-label={`Configurar límites de ${label}`} aria-expanded={editingIndicator === key} onClick={() => setEditingIndicator(editingIndicator === key ? null : key)}>
+                        {limit ? 'Editar límites' : 'Añadir límites'}
+                      </button>}
+                    </div>
+                    {tracked && editingIndicator === key && <IndicatorEditor indicator={indicator} limit={limit} update={update} onClose={() => setEditingIndicator(null)} />}
+                  </div>
+                )
+              })}
+            </div>
+          </ProfileItem>
+          <ProfileItem title="Respaldos" icon={HardDrive}>
+            {close => <AppDialog title="Respaldos" onClose={close}>
+              <div className="stack">
+                <p className="muted goals-note">Guarda una copia del catálogo, el diario, las comidas guardadas y las metas en un archivo JSON.</p>
+                <div className="goals-actions goals-backup">
+                  <button className="button quiet" type="button" onClick={() => { onExport(); close() }}><Download size={16} aria-hidden="true" /> Exportar</button>
+                  <button className="button quiet" type="button" onClick={() => upload.current?.click()}><Upload size={16} aria-hidden="true" /> Restaurar</button>
                 </div>
-                {tracked && editingIndicator === key && <IndicatorEditor indicator={indicator} limit={limit} update={update} onClose={() => setEditingIndicator(null)} />}
+                <input ref={upload} type="file" accept=".json,application/json" hidden onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  if (file) { close(); void onRestore(file) }
+                }} />
               </div>
-            )
-          })}
+            </AppDialog>}
+          </ProfileItem>
         </div>
-      </details>
-
-      <section className="panel goals-panel stack" aria-labelledby="goals-backup">
-        <h2 id="goals-backup">Respaldos</h2>
-        <p className="muted goals-note">Guarda una copia del catálogo, el diario, las comidas guardadas y las metas en un archivo JSON.</p>
-        <div className="goals-actions goals-backup">
-          <button className="button quiet" type="button" onClick={onExport}><Download size={16} aria-hidden="true" /> Exportar</button>
-          <button className="button quiet" type="button" onClick={() => upload.current?.click()}><Upload size={16} aria-hidden="true" /> Restaurar</button>
-        </div>
-        <input ref={upload} type="file" accept=".json,application/json" hidden onChange={(event) => {
-          const file = event.target.files?.[0]
-          event.target.value = ''
-          if (file) void onRestore(file)
-        }} />
       </section>
     </div>
   )

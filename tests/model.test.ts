@@ -264,12 +264,12 @@ test("el respaldo conserva los vínculos y rechaza referencias, fechas o version
   }];
   const backup = createBackup(data, new Date("2026-12-06T15:21:00Z"));
 
-  assert.equal(backup.version, 17);
+  assert.equal(backup.version, 18);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 16 })), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 3 })), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 2 })), backup);
-  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 18 })), /incompatible/);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 19 })), /incompatible/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 1 })), /inválidos/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, data: { ...data, foods: [] } })), /inválidos/);
   const meals = [{ ...data.meals[0], date: "2026-02-29" }];
@@ -297,7 +297,7 @@ test("los datos y respaldos antiguos conservan los gramos de cada comida y plant
   for (const item of [...migrated.meals, ...migrated.templates]) {
     assert.deepEqual(item.entries, [{ id: legacyEntry.id, foodId: yogurt.id, quantity: 125.5, unit: "g" }]);
   }
-  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 17, data: migrated });
+  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 18, data: migrated });
   assert.deepEqual(appDataSchema.parse(migrated), migrated);
 });
 
@@ -531,4 +531,20 @@ test('un ajuste de Entreno o Descanso afecta solo a su fecha y al quitarlo se re
   const legacy = { ...scheduled, dailyGoals: { [tomorrow]: { preset: 'training' as const, targets: presets.training, manual: true } } };
   assert.equal(dayTypeAdjustment(legacy, tomorrow), 'training');
   assert.equal(goalStateForDate(setDayTypeAdjustment(legacy, tomorrow, null, now), tomorrow).dayKind, 'rest');
+});
+
+test("el perfil conserva el objetivo, entrenamiento y decimales sin alterar las metas", () => {
+  const data = { ...emptyData(), currentWeightKg: 70, profile: { name: "Alex", heightCm: 175 } };
+  const updated = {
+    ...data, profile: { ...data.profile, objective: "maintenance", trainingType: "Fuerza" } as const,
+    diaryPreferences: { macroDecimals: true },
+  };
+  const backup = createBackup(updated);
+  assert.deepEqual(readBackup(JSON.stringify(backup)).data, updated);
+  assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 17, data })).data, data);
+  assert.deepEqual(goalStateForDate(updated, "2026-12-10"), goalStateForDate(data, "2026-12-10"));
+  for (const invalid of [{ objective: "unknown" }, { trainingType: "unknown" }]) {
+    assert.equal(appDataSchema.safeParse({ ...updated, profile: invalid }).success, false);
+  }
+  assert.equal(appDataSchema.safeParse({ ...updated, diaryPreferences: { macroDecimals: 1 } }).success, false);
 });

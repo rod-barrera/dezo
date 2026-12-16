@@ -1,8 +1,9 @@
+import { useMacroDisplay } from './macroDisplay'
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
 import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import {
-  automaticDiaryTime, calculateNutrition, compareDiaryTimes, createId, foodFamilyId, formatMacro, formatNumber, formatNumberInput, goalStateForDate, isDiaryDateEditable, isValidTime, parseNumber, requireEditableDiaryDate, searchableName, selectableFoods,
+  automaticDiaryTime, calculateNutrition, compareDiaryTimes, createId, foodFamilyId, formatNumber, formatNumberInput, goalStateForDate, isDiaryDateEditable, isValidTime, parseNumber, requireEditableDiaryDate, searchableName, selectableFoods,
 } from '../model'
 import type { AppData, Food, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
 import { countLoggingStreak, shiftCivilDate } from '../calendar'
@@ -49,6 +50,7 @@ export function freshEntries(entries: MealEntry[]) {
 }
 
 export function NutritionLine({ entries, foods }: { entries: MealEntry[]; foods: Food[] }) {
+  const formatMacro = useMacroDisplay()
   const { totals } = calculateNutrition(entries, foods)
   return (
     <dl className="diary-nutrition-line">
@@ -241,6 +243,7 @@ function DayGoals({ data, date, entries, state, past, editable, drafting, update
   drafting: boolean
   update: UpdateData
 }) {
+  const formatMacro = useMacroDisplay()
   const [switching, setSwitching] = useState(false)
   const [switchError, setSwitchError] = useState(false)
   const nutrition = calculateNutrition(entries, data.foods)

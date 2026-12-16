@@ -97,7 +97,11 @@ export type GoalPlan = {
 };
 export type GoalPlanVersion = GoalPlan | { changes: Partial<GoalPlan> };
 export type NutrientLimit = { min?: number; max?: number };
+export const NUTRITION_OBJECTIVES = ["deficit", "maintenance", "surplus"] as const;
+export const TRAINING_TYPES = ["Fuerza", "Resistencia", "Mixto", "Otro", "Sin entrenamiento"] as const;
+
 export type DiaryPreferences = {
+  macroDecimals?: boolean;
   mealTime?: boolean;
   supplementTime?: boolean;
   mealsExpanded?: boolean;
@@ -118,7 +122,12 @@ export type AppData = {
   nutritionOverridesByDate?: Record<string, NutritionOverrides>;
   dayOverrides?: Record<string, GoalKind>;
   currentWeightKg: number | null;
-  profile?: { name?: string; heightCm?: number };
+  profile?: {
+    name?: string;
+    heightCm?: number;
+    objective?: typeof NUTRITION_OBJECTIVES[number];
+    trainingType?: typeof TRAINING_TYPES[number];
+  };
   diaryPreferences?: DiaryPreferences;
   trackedNutrients: NutrientKey[];
   nutrientLimits?: Partial<Record<NutrientKey, NutrientLimit>>;

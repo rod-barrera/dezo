@@ -1,3 +1,4 @@
+import { useMacroDisplay } from './macroDisplay'
 import { Archive, ArchiveRestore, ChevronRight, Copy, History, Lock, Pencil, Plus, Search } from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import {
@@ -6,7 +7,6 @@ import {
   createId,
   currentFoods,
   foodFamilyId,
-  formatMacro,
   formatNumber,
   formatNumberInput,
   historicalFoodIds,
@@ -264,6 +264,7 @@ function foodIsUsed(data: AppData, foodId: string) {
 }
 
 function FoodRow({ food, readOnly, onOpen }: { food: Food; readOnly: boolean; onOpen: () => void }) {
+  const formatMacro = useMacroDisplay()
   const { calories, protein, carbs, fat } = food.nutrition
   const macros = [
     { name: 'Proteínas', label: 'Prot.', amount: protein },

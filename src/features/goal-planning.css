@@ -12,8 +12,6 @@
 .planning-upcoming-actions { display: flex; flex-wrap: wrap; gap: .15rem; }
 
 .planning-fields { min-inline-size: 0; padding: 0; margin: 0; border: 0; }
-.planning-block { display: grid; gap: .45rem; padding: .55rem .7rem; }
-.planning-block > h3 { font-size: 1.02rem; }
 .planning-heading { min-height: 2.1rem; }
 .planning-heading h3 { font-size: .97rem; }
 .planning-subheading { gap: .35rem; }
@@ -115,11 +113,9 @@
 .planning-goal-mode:has(input:checked) { background: var(--surface-raised); }
 .planning-goal-mode small { display: block; margin-top: .13rem; }
 
-.planning-nutrition-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .4rem; }
-.planning-nutrition-fields fieldset { min-inline-size: 0; padding: .35rem; margin: 0; border: 1px solid var(--border); border-radius: .45rem; gap: .3rem; }
-.planning-nutrition-fields legend { padding-inline: .2rem; font-size: .8rem; }
-.planning-nutrition-fields .field { font-size: .79rem; }
-.planning-macro-fields { gap: .3rem; }
+.planning-nutrition-fields { display: grid; gap: .8rem; }
+.planning-nutrition-fields fieldset { min-inline-size: 0; padding: 0; margin: 0; border: 0; }
+.planning-nutrition-fields legend { padding: 0; margin-bottom: .5rem; font-weight: 650; }
 
 .planning-supplement { border-top: 1px solid var(--border); }
 .planning-supplement summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .28rem; min-height: 2.75rem; list-style: none; cursor: pointer; }

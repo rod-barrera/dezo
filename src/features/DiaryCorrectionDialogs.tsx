@@ -7,7 +7,7 @@ import {
 } from '../model'
 import { scheduledSupplements, withSupplementScheduleForDate } from '../supplements'
 import { AppDialog } from './AppDialog'
-import { OptionalField } from './OptionalField'
+import { NutritionTargetField } from './NutritionTargetField'
 import './diary-corrections.css'
 
 const dateFormatter = new Intl.DateTimeFormat('es-CL', { dateStyle: 'long', timeZone: 'UTC' })
@@ -51,26 +51,22 @@ export function DiaryGoalCorrection({ data, date, update, onClose }: {
   const savedOverrides = data.nutritionOverridesByDate?.[date]
   const [edits, setEdits] = useState<Partial<Record<keyof GoalTargets, string | null>>>({})
   const [error, setError] = useState('')
-  const [calorieField, ...macroFields] = GOAL_TARGET_FIELDS
 
   function numberInput(value?: number) {
     return value === undefined ? '' : formatNumberInput(value)
   }
 
-  function targetField({ key, label, unit }: (typeof GOAL_TARGET_FIELDS)[number]) {
+  function targetField(field: (typeof GOAL_TARGET_FIELDS)[number]) {
+    const { key } = field
     const edit = edits[key]
     const usual = numberInput(programmed?.[key])
     const canReset = edit !== null && (edit === undefined
       ? typeof savedOverrides?.[key] === 'number' || (savedOverrides?.[key] === undefined && !!exact && exact[key] !== programmed?.[key])
       : edit.trim() !== usual)
-    return <div className="diary-goal-field" key={key}>
-      <label className="field">{label} ({unit})
-        <input inputMode="decimal" value={edit === null ? usual : edit ?? numberInput(previous?.[key])} placeholder="Sin meta"
-          onChange={(event) => setEdits({ ...edits, [key]: event.target.value })} />
-      </label>
-      {canReset && <button className="diary-text-button" type="button" aria-label={`Usar meta habitual de ${label.toLocaleLowerCase('es-CL')}`}
-        onClick={() => setEdits({ ...edits, [key]: null })}>Usar habitual</button>}
-    </div>
+    return <NutritionTargetField field={field} key={key}
+      value={edit === null ? usual : edit ?? numberInput(previous?.[key])}
+      onChange={value => setEdits({ ...edits, [key]: value })}
+      onReset={canReset ? () => setEdits({ ...edits, [key]: null }) : undefined} />
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -100,10 +96,7 @@ export function DiaryGoalCorrection({ data, date, update, onClose }: {
 
   return <AppDialog title="Editar meta nutricional" onClose={onClose}>
     <form className="stack" onSubmit={submit}>
-      {targetField(calorieField)}
-      <OptionalField label="Macros" emptyLabel="Macros">
-        <div className="stack">{macroFields.map(targetField)}</div>
-      </OptionalField>
+      <div className="nutrition-targets">{GOAL_TARGET_FIELDS.map(targetField)}</div>
       <p className="muted diary-caption">Deja un campo vacío para usar la meta habitual de esa fecha.</p>
       {error && <p className="diary-error" role="alert">{error}</p>}
       <button className="button primary" type="submit">Listo</button>

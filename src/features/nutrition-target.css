@@ -1,0 +1,26 @@
+.nutrition-targets { display: grid; gap: .55rem; min-width: 0; }
+.nutrition-target { min-width: 0; }
+.nutrition-target label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: .94rem;
+}
+.nutrition-target span { position: relative; width: 7.25rem; }
+.nutrition-target label input[inputmode] {
+  padding-right: 2.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.nutrition-target input::placeholder { font-weight: 400; font-size: .85rem; }
+.nutrition-target small {
+  position: absolute;
+  right: .6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.nutrition-target button { display: block; margin-left: auto; }
