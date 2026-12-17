@@ -1,5 +1,5 @@
 import { useMacroDisplay } from './macroDisplay'
-import { Archive, ArchiveRestore, ChevronRight, Copy, History, Lock, Pencil, Plus, Search } from 'lucide-react'
+import { Archive, ArchiveRestore, ChevronDown, ChevronRight, Copy, History, Lock, Pencil, Plus, Search } from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import {
   BASE_NUTRIENTS,
@@ -277,16 +277,17 @@ function FoodRow({ food, readOnly, onOpen }: { food: Food; readOnly: boolean; on
       <button type="button" className="food-row" aria-haspopup="dialog" onClick={onOpen}>
         <span className="food-row-header">
           <span className="food-row-title">
-            <span className="food-row-name">{food.name}</span>
-            {food.brand && <span className="food-row-brand muted"> · {food.brand}</span>}
+            <span className="food-row-name">
+              {food.name}
+              {readOnly && <> <Lock size={13} aria-hidden="true" /><span className="visually-hidden">Solo lectura</span></>}
+            </span>
+            <span className="food-row-brand muted">
+              {food.brand && <>{food.brand} · </>}<span className="visually-hidden">por </span>100 {food.unit}
+              {food.draft && <span className="food-draft"> · Borrador</span>}
+            </span>
           </span>
           <span className="food-row-meta">
-            {readOnly && <><Lock size={12} aria-hidden="true" /><span className="visually-hidden">Solo lectura</span></>}
-            {food.draft && <small className="muted">Borrador</small>}
-            <span className="food-row-energy">
-              {calories !== undefined && <strong>{formatNumber(calories, 2)} kcal</strong>}
-              <small className="muted">{calories === undefined ? 'por ' : ' / '}100 {food.unit}</small>
-            </span>
+            {calories !== undefined && <strong>{formatNumber(calories, 2)} <span className="muted">kcal</span></strong>}
             <ChevronRight size={15} aria-hidden="true" />
           </span>
         </span>
@@ -446,7 +447,10 @@ export function Foods({ data, update, today }: FoodsProps) {
     <section className="stack food-page" aria-labelledby="food-collection-title">
       <header className="food-heading">
         <h1 id="food-collection-title">Mis alimentos</h1>
-        <p className="muted">Valores por 100 g o 100 ml</p>
+        <button type="button" className="food-add" aria-haspopup="dialog" aria-label="Nuevo alimento"
+          title="Nuevo alimento" onClick={() => setSelected({ kind: 'new' })}>
+          <Plus size={23} aria-hidden="true" />
+        </button>
       </header>
       {data.foods.length > 0 && (
         <label className="food-search">
@@ -461,6 +465,9 @@ export function Foods({ data, update, today }: FoodsProps) {
         </label>
       )}
       {notice && <p role="status" className="muted food-notice">{notice}</p>}
+      {data.foods.length > 0 && <p className="food-count" aria-live="polite">
+        {active.length} {active.length === 1 ? 'alimento' : 'alimentos'}
+      </p>}
       {active.length > 0 && (
         <ul className="food-list" aria-label="Alimentos del catálogo">
           {active.map((food) => <FoodRow key={food.id} food={food} readOnly={lockUsedFoods && historical.has(food.id)} onOpen={() => edit(food)} />)}
@@ -472,21 +479,15 @@ export function Foods({ data, update, today }: FoodsProps) {
         </p>
       )}
       {archived.length > 0 && (
-        <details className="food-extras" open={terms.length > 0 || active.length === 0}>
-          <summary>Archivados ({archived.length})</summary>
+        <details className="food-archive" open={terms.length > 0 || active.length === 0}>
+          <summary><Archive size={18} aria-hidden="true" />Archivados
+            <span className="muted">{archived.length}</span><ChevronDown size={18} aria-hidden="true" />
+          </summary>
           <ul className="food-list">
             {archived.map((food) => <FoodRow key={food.id} food={food} readOnly={lockUsedFoods && historical.has(food.id)} onOpen={() => edit(food)} />)}
           </ul>
         </details>
       )}
-      <button
-        type="button"
-        className="button primary food-add"
-        aria-haspopup="dialog"
-        onClick={() => setSelected({ kind: 'new' })}
-      >
-        <Plus size={18} aria-hidden="true" /> Nuevo alimento
-      </button>
       {selected?.kind === 'history' && existing ? <AppDialog title={`Versiones de ${existing.name}`} onClose={closeEditor}>
         <VersionHistory versions={versions} onOpen={edit} />
       </AppDialog> : selected && (

@@ -50,7 +50,7 @@ export function SupplementDiary({ log = emptyLog, plan, scheduleOverride, date, 
   }
 
   return (
-    <section className="supplement-diary" aria-labelledby={heading}>
+    <section className="supplement-diary" data-complete={total > 0 && status === 'complete'} aria-labelledby={heading}>
       <header className="supplement-header">
         <h2 className="supplement-heading">
           <button ref={toggle} type="button" className="diary-disclosure-header supplement-toggle" aria-expanded={expanded} aria-controls={details} onClick={() => setExpanded(!expanded)}>

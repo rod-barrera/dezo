@@ -1,14 +1,19 @@
 .supplement-diary {
   padding-inline: var(--diary-card-inset);
   border: 1px solid var(--border);
-  border-radius: .75rem;
+  border-radius: 1rem;
   background: var(--surface);
+}
+
+.supplement-diary[data-complete='true'] {
+  background: #1b2720;
+  border-color: #2d4737;
 }
 
 .supplement-header { margin-inline: calc(-1 * var(--diary-card-inset)); }
 
 .supplement-heading {
-  font-size: .92rem;
+  font-size: 1rem;
   font-weight: 620;
 }
 
@@ -16,7 +21,7 @@
   grid-template-columns: minmax(0, 1fr) auto var(--diary-card-status-width) var(--diary-card-chevron-size);
   column-gap: var(--diary-card-column-gap);
   width: 100%;
-  min-height: 2.75rem;
+  min-height: 2.875rem;
   padding: .2rem var(--diary-card-inset);
   border: 0;
   border-radius: .35rem;
@@ -33,8 +38,8 @@
   align-items: center;
   justify-items: end;
   column-gap: var(--diary-card-column-gap);
-  font-size: .75rem;
-  font-weight: 400;
+  font-size: .875rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -45,7 +50,11 @@
 }
 .supplement-progress[data-status='pending'] svg { color: var(--amber); }
 .supplement-progress[data-status='missed'] svg { color: #ee9c99; }
-.supplement-progress[data-status='complete'] svg { color: var(--diary-logged); }
+.supplement-progress[data-status='complete'] svg {
+  color: #16281d;
+  fill: var(--diary-logged);
+}
+.supplement-progress[data-status='complete'] circle { stroke: var(--diary-logged); }
 .supplement-empty { padding: .35rem 0 .65rem; }
 
 .supplement-entries,

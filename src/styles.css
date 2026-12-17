@@ -38,7 +38,7 @@ svg { flex-shrink: 0; }
   background: var(--background);
 }
 
-.app-header, .app-main:not(.app-main-diary), .app-nav-items, .diary-day, .app-main-diary > .app-update-slot {
+.app-header, .app-main:not(.app-main-diary), .diary-day, .app-main-diary > .app-update-slot {
   width: 100%;
   max-width: var(--content-width);
   margin-inline: auto;
@@ -50,8 +50,7 @@ svg { flex-shrink: 0; }
   align-items: center;
   justify-content: space-between;
   gap: .4rem;
-  min-height: 4.25rem;
-  margin-bottom: .3rem;
+  min-height: 3.75rem;
 }
 
 .brand, .section-switcher-trigger {
@@ -88,16 +87,22 @@ svg { flex-shrink: 0; }
   position: fixed;
   inset: auto 0 0;
   z-index: 5;
-  padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--border);
-  background: #191919;
+  padding: 0 max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+  pointer-events: none;
 }
 
 .app-nav-items {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: .25rem;
-  padding-block: .4rem;
+  max-width: calc(var(--content-width) - 1.5rem);
+  margin-inline: auto;
+  padding: .3125rem;
+  pointer-events: auto;
+  border: 1px solid #404040;
+  border-radius: 1.375rem;
+  background: #222;
+  box-shadow: 0 5px 12px #0004;
 }
 
 .nav-button {
@@ -109,7 +114,7 @@ svg { flex-shrink: 0; }
   min-width: 0;
   padding: .25rem .1rem;
   border: 1px solid transparent;
-  border-radius: .7rem;
+  border-radius: 1.0625rem;
   background: transparent;
   color: var(--muted);
   font-size: .82rem;
@@ -117,14 +122,14 @@ svg { flex-shrink: 0; }
 
 .nav-button[aria-current="page"] {
   border-color: var(--border);
-  background: var(--surface-raised);
+  background: #333;
   color: var(--text);
   font-weight: 630;
 }
 
 .app-toast {
   position: fixed;
-  inset: auto 1rem calc(4.65rem + env(safe-area-inset-bottom));
+  inset: auto 1rem calc(5rem + env(safe-area-inset-bottom));
   z-index: 6;
   width: fit-content;
   max-width: min(30rem, calc(100% - 2rem));
@@ -238,6 +243,6 @@ input[aria-invalid="true"] { border-color: #e09c9c; }
 }
 
 @media (max-width: 350px) {
-  .app-header, .app-main:not(.app-main-diary), .app-nav-items, .diary-day, .app-main-diary > .app-update-slot { padding-inline: .75rem; }
+  .app-header, .app-main:not(.app-main-diary), .diary-day, .app-main-diary > .app-update-slot { padding-inline: .75rem; }
   .nav-button { font-size: .75rem; }
 }

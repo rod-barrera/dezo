@@ -290,7 +290,16 @@ function DayGoals({ data, date, entries, state, past, editable, drafting, update
       <dl className="diary-macro-grid">
         {MACROS.map(({ key, label }) => {
           const target = goal?.targets[key]
-          return <div key={key}><dt>{label}</dt><dd>{formatMacro(nutrition.totals[key])}&nbsp;g{target !== undefined && <span> / {formatMacro(target)}&nbsp;g</span>}</dd></div>
+          const consumed = nutrition.totals[key]
+          return <div key={key}>
+            <dt>{label}</dt>
+            <dd>
+              {formatMacro(consumed)}&nbsp;g{target !== undefined && <span> / {formatMacro(target)}&nbsp;g</span>}
+              {target !== undefined && target > 0 && (
+                <meter aria-label={label} min={0} max={target} value={Math.min(consumed, target)} />
+              )}
+            </dd>
+          </div>
         })}
       </dl>
     </section>
@@ -350,16 +359,17 @@ function MealCard({ meal, title, foods, editable, expandedByDefault, onAddFood, 
       {canExpand && <div className="diary-meal-details" id={detailsId} hidden={!expanded}>
         {meal.entries.length > 0 && <ul className="diary-meal-foods">
           {meal.entries.map((entry) => {
-            const label = foodLabel(foodMap.get(entry.foodId))
+            const food = foodMap.get(entry.foodId)
+            const label = <span>{food?.name ?? 'Alimento sin ficha'}{food?.brand && <span className="muted"> · {food.brand}</span>}</span>
             const amount = `${formatNumber(entry.quantity, 2)} ${entry.unit}`
             return (
               <li key={entry.id}>
                 {editable ? (
-                  <button className="diary-food-amount" type="button" aria-label={`Editar ${UNIT_NAMES[entry.unit]} de ${label}, ${amount}`} onClick={() => onEditQuantity(entry)}>
-                    <span>{label}</span>
+                  <button className="diary-food-amount" type="button" aria-label={`Editar ${UNIT_NAMES[entry.unit]} de ${foodLabel(food)}, ${amount}`} onClick={() => onEditQuantity(entry)}>
+                    {label}
                     <strong>{amount}</strong>
                   </button>
-                ) : <><span>{label}</span><strong>{amount}</strong></>}
+                ) : <>{label}<strong>{amount}</strong></>}
               </li>
             )
           })}
