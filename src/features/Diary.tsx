@@ -1,7 +1,7 @@
 import { useMacroDisplay } from './macroDisplay'
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
-import { ArrowRightLeft, Bookmark, ChevronDown, Copy, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowRightLeft, Bookmark, ChevronDown, ChevronRight, Copy, Pencil, Pill, Plus, Search, Target, Trash2, X } from 'lucide-react'
 import {
   automaticDiaryTime, calculateNutrition, compareDiaryTimes, createId, foodFamilyId, formatNumber, formatNumberInput, goalStateForDate, isDiaryDateEditable, isValidTime, parseNumber, requireEditableDiaryDate, searchableName, selectableFoods,
 } from '../model'
@@ -239,7 +239,7 @@ function GoalMeter({ label, consumed, target }: { label: string; consumed: numbe
   const ratio = consumed / target
   const split = Math.max(0, 2 - ratio) * 100
   const excess = ratio > 1.1 ? '#f28b82' : 'var(--amber)'
-  const fill = ratio < 1 ? 'var(--action)' : ratio === 1 ? '#92d9af'
+  const fill = ratio <= 1 ? '#92d9af'
     : `linear-gradient(to right, #92d9af ${split}%, ${excess} ${split}%)`
 
   return <meter aria-label={label} min={0} max={target} value={Math.min(consumed, target)}
@@ -680,7 +680,7 @@ function DiaryStreakCount({ today, loggedDates }: { today: string; loggedDates: 
   )
 }
 
-export function Diary({ data, update, date, today, loggedDates, recentFoods, setDate, drafting, hasChanges, onToggleDayLock, onLeaveDraft }: {
+export function Diary({ data, update, date, today, loggedDates, recentFoods, setDate, drafting, changeCount, onToggleDayLock, onLeaveDraft }: {
   data: AppData
   update: UpdateData
   date: string
@@ -689,7 +689,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   recentFoods: Food[]
   setDate: (date: string) => void
   drafting: boolean
-  hasChanges: boolean
+  changeCount: number
   onToggleDayLock: () => void
   onLeaveDraft: (leave: () => void) => void
 }) {
@@ -781,7 +781,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
       return
     }
     resetSwipe(origin)
-    if (!hasChanges && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (changeCount === 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       nextSlide.current = { date: destination, direction: -Math.sign(x) }
     }
     setDate(destination)
@@ -867,12 +867,18 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
         </header>
         {drafting && <div className="diary-correction-bar">
           <div className="diary-correction-status">
-            {hasChanges ? <button type="button" aria-haspopup="dialog" onClick={onToggleDayLock}>Revisar cambios</button>
+            {changeCount > 0 ? <button type="button" aria-haspopup="dialog" onClick={onToggleDayLock}>
+              Revisar cambios ({changeCount}) <ChevronRight size={14} aria-hidden="true" />
+            </button>
               : <span role="status">Día desbloqueado</span>}
           </div>
           <div className="diary-correction-actions" role="group" aria-label="Ajustes del día">
-            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'goal' })}><span>Meta nutricional</span></button>
-            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'supplement-schedule' })}><span>Meta de suplementos</span></button>
+            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'goal' })}>
+              <Target size={16} aria-hidden="true" /> Calorías y macros
+            </button>
+            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'supplement-schedule' })}>
+              <Pill size={16} aria-hidden="true" /> Suplementos
+            </button>
           </div>
         </div>}
 

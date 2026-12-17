@@ -46,18 +46,19 @@
 
 .diary-correction-bar {
   display: grid;
-  margin-bottom: -.5rem;
+  margin-bottom: -.1875rem;
 }
 
 .diary-correction-status {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
+  min-height: 1.75rem;
   gap: .7rem;
-  color: var(--muted);
+  color: var(--amber);
   font-size: .8125rem;
+  font-weight: 550;
   line-height: 1rem;
-  text-align: center;
 }
 
 .diary-correction-status::before,
@@ -67,48 +68,34 @@
   background: var(--border);
 }
 
-.diary-correction-status button,
-.diary-correction-actions button {
+.diary-correction-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  padding: 0;
   border: 0;
   border-radius: .3rem;
   background: transparent;
-  color: var(--text);
-  font-weight: 620;
+  color: inherit;
 }
 
 .diary-correction-status button {
   min-height: 1.75rem;
-  padding: 0 .3rem;
+  font-weight: 650;
   text-decoration: underline;
   text-underline-offset: .2em;
 }
 
 .diary-correction-actions {
-  display: flex;
-  justify-content: center;
-  font-size: .8125rem;
-  line-height: 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  font-size: clamp(.8rem, 3.8vw, .875rem);
+  font-weight: 560;
 }
 
 .diary-correction-actions button {
-  position: relative;
-  display: grid;
-  min-width: 6rem;
-  min-height: 2.25rem;
-  place-items: center;
-  padding: 0 .875rem;
-}
-
-.diary-correction-actions button span { transform: translateY(-.09375rem); }
-
-.diary-correction-actions button + button::before {
-  position: absolute;
-  inset-inline-start: 0;
-  top: calc(50% - .5625rem);
-  width: 1px;
-  height: .9375rem;
-  background: var(--border);
-  content: '';
+  min-height: 2.5rem;
 }
 
 @media (hover: hover) {
@@ -136,9 +123,8 @@
   content: '';
 }
 
-.diary-day-lock[aria-pressed='true']::before {
-  border-color: #858585;
-  background: #343434;
+.diary-day-lock[aria-pressed='true'] {
+  color: var(--amber);
 }
 
 .diary-day-lock:active::before { background: #454545; }
@@ -281,7 +267,6 @@
 }
 
 .diary-energy meter {
-  --fill: var(--action);
   display: block;
   margin-top: .25rem;
   appearance: none;
