@@ -233,6 +233,50 @@ export function MealComposer({
   )
 }
 
+function GoalMeter({ label, consumed, target }: { label: string; consumed: number; target?: number }) {
+  if (target === undefined || target <= 0) return null
+
+  const ratio = consumed / target
+  const split = Math.max(0, 2 - ratio) * 100
+  const excess = ratio > 1.1 ? '#f28b82' : 'var(--amber)'
+  const fill = ratio < 1 ? 'var(--action)' : ratio === 1 ? '#92d9af'
+    : `linear-gradient(to right, #92d9af ${split}%, ${excess} ${split}%)`
+
+  return <meter aria-label={label} min={0} max={target} value={Math.min(consumed, target)}
+    aria-valuetext={`${formatNumber(consumed, 2)} de ${formatNumber(target, 2)}`}
+    style={{ '--fill': fill } as React.CSSProperties} />
+}
+
+function useMacroSizing(values: string) {
+  const grid = useRef<HTMLDListElement>(null)
+  useLayoutEffect(() => {
+    const node = grid.current
+    if (!node) return
+
+    function fit() {
+      if (!node?.isConnected || !node.clientWidth) return
+      // Measure at the original size so the row can also grow again.
+      node.style.removeProperty('--macro-scale')
+      let scale = 1
+      for (const value of node.querySelectorAll<HTMLElement>('.diary-macro-value')) {
+        const available = value.parentElement!.getBoundingClientRect().width
+        scale = Math.min(scale, available / value.getBoundingClientRect().width)
+      }
+      node.style.setProperty('--macro-scale', String(scale))
+    }
+
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(node)
+    document.fonts.addEventListener('loadingdone', fit)
+    return () => {
+      observer.disconnect()
+      document.fonts.removeEventListener('loadingdone', fit)
+    }
+  }, [values])
+  return grid
+}
+
 function DayGoals({ data, date, entries, state, past, editable, drafting, update }: {
   data: AppData
   date: string
@@ -251,6 +295,14 @@ function DayGoals({ data, date, entries, state, past, editable, drafting, update
   const dayKind = past ? diaryDayType(data, date) : goal?.preset === 'daily' ? undefined : goal?.preset
   const daySwitch = editable ? diaryDayTypeSwitch(data, date, drafting) : undefined
   const calorieTarget = goal?.targets.calories
+  const macros = MACROS.map(({ key, label }) => {
+    const target = goal?.targets[key]
+    const consumed = nutrition.totals[key]
+    const amount = formatMacro(consumed)
+    const limit = target === undefined ? undefined : formatMacro(target)
+    return { key, label, consumed, target, amount, limit }
+  })
+  const macroGrid = useMacroSizing(macros.map(({ amount, limit }) => `${amount}/${limit}`).join('|'))
 
   async function toggleDayType() {
     if (!daySwitch || switching) return
@@ -284,23 +336,19 @@ function DayGoals({ data, date, entries, state, past, editable, drafting, update
           : goal?.preset === 'daily' && <span className="muted diary-caption">{oneDay ? 'Meta del día' : 'Meta única'}</span>}
       </div>
       {switchError && <p className="diary-error" role="alert">No se pudo cambiar el tipo de día. Intenta otra vez.</p>}
-      {calorieTarget !== undefined && (
-        <meter aria-label="Calorías consumidas" min={0} max={Math.max(1, calorieTarget)} value={Math.min(nutrition.totals.calories, Math.max(0, calorieTarget))} />
-      )}
-      <dl className="diary-macro-grid">
-        {MACROS.map(({ key, label }) => {
-          const target = goal?.targets[key]
-          const consumed = nutrition.totals[key]
-          return <div key={key}>
+      <GoalMeter label="Calorías consumidas" consumed={nutrition.totals.calories} target={calorieTarget} />
+      <dl className="diary-macro-grid" ref={macroGrid}>
+        {macros.map(({ key, label, consumed, target, amount, limit }) => (
+          <div key={key}>
             <dt>{label}</dt>
             <dd>
-              {formatMacro(consumed)}&nbsp;g{target !== undefined && <span> / {formatMacro(target)}&nbsp;g</span>}
-              {target !== undefined && target > 0 && (
-                <meter aria-label={label} min={0} max={target} value={Math.min(consumed, target)} />
-              )}
+              <span className="diary-macro-value">
+                {amount}&nbsp;g{limit !== undefined && <span> / {limit}&nbsp;g</span>}
+              </span>
+              <GoalMeter label={label} consumed={consumed} target={target} />
             </dd>
           </div>
-        })}
+        ))}
       </dl>
     </section>
   )

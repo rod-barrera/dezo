@@ -291,7 +291,7 @@
   background: var(--border);
 }
 
-.diary-energy meter::-webkit-meter-inner-element { display: block; }
+.diary-energy meter::-webkit-meter-inner-element { display: block; height: 100%; }
 .diary-energy meter::-webkit-meter-bar {
   height: 100%;
   border: 0;
@@ -310,7 +310,6 @@
 }
 
 .diary-macro-grid meter {
-  --fill: #92d9af;
   position: absolute;
   bottom: 0;
   left: 0;
@@ -327,21 +326,20 @@
 }
 
 .diary-macro-grid > div {
+  min-width: 0;
   display: grid;
   grid-template-rows: subgrid;
   grid-row: span 2;
 }
 .diary-macro-grid dd {
+  min-width: 0;
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: .22rem;
   font-size: 1rem;
 }
 .diary-macro-grid:has(meter) dd { padding-bottom: .55rem; }
 
 .diary-macro-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr) minmax(0, .86fr);
   row-gap: .12rem;
   padding-top: .38rem;
   border-top: 1px solid var(--border);
@@ -369,9 +367,16 @@
   font-size: .91rem;
 }
 
-.diary-macro-grid dd span {
+.diary-macro-value {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+  font-size: calc(1em * var(--macro-scale, 1));
+}
+
+.diary-macro-value span {
   color: var(--muted);
-  font-size: .73rem;
+  font-size: .8em;
   font-weight: 400;
 }
 
