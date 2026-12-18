@@ -343,7 +343,7 @@ function DayGoals({ data, date, entries, state, past, editable, drafting, update
             <dt>{label}</dt>
             <dd>
               <span className="diary-macro-value">
-                {amount}&nbsp;g{limit !== undefined && <span> / {limit}&nbsp;g</span>}
+                {amount}<span>{limit !== undefined && ` / ${limit}`}&nbsp;g</span>
               </span>
               <GoalMeter label={label} consumed={consumed} target={target} />
             </dd>

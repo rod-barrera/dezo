@@ -209,9 +209,12 @@ test("los aportes de macros se suman antes de redondear el total a dos decimales
   assert.equal(combined.fat, 0.29);
 });
 
-test("los resúmenes muestran los macros con exactamente un decimal", () => {
-  assert.equal(formatMacro(0), "0,0");
-  assert.equal(formatMacro(12), "12,0");
+test("los macros muestran hasta un decimal y omiten el cero final", () => {
+  assert.equal(formatMacro(0), "0");
+  assert.equal(formatMacro(12), "12");
+  assert.equal(formatMacro(99.99), "100");
+  assert.equal(formatMacro(100.04), "100");
+  assert.equal(formatMacro(100.05), "100,1");
   assert.equal(formatMacro(12.54), "12,5");
   assert.equal(formatMacro(12.55), "12,6");
   assert.equal(formatMacro(12.545), "12,6");

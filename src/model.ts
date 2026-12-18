@@ -406,7 +406,7 @@ export function formatNumber(value: number, digits = 1): string {
 
 const inputNumberFormatter = new Intl.NumberFormat("es-CL", { useGrouping: false, maximumSignificantDigits: 17 });
 const macroCalculationFormatter = new Intl.NumberFormat("en-US", { useGrouping: false, maximumFractionDigits: 2 });
-const macroDisplayFormatter = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const macroDisplayFormatter = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 });
 
 function roundMacroTotal(value: number): number {
   return Number(macroCalculationFormatter.format(value));
