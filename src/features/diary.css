@@ -550,9 +550,9 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
   padding-top: .55rem;
 }
 
-.diary-meal-details[hidden] + .diary-nutrition-line {
-  padding-top: 0;
-  border-top: 0;
+.diary-meals .diary-meal-details[hidden] + .diary-nutrition-line {
+  margin-top: -.4375rem;
+  padding-top: .4375rem;
 }
 
 .diary-meals .diary-meal > .diary-nutrition-line dd {
