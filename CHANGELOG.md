@@ -1,6 +1,6 @@
 # Cambios de Dezo
 
-## Pendiente de publicación · Depuración de Alimentación
+## 18 de diciembre de 2026 · Depuración de Alimentación
 
 Referencia anterior `ac03bb4`. Se mantiene el formato de respaldo v18 y la estructura local v4.
 
