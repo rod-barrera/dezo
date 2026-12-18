@@ -36,7 +36,7 @@ Las tarjetas parten plegadas salvo preferencia de Perfil. La flecha cambia el es
 
 - **Añadir alimento** abre la búsqueda y permite agregar varias porciones. Muestra el subtotal de las nuevas y mantiene las que ya estaban.
 - Tocar una porción en un día editable abre el editor de gramos o mililitros. Su vista previa usa la cantidad escrita. Confirmar **Quitar de la comida** elimina solo la porción elegida. Si era la última, permanece la comida vacía y se oculta el subtotal.
-- El subtotal se calcula con las porciones de la tarjeta y el total del día con todas sus porciones. Las referencias y los importes conservan su precisión interna. Ver [cálculos](../arquitectura/CALCULOS.md).
+- El subtotal se calcula con las porciones de la tarjeta y el consumo del día con todas las porciones confirmadas. Las referencias y los importes conservan su precisión interna. Ver [cálculos](../arquitectura/CALCULOS.md).
 
 ### COM-005 Copiar comidas
 
@@ -60,3 +60,11 @@ Al editar o borrar una comida o plantilla completa se comparan los valores origi
 
 - [Operaciones de comidas](../../src/meals.ts), [Diario](../../src/features/Diary.tsx), [formulario compartido](../../src/features/MealComposer.tsx), [plantillas](../../src/features/SavedMeals.tsx) y [selección de fichas](../../src/model.ts).
 - [Pruebas de comidas](../../tests/meals.test.ts), [cantidades, recientes y versiones](../../tests/model.test.ts), [revisión de cambios](../../tests/correcciones.test.ts), [recorrido en navegador](../../scripts/smoke.py).
+
+### COM-007 Planificar y confirmar el consumo
+
+Activar **Perfil → Preferencias del Diario → Confirmar consumo de comidas** convierte en pendientes las comidas futuras existentes. Conserva Hoy y el pasado. Las nuevas comidas, las copias de comidas o días y las plantillas que se añadan al Diario quedan pendientes. Al desactivar la opción se vuelve al registro directo y cada pendiente conserva su aro hasta confirmarla. Las plantillas guardadas son independientes del consumo.
+
+El aro de una comida con alimentos abre la confirmación. Se puede ajustar la hora, modificar las porciones, añadir o quitar alimentos y confirmar en una sola operación. Cerrar descarta la edición. La hora inicial es la planificada o, si falta y se configuró la hora automática, la actual de Hoy. El check permite volver a pendiente. Editar una cantidad directamente conserva el estado. Los días futuros requieren esperar a su fecha para confirmar. En el pasado se exige desbloquear y revisar antes de guardar.
+
+Las comidas pendientes mantienen su subtotal. Se excluyen del consumo diario y de la racha. El resumen pendiente muestra las kcal y al abrirlo presenta los macros. El indicador verde y el fondo verde tenue distinguen, respectivamente, una comida consumida y un día con todas sus comidas con alimentos confirmadas.

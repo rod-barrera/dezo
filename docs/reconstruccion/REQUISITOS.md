@@ -5,13 +5,13 @@ La [matriz funcional](../calidad/TRAZABILIDAD.md) contiene los identificadores e
 | Alcance | Criterio de aceptación |
 |---|---|
 | DIA-001 a DIA-006 | Abrir Hoy con fecha local, navegar sin alterar datos y comprobar permisos al guardar. Revisar y confirmar o descartar en conjunto las ediciones de una sola fecha pasada. |
-| RAC-001 a RAC-003 | Calcular la racha desde las fechas con porciones y mostrar la semana de Hoy aunque se consulte otro mes. |
-| COM-001 a COM-006 | Registrar unidades, orden y horas opcionales. Corregir cantidades sin mover filas, copiar porciones elegidas y reutilizar plantillas con referencias independientes. |
+| RAC-001 a RAC-003 | Calcular la racha desde las fechas con porciones consumidas y mostrar la semana de Hoy aunque se consulte otro mes. |
+| COM-001 a COM-007 | Separar pendientes y consumidas en totales, barras y racha. Registrar unidades, orden y horas opcionales. Corregir cantidades sin mover filas, copiar porciones elegidas y reutilizar plantillas con referencias independientes. |
 | ALI-001 a ALI-005 | Crear y terminar borradores, buscar, duplicar, archivar, corregir una versión y publicar otra conservando las referencias anteriores. |
 | SUP-001 a SUP-005 | Admitir tomas repetidas y pautas independientes. Contar cumplimiento por suplemento distinto y mostrar ausencia de pauta de manera diferenciada. |
 | MET-001 a MET-006 | Admitir meta única, por tipo y sin meta. Aplicar vigencias parciales y ajustes por fecha respetando las prioridades por campo. |
 | PER-001 a PER-005 | Conservar perfil opcional, preferencias y límites de nutrientes sin imponer cambios en la programación. |
-| RES-001 a RES-005 | Importar versiones 1 a 18, validar antes de sustituir, exportar v18 y abortar una operación fallida sin pérdida del estado válido. |
+| RES-001 a RES-005 | Importar versiones 1 a 19, validar antes de sustituir, exportar v19 y abortar una operación fallida sin pérdida del estado válido. |
 
 ## Condiciones transversales
 

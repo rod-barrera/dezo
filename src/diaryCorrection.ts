@@ -101,7 +101,7 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
     return entry ? `${formatNumberInput(entry.quantity)} ${entry.unit}` : null
   }
   function mealDescription(meal: Meal) {
-    return [meal.name || 'Sin nombre', meal.time || 'Sin hora', ...meal.entries.map((entry) => `${foodName(entry)} · ${quantity(entry)}`)].join('\n')
+    return [meal.name || 'Sin nombre', ...(meal.pending ? ['Pendiente'] : []), meal.time || 'Sin hora', ...meal.entries.map((entry) => `${foodName(entry)} · ${quantity(entry)}`)].join('\n')
   }
   const beforeMeals = mealsForDate(original.meals, date)
   const afterMeals = mealsForDate(draft.meals, date)
@@ -114,6 +114,7 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
       return
     }
     add(`${label} · Nombre`, before.name || null, after.name || null)
+    add(`${label} · Consumo`, before.pending ? 'Pendiente' : 'Consumida', after.pending ? 'Pendiente' : 'Consumida')
     add(`${label} · Hora`, before.time || 'Sin hora', after.time || 'Sin hora')
     forEachPair(before.entries, after.entries, (previous, next) => {
       const name = foodName(previous ?? next!)

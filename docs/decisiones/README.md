@@ -14,5 +14,6 @@ Este registro documenta criterios vigentes y su contexto. Las referencias histó
 | DEC-008 | Mantener la lectura del subtotal al plegar la comida. | Separadores discretos, espaciado óptico simétrico y etiquetas completas en ambos estados. | b0bf58a, eb901d1 a ac03bb4 · COM-004 |
 | DEC-009 | Usar decimales exactos al multiplicar y agregar porciones para evitar inversiones de redondeo en los límites. | Los números originales y el formato v18 se conservan. Los totales derivados se vuelven a calcular. | 925e216 · N02, N03, N05 |
 | DEC-010 | Comprobar al confirmar si se modificó la información revisada en otra pestaña. | Una edición antigua de la misma porción, ficha o toma no puede borrar la posterior. Los cambios ajenos a una porción se conservan. | bd001a1, 8a6b065, 1c6bfb5 · ALI-004, COM-004, SUP-003 |
+| DEC-011 | Permitir planificar antes de comer sin sumar consumo anticipado. | Confirmación opcional, estado por comida y respaldo v19. Desactivar la opción conserva los pendientes para evitar contabilizarlos por accidente. | COM-007, PER-003, RAC-001, DIA-003 |
 
 Para decidir sobre otro lenguaje, evaluar primero [requisitos y compatibilidad](../reconstruccion/RECONSTRUCCION.md). Las opciones de tecnología y precio siguen abiertas.

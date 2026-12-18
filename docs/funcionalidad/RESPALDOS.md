@@ -6,11 +6,11 @@ Desde **Perfil → Configuración → Respaldos** se puede llevar la informació
 
 **Exportar** vuelve a leer los datos confirmados en IndexedDB y genera `dezo-respaldo-AAAA-MM-DD.json` con fecha local en el nombre. Incluye catálogo, fichas históricas y sus correcciones, comidas, plantillas, tomas, pautas, metas, ajustes por fecha, perfil y preferencias. Excluye borradores temporales del Diario, selección de pantalla, caché de la interfaz y totales derivados. La fecha de exportación dentro del archivo usa UTC.
 
-El contrato de salida usa `app = "dezo"`, `version = 18`, `exportedAt` y `data`. Ver [modelo de datos](../arquitectura/MODELO_DE_DATOS.md) y [ejemplo v18](../../tests/fixtures/backups/v18.json).
+El contrato de salida usa `app = "dezo"`, `version = 19`, `exportedAt` y `data`. Ver [modelo de datos](../arquitectura/MODELO_DE_DATOS.md) y [ejemplo v19](../../tests/fixtures/backups/v19.json).
 
 ### RES-002 Leer versiones anteriores
 
-Las versiones admitidas van de la 1 a la 18. El importador normaliza el contenido en memoria según la versión del archivo. Debe conservar los identificadores, el orden de alta, las unidades, las referencias a fichas históricas y las asignaciones finales de cada fecha. Una nueva exportación genera v18. La [tabla de migraciones](../arquitectura/MIGRACIONES.md) explica las transformaciones y los campos retirados.
+Las versiones admitidas van de la 1 a la 19. El importador normaliza el contenido en memoria según la versión del archivo. Debe conservar los identificadores, el orden de alta, las unidades, las referencias a fichas históricas y las asignaciones finales de cada fecha. Una nueva exportación genera v19. La [tabla de migraciones](../arquitectura/MIGRACIONES.md) explica las transformaciones y los campos retirados.
 
 ### RES-003 Validar antes de reemplazar
 

@@ -3,7 +3,7 @@ import { Bookmark, Plus } from 'lucide-react'
 import { createId, formatNumber, isDiaryDateEditable, requireEditableDiaryDate } from '../model'
 import type { AppData, Food, MealTemplate, UpdateData } from '../model'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
-import { foodLabel, freshEntries, reviseMeal } from '../meals'
+import { addDiaryMeals, foodLabel, freshEntries, reviseMeal } from '../meals'
 import { AppDialog as DiaryDialog } from './AppDialog'
 import { MealComposer, NutritionLine } from './MealComposer'
 import { DiaryDestination } from './DiaryDestination'
@@ -84,7 +84,7 @@ export function SavedMeals({ data, update, date, today, recentFoods, onOpenDiary
                 const meal = { ...fields, id: createId(), date: action.date, entries: freshEntries(fields.entries) }
                 const saved = await update((current) => {
                   requireEditableDiaryDate(meal.date)
-                  return { ...current, meals: [...current.meals, meal] }
+                  return addDiaryMeals(current, [meal])
                 })
                 if (saved) {
                   close()

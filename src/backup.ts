@@ -173,12 +173,16 @@ const supplementScheduleSchema = nutritionCorrectionSchema.safeExtend({
   const catalog = new Set(supplements?.catalog.map(({ id }) => id));
   return Object.values(supplementScheduleByDate).every((ids) => new Set(ids).size === ids.length && ids.every((id) => catalog.has(id)));
 }, { message: 'Hay fechas con suplementos de la pauta duplicados o fuera del catálogo.' });
-const snapshotSchema = supplementScheduleSchema.safeExtend({
+const v18Schema = supplementScheduleSchema.safeExtend({
   profile: profileDataSchema.shape.profile.unwrap().extend({
     objective: z.enum(NUTRITION_OBJECTIVES).optional(),
     trainingType: z.enum(TRAINING_TYPES).optional(),
   }).optional(),
   diaryPreferences: foodLockPreferences.extend({ macroDecimals: z.boolean().optional() }).optional(),
+});
+const snapshotSchema = v18Schema.safeExtend({
+  meals: z.array(mealFields.extend({ entries: z.array(entry), pending: z.literal(true).optional() })),
+  diaryPreferences: v18Schema.shape.diaryPreferences.unwrap().extend({ confirmMeals: z.boolean().optional() }).optional(),
 });
 const legacyCalories = z.record(date, amount.gt(0));
 
@@ -209,7 +213,7 @@ const backupFields = z.strictObject({
   app: z.literal("dezo"),
   exportedAt: z.iso.datetime(),
 });
-const backupVersion = 18;
+const backupVersion = 19;
 export const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: snapshotSchema });
 
 // Keep the original validation boundary for each file version, even when two
@@ -230,6 +234,7 @@ const backupSchema = z.discriminatedUnion("version", [
   backupFields.extend({ version: z.literal([13, 14, 15]), data: z.preprocess(migrateDiaryState, nutritionCorrectionSchema) }),
   backupFields.extend({ version: z.literal(16), data: nutritionCorrectionSchema }),
   backupFields.extend({ version: z.literal(17), data: supplementScheduleSchema }),
+  backupFields.extend({ version: z.literal(18), data: v18Schema }),
   currentBackupSchema,
 ]);
 

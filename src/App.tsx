@@ -1,3 +1,4 @@
+import { consumedMeal } from "./meals";
 import { MacroDecimals } from './features/macroDisplay'
 import { Apple, Bookmark, CalendarDays, UserRound } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -81,7 +82,7 @@ export function App() {
   const [today, setToday] = useState(todayKey);
   const meals = data?.meals;
   const foods = data?.foods;
-  const loggedDates = useMemo(() => new Set(meals?.filter((meal) => meal.entries.length > 0).map((meal) => meal.date)), [meals]);
+  const loggedDates = useMemo(() => new Set(meals?.filter(consumedMeal).map((meal) => meal.date)), [meals]);
   const recentFoods = useMemo(() => meals && foods ? recentDiaryFoods(meals, foods, today) : [], [meals, foods, today]);
   const channel = useRef<BroadcastChannel | null>(null);
   const updateRequested = useRef(false);

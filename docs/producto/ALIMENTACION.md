@@ -4,7 +4,7 @@
 
 1. En **Alimentos**, crear una ficha e indicar las cantidades por 100 g o 100 ml. Si faltan datos obligatorios, se puede conservar como borrador. [Reglas del catálogo](../funcionalidad/ALIMENTOS.md)
 2. En **Diario**, usar **+** junto a **Comidas del día**, buscar la ficha y escribir la porción. Nombre y hora son opcionales. El subtotal se puede comprobar antes de guardar. [Comidas](../funcionalidad/COMIDAS.md)
-3. Consultar los totales, el avance hacia cada meta disponible y la tira semanal. La primera porción guardada del día lo incorpora a la racha. [Diario](../funcionalidad/DIARIO.md) · [Racha](../funcionalidad/RACHAS.md)
+3. Consultar los totales, el avance hacia cada meta disponible y la tira semanal. La primera porción consumida del día lo incorpora a la racha. [Diario](../funcionalidad/DIARIO.md) · [Racha](../funcionalidad/RACHAS.md)
 4. Para repetir una combinación, tocar el título de la comida y guardarla como plantilla. En **Guardadas**, usarla y ajustar lo que corresponda a esa fecha.
 5. En **Perfil**, configurar las [metas](../funcionalidad/METAS.md), el catálogo de [suplementos](../funcionalidad/SUPLEMENTOS.md) y las [preferencias](../funcionalidad/PERFIL.md). Registrar alimentos también funciona sin configurar el perfil.
 6. Exportar periódicamente un [respaldo](../funcionalidad/RESPALDOS.md), en especial antes de cambiar de equipo o de borrar datos del navegador.

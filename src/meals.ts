@@ -1,4 +1,22 @@
-import { compareDiaryTimes, createId, parseNumber, type Food, type Meal, type MealEntry, type MealTemplate } from './model.ts'
+import { compareDiaryTimes, createId, parseNumber, type AppData, type Food, type Meal, type MealEntry, type MealTemplate } from './model.ts'
+
+export function addDiaryMeals(data: AppData, additions: Meal[]): AppData {
+  const meals = data.diaryPreferences?.confirmMeals
+    ? additions.map(meal => ({ ...meal, pending: true as const }))
+    : additions
+  return { ...data, meals: [...data.meals, ...meals] }
+}
+
+export function consumedMeal(meal: Meal) {
+  return !meal.pending && meal.entries.length > 0
+}
+
+export function setMealPending(meal: Meal, pending: boolean): Meal {
+  const next = { ...meal }
+  if (pending) next.pending = true
+  else delete next.pending
+  return next
+}
 
 export function mealsForDate(meals: Meal[], date: string) {
   return meals.filter((meal) => meal.date === date).sort(compareDiaryTimes)
@@ -31,7 +49,7 @@ function sameEntry(a: MealEntry, b: MealEntry) {
 // Compare the fields the editor will overwrite against the latest transaction.
 export function reviseMeal<T extends MealTemplate>(items: T[], original: T, next: T | null): T[] {
   const current = items.find(({ id }) => id === original.id)
-  if (!current || current.name !== original.name || current.time !== original.time
+  if (!current || ('pending' in current) !== ('pending' in original) || current.name !== original.name || current.time !== original.time
     || ('date' in original && (!('date' in current) || current.date !== original.date))
     || current.entries.length !== original.entries.length
     || current.entries.some((entry, index) => !sameEntry(entry, original.entries[index]))) {
@@ -42,7 +60,7 @@ export function reviseMeal<T extends MealTemplate>(items: T[], original: T, next
 
 export function adjustPortion(meals: Meal[], meal: Meal, entry: MealEntry, quantity: number | null): Meal[] {
   const latest = meals.find(item => item.id === meal.id && item.date === meal.date)
-  if (!latest?.entries.some(item => sameEntry(item, entry))) {
+  if (latest?.pending !== meal.pending || !latest?.entries.some(item => sameEntry(item, entry))) {
     throw new Error('La porción cambió. Vuelve a abrir la comida.')
   }
   const entries = quantity === null

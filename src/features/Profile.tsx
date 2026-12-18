@@ -19,6 +19,7 @@ interface ProfileProps {
 
 const INDICATORS = NUTRIENT_FIELDS.filter(({ key }) => !['calories', 'protein', 'carbs', 'fat'].includes(key))
 const DIARY_OPTIONS = [
+  { key: 'confirmMeals', label: 'Confirmar consumo de comidas', defaultValue: false },
   { key: 'mealsExpanded', label: 'Comidas desplegadas por defecto', defaultValue: false },
   { key: 'macroDecimals', label: 'Mostrar decimales en macros', defaultValue: false },
   { key: 'mealTime', label: 'Hora automática en comidas', defaultValue: false },
@@ -80,7 +81,11 @@ export function Profile({ data, update, today, onExport, onRestore }: ProfilePro
 
   function setDiaryPreference(key: keyof DiaryPreferences, enabled: boolean) {
     void update((current) => ({
-      ...current, diaryPreferences: { ...current.diaryPreferences, [key]: enabled },
+      ...current,
+      meals: key === 'confirmMeals' && enabled
+        ? current.meals.map(meal => meal.date > today ? { ...meal, pending: true } : meal)
+        : current.meals,
+      diaryPreferences: { ...current.diaryPreferences, [key]: enabled },
     }))
   }
 
@@ -103,6 +108,7 @@ export function Profile({ data, update, today, onExport, onRestore }: ProfilePro
         <div className="profile-menu">
           <ProfileItem title="Preferencias del Diario" icon={SlidersHorizontal}>
             <div>
+              <p className="muted goals-note">Con la confirmación activa, las comidas nuevas y futuras quedan pendientes hasta que las marques en el Diario. Desactivarla conserva las pendientes.</p>
               {DIARY_OPTIONS.map(({ key, label, defaultValue }) => (
                 <label className="profile-preference" key={key}>
                   <span>{label}</span>

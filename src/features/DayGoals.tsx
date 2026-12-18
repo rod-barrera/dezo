@@ -5,7 +5,7 @@ import { goalProgress } from '../goalProgress'
 import { changeDiaryDayType, diaryDayType, diaryDayTypeSwitch, dayTypeLabels } from '../diaryCorrection'
 import { MACROS, useMacroDisplay } from './macroDisplay'
 
-function GoalMeter({ label, consumed, target }: { label: string; consumed: number; target?: number }) {
+function GoalMeter({ label, consumed, planned, target }: { planned: number; label: string; consumed: number; target?: number }) {
   const progress = goalProgress(consumed, target)
   if (!progress) return null
   const split = progress.greenPercent
@@ -13,9 +13,13 @@ function GoalMeter({ label, consumed, target }: { label: string; consumed: numbe
   const fill = !progress.excess ? 'var(--progress-green)'
     : `linear-gradient(to right, var(--progress-green) ${split}%, ${excess} ${split}%)`
 
+  const projected = Math.min(100, (consumed + planned) / progress.target * 100)
+  const track = planned > 0 && !progress.excess
+    ? `linear-gradient(to right, #c2c4c3 ${projected}%, var(--border) ${projected}%)`
+    : 'var(--border)'
   return <meter aria-label={label} min={0} max={progress.target} value={progress.value}
-    aria-valuetext={`${formatNumber(consumed, 2)} de ${formatNumber(progress.target, 2)}`}
-    style={{ '--fill': fill } as React.CSSProperties} />
+    aria-valuetext={`${formatNumber(consumed, 2)} de ${formatNumber(progress.target, 2)}${planned ? `, ${formatNumber(planned, 2)} pendientes` : ''}`}
+    style={{ '--fill': fill, '--track': track } as React.CSSProperties} />
 }
 
 function useMacroSizing(values: string) {
@@ -48,10 +52,11 @@ function useMacroSizing(values: string) {
   return grid
 }
 
-export function DayGoals({ data, date, entries, state, past, editable, drafting, update }: {
+export function DayGoals({ data, date, entries, planned, state, past, editable, drafting, update }: {
   data: AppData
   date: string
   entries: MealEntry[]
+  planned: MealEntry[]
   state: ReturnType<typeof goalStateForDate>
   past: boolean
   editable: boolean
@@ -62,6 +67,7 @@ export function DayGoals({ data, date, entries, state, past, editable, drafting,
   const [switching, setSwitching] = useState(false)
   const [switchError, setSwitchError] = useState(false)
   const nutrition = calculateNutrition(entries, data.foods)
+  const pending = planned.length ? calculateNutrition(planned, data.foods).totals : undefined
   const { goal, oneDay } = state
   const dayKind = past ? diaryDayType(data, date) : goal?.preset === 'daily' ? undefined : goal?.preset
   const daySwitch = editable ? diaryDayTypeSwitch(data, date, drafting) : undefined
@@ -107,7 +113,7 @@ export function DayGoals({ data, date, entries, state, past, editable, drafting,
           : goal?.preset === 'daily' && <span className="muted diary-caption">{oneDay ? 'Meta del día' : 'Meta única'}</span>}
       </div>
       {switchError && <p className="diary-error" role="alert">No se pudo cambiar el tipo de día. Intenta otra vez.</p>}
-      <GoalMeter label="Calorías consumidas" consumed={nutrition.totals.calories} target={calorieTarget} />
+      <GoalMeter label="Calorías consumidas" consumed={nutrition.totals.calories} target={calorieTarget} planned={pending?.calories ?? 0} />
       <dl className="diary-macro-grid" ref={macroGrid}>
         {macros.map(({ key, label, consumed, target, amount, limit }) => (
           <div key={key}>
@@ -116,11 +122,15 @@ export function DayGoals({ data, date, entries, state, past, editable, drafting,
               <span className="diary-macro-value">
                 {amount}<span>{limit !== undefined && ` / ${limit}`}&nbsp;g</span>
               </span>
-              <GoalMeter label={label} consumed={consumed} target={target} />
+              <GoalMeter label={label} consumed={consumed} target={target} planned={pending?.[key] ?? 0} />
             </dd>
           </div>
         ))}
       </dl>
+      {pending && <details className="meal-plan-summary">
+        <summary>Pendiente · {formatNumber(pending.calories, 0)} kcal</summary>
+        {MACROS.map(({ key, label }) => <p key={key}>{label} · {formatMacro(pending[key])} g</p>)}
+      </details>}
     </section>
   )
 }

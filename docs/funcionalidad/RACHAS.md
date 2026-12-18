@@ -4,7 +4,7 @@ La racha representa la constancia al registrar alimentos. Pertenece al Diario de
 
 ### RAC-001 Fechas con alimentos
 
-Formar un conjunto de fechas civiles en las que al menos una comida tenga una o más porciones. Una fecha cuenta una sola vez. Las comidas vacías, tomas de suplementos, metas cumplidas y plantillas sin usar no suman días. Los registros futuros se consideran cuando llega su fecha. Un borrador de una fecha pasada modifica la racha después de confirmar los cambios.
+Formar un conjunto de fechas civiles en las que al menos una comida consumida tenga una o más porciones. Una fecha cuenta una sola vez. Las comidas pendientes o vacías, tomas de suplementos, metas cumplidas y plantillas sin usar no suman días. Los registros futuros se consideran cuando llega su fecha. Un borrador de una fecha pasada modifica la racha después de confirmar los cambios.
 
 ### RAC-002 Días consecutivos
 

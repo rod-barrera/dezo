@@ -18,6 +18,7 @@ Cada identificador corresponde a un encabezado funcional permanente. La segunda 
 | [COM-003](../funcionalidad/COMIDAS.md) | [recentDiaryFoods](../../src/model.ts) | [los recientes toman](../../tests/model.test.ts) |
 | [COM-004](../funcionalidad/COMIDAS.md) | [adjustPortion](../../src/meals.ts) | [un editor desactualizado](../../tests/meals.test.ts) |
 | [COM-005](../funcionalidad/COMIDAS.md) | [CopyMeals](../../src/features/Diary.tsx) | [CU-03](CASOS_DE_USO.md) |
+| [COM-007](../funcionalidad/COMIDAS.md) | [addDiaryMeals](../../src/meals.ts) | [confirmar una comida](../../tests/meals.test.ts) |
 | [COM-006](../funcionalidad/COMIDAS.md) | [SavedMeals](../../src/features/SavedMeals.tsx) | [Usar comida](../../scripts/smoke.py) |
 | [ALI-001](../funcionalidad/ALIMENTOS.md) | [FoodEditor](../../src/features/Foods.tsx) | [CU-01](CASOS_DE_USO.md) |
 | [ALI-002](../funcionalidad/ALIMENTOS.md) | [searchableName](../../src/features/Foods.tsx) | [CU-01](CASOS_DE_USO.md) |
@@ -41,7 +42,7 @@ Cada identificador corresponde a un encabezado funcional permanente. La segunda 
 | [MET-005](../funcionalidad/METAS.md) | [goalStateForDate](../../src/model.ts) | [M01](../../tests/fixtures/contratos.json) |
 | [MET-006](../funcionalidad/METAS.md) | [supplementScheduleSummary](../../src/features/GoalPlanning.tsx) | [una frecuencia semanal](../../tests/perfil.test.ts) |
 | [RES-001](../funcionalidad/RESPALDOS.md) | [createBackup](../../src/backup.ts) | [conserva el archivo v18](../../tests/backup.test.ts) |
-| [RES-002](../funcionalidad/RESPALDOS.md) | [migrateDiaryState](../../src/backup.ts) | [las versiones 1 a 18](../../tests/backup.test.ts) |
+| [RES-002](../funcionalidad/RESPALDOS.md) | [migrateDiaryState](../../src/backup.ts) | [las versiones 1 a 19](../../tests/backup.test.ts) |
 | [RES-003](../funcionalidad/RESPALDOS.md) | [readBackup](../../src/backup.ts) | [rechaza referencias rotas](../../tests/backup.test.ts) |
 | [RES-004](../funcionalidad/RESPALDOS.md) | [backupPlanningSummary](../../src/backup.ts) | [el resumen de restauración](../../tests/backup.test.ts) |
 | [RES-005](../funcionalidad/RESPALDOS.md) | [saveData](../../src/storage.ts) | [rollback](../../scripts/storage.py) |

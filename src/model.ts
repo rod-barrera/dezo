@@ -55,6 +55,7 @@ export type MealEntry = {
 };
 
 export type Meal = {
+  pending?: true;
   id: string;
   date: string;
   name: string;
@@ -62,7 +63,7 @@ export type Meal = {
   entries: MealEntry[];
 };
 
-export type MealTemplate = Omit<Meal, "date">;
+export type MealTemplate = Omit<Meal, "date" | "pending">;
 
 export type Supplement = { id: string; name: string };
 export type SupplementIntake = { id: string; supplementId: string; date: string; time: string | null };
@@ -104,6 +105,7 @@ export type DiaryPreferences = {
   macroDecimals?: boolean;
   mealTime?: boolean;
   supplementTime?: boolean;
+  confirmMeals?: boolean;
   mealsExpanded?: boolean;
   lockUsedFoods?: boolean;
 };

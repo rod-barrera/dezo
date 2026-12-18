@@ -1,8 +1,8 @@
 # Modelo de datos de Alimentación
 
-El archivo de intercambio es un objeto JSON con cuatro propiedades obligatorias. `app` vale `"dezo"`, `version` es el número `18`, `exportedAt` es un instante ISO 8601 en UTC terminado en `Z` y `data` contiene el estado completo. El [esquema v18](../reconstruccion/respaldo-v18.schema.json) describe su estructura. Los controles de referencias, unicidad, fechas y otras relaciones entre campos se aplican además del esquema.
+El archivo de intercambio es un objeto JSON con cuatro propiedades obligatorias. `app` vale `"dezo"`, `version` es el número `19`, `exportedAt` es un instante ISO 8601 en UTC terminado en `Z` y `data` contiene el estado completo. El [esquema v19](../reconstruccion/respaldo-v19.schema.json) describe su estructura. Los controles de referencias, unicidad, fechas y otras relaciones entre campos se aplican además del esquema.
 
-[Ejemplo completo v18](../../tests/fixtures/backups/v18.json) · [Definiciones del dominio](../../src/model.ts) · [Validación efectiva](../../src/backup.ts) · [Migraciones](MIGRACIONES.md)
+[Ejemplo completo v19](../../tests/fixtures/backups/v19.json) · [Definiciones del dominio](../../src/model.ts) · [Validación efectiva](../../src/backup.ts) · [Migraciones](MIGRACIONES.md)
 
 ## Estado mínimo de una instalación nueva
 
@@ -33,7 +33,7 @@ Estas siete propiedades son obligatorias en `data`. Las listas pueden estar vac�
 | Colección | Contenido y referencias |
 |---|---|
 | `foods` | Una fila por versión de ficha. `id` es único en el catálogo. Incluye `name`, `unit` (`g` o `ml`), `nutrition` y opcionalmente `brand`, `draft`, `archived`, `effectiveDate`, `familyId` y `corrections`. |
-| `meals` | `id` único entre comidas, `date`, `name`, `time` y lista `entries`. Se aceptan nombre vacío y lista vacía. La numeración de comidas sin nombre se deriva al mostrarlas. |
+| `meals` | `id` único entre comidas, `date`, `name`, `time` y lista `entries`. El campo opcional `pending` solo admite `true` y se omite al confirmar. Se aceptan nombre vacío y lista vacía. La numeración de comidas sin nombre se deriva al mostrarlas. |
 | `templates` | Plantillas con `id` único entre plantillas, `name` obligatorio, `time` y al menos una entrada. Carecen de fecha. |
 | `entries` | Cada entrada tiene `id` único dentro de su comida o plantilla, `foodId` apuntando a una ficha concreta, `quantity` positiva y `unit` idéntica a la de esa ficha. |
 
@@ -74,5 +74,5 @@ El plan completo contiene `dayType` (pauta de tipo de día o `null`), `nutrition
 - `supplements.catalog` contiene pares `id`, `name`. Los identificadores son únicos. Para comparar nombres, recortar espacios exteriores, normalizar Unicode a NFD, retirar diacríticos y pasar a minúsculas con la configuración `es-CL`. Rechazar nombres vacíos o duplicados tras esa normalización.
 - `supplements.intakes` contiene `id` único entre las tomas, `supplementId`, `date` y `time`. Admitir varias tomas del mismo suplemento. Todas las tomas y pautas, incluidas las futuras e históricas, deben referenciar el catálogo.
 - `currentWeightKg` contiene un número positivo o `null`. En `profile` son opcionales `name`, `heightCm` positiva, `objective` (`deficit`, `maintenance`, `surplus`) y `trainingType` (`Fuerza`, `Resistencia`, `Mixto`, `Otro`, `Sin entrenamiento`).
-- `diaryPreferences` contiene booleanos opcionales. Por defecto `lockUsedFoods` está activo y `mealTime`, `supplementTime`, `mealsExpanded` y `macroDecimals` están desactivados.
+- `diaryPreferences` contiene booleanos opcionales. Por defecto `lockUsedFoods` está activo y `confirmMeals`, `mealTime`, `supplementTime`, `mealsExpanded` y `macroDecimals` están desactivados.
 - `trackedNutrients` enumera claves del diccionario sin repetir. `nutrientLimits` admite límites opcionales `min` y `max` por nutriente en su unidad. Si ambos están presentes, el mínimo debe ser menor o igual al máximo. Los límites pueden sobrevivir al desactivar un indicador.

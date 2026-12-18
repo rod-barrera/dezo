@@ -55,3 +55,7 @@ Con el candado abierto aparece **Día desbloqueado** centrado entre dos líneas.
 - Los campos y botones generales tienen un alto mínimo de 44 px. Mensajes de error visibles junto al formulario. Las notificaciones generales flotan sobre la barra inferior.
 
 Fuentes de implementación en [estilos comunes](../../src/styles.css), [Diario](../../src/features/diary.css), [suplementos](../../src/features/supplement-diary.css), [calendario](../../src/features/diary-calendar.css), [correcciones](../../src/features/diary-corrections.css), [catálogo](../../src/features/foods.css), [Perfil](../../src/features/goals.css), [diálogos](../../src/features/app-dialog.css) y [selector de secciones](../../src/features/section-switcher.css).
+
+## Confirmación de comidas
+
+En el modo de confirmación, el aro gris o check verde mide 18 px y queda a la izquierda del título, con una zona táctil de 44 px. Se mantienen las columnas de hora y despliegue. Con todas las comidas con alimentos confirmadas, las tarjetas usan el fondo y el borde del resumen de suplementos completo. El detalle **Pendiente** se abre bajo los macros. En las barras, el gris claro indica planificación y el gris oscuro indica espacio disponible.

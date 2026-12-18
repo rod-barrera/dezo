@@ -23,7 +23,7 @@ En cualquier fecha se pueden consultar comidas y copiar las que tengan alimentos
 
 ### DIA-003 Consumo, metas y barras
 
-Calcular el total del día a partir de todas las porciones de esa fecha, antes del redondeo de presentación. Las calorías se muestran en enteros y los macros siguen la preferencia de decimales. Los tres macros ajustan su tamaño de letra en conjunto. Cada unidad aparece una vez al final, por ejemplo **97,5 / 100 g**.
+Calcular el total del día a partir de las porciones consumidas de esa fecha, antes del redondeo de presentación. Las calorías se muestran en enteros y los macros siguen la preferencia de decimales. Los tres macros ajustan su tamaño de letra en conjunto. Cada unidad aparece una vez al final, por ejemplo **97,5 / 100 g**.
 
 | Meta y consumo | Presentación |
 |---|---|
@@ -34,6 +34,8 @@ Calcular el total del día a partir de todas las porciones de esa fecha, antes d
 | 110 de 100 | 90 % verde y 10 % ámbar en el extremo derecho |
 | 112 de 100 | 88 % verde y 12 % rojo en el extremo derecho |
 | 200 de 100 o más | Todo rojo |
+
+El tramo gris claro corresponde al aporte pendiente hasta completar el objetivo. El gris oscuro representa lo disponible. Los excesos solo se calculan sobre el consumo confirmado. El resumen desplegable muestra las kcal y macros pendientes incluso sin metas.
 
 Cada indicador con objetivo positivo usa su propia proporción. El exceso se mide respecto de la meta, con umbral de color del 10 % inclusive para ámbar. Se usan los valores calculados antes de redondearlos para la pantalla. Ver [cálculos](../arquitectura/CALCULOS.md).
 

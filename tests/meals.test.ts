@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { adjustPortion, freshEntries, mealsForDate, quantityOf, reviseMeal } from '../src/meals.ts'
-import { type Meal } from '../src/model.ts'
+import { addDiaryMeals, consumedMeal, setMealPending, adjustPortion, freshEntries, mealsForDate, quantityOf, reviseMeal } from '../src/meals.ts'
+import { reviewDiaryCorrection } from "../src/diaryCorrection.ts"
+import { emptyData, type Meal } from '../src/model.ts'
 import { goalProgress } from '../src/goalProgress.ts'
 
 const cena: Meal = {
@@ -70,4 +71,20 @@ test('DIA-003 las barras omiten metas no positivas y respetan exactamente los lÃ
   assert.equal(goalProgress(110.01, 100)?.excess, 'red')
   assert.equal(goalProgress(210, 100)?.greenPercent, 0)
   assert.equal(goalProgress(210, 100)?.value, 100)
+})
+
+test('COM-007 confirmar una comida cambia el consumo sin duplicar sus porciones', () => {
+  const direct = addDiaryMeals(emptyData(), [cena])
+  assert.equal(consumedMeal(direct.meals[0]), true)
+  const plan = addDiaryMeals({ ...emptyData(), diaryPreferences: { confirmMeals: true } }, [cena])
+  const pending = plan.meals[0]
+  assert.equal(consumedMeal(pending), false)
+  const confirmed = setMealPending(pending, false)
+  assert.deepEqual(confirmed, cena)
+  assert.equal(consumedMeal(confirmed), true)
+  assert.deepEqual(setMealPending(confirmed, true), pending)
+  assert.throws(() => reviseMeal([confirmed], pending, null))
+  assert.throws(() => adjustPortion([confirmed], pending, pending.entries[0], 10))
+  assert.deepEqual(reviewDiaryCorrection(plan, { ...plan, meals: [confirmed] }, cena.date),
+    [{ label: 'Cena Â· Consumo', before: 'Pendiente', after: 'Consumida' }])
 })

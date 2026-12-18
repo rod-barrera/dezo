@@ -27,6 +27,7 @@ Cada interruptor guarda su cambio en `diaryPreferences` de inmediato. Si falta l
 
 | Interruptor | Clave | Inicial | Alcance |
 | --- | --- | --- | --- |
+| Confirmar consumo de comidas | `confirmMeals` | Desactivado | [Planificar y confirmar](COMIDAS.md) desde el Diario. |
 | Comidas desplegadas por defecto | `mealsExpanded` | Desactivado | Estado inicial de cada tarjeta. El usuario puede plegarla o desplegarla de forma independiente. |
 | Mostrar decimales en macros | `macroDecimals` | Desactivado | Los resúmenes muestran gramos enteros o hasta un decimal sin cero final. Los datos guardados y los cálculos mantienen su precisión. |
 | Hora automática en comidas | `mealTime` | Desactivado | Sugiere la hora local en una nueva comida de Hoy o al usar una plantilla de Hoy sin hora propia. |

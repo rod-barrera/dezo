@@ -1,6 +1,6 @@
 # Migraciones del archivo y la base local
 
-El importador de [backup.ts](../../src/backup.ts) elige un lector a partir del número de versión del archivo. Normaliza el contenido en memoria y devuelve un objeto v18 con el instante de exportación original. El usuario confirma el reemplazo antes de escribir. Cada exportación nueva usa la fecha de esa exportación.
+El importador de [backup.ts](../../src/backup.ts) elige un lector a partir del número de versión del archivo. Normaliza el contenido en memoria y devuelve un objeto v19 con el instante de exportación original. El usuario confirma el reemplazo antes de escribir. Cada exportación nueva usa la fecha de esa exportación.
 
 Los formatos admitidos se describen según el lector actual. Esta tabla indica los datos que admite cada versión, incluso si el escritor de su época solo generaba un subconjunto.
 
@@ -22,6 +22,7 @@ Los formatos admitidos se describen según el lector actual. Esta tabla indica l
 | 16 | Admite directamente ajustes puntuales de calorías y macros en `nutritionOverridesByDate`. |
 | 17 | Añade `supplementScheduleByDate` para ajustar la pauta de suplementos por fecha. |
 | 18 | Añade `profile.objective`, `profile.trainingType` y `diaryPreferences.macroDecimals`. Ver [esquema de intercambio](../reconstruccion/respaldo-v18.schema.json). |
+| 19 | Incluye `diaryPreferences.confirmMeals` y `meals[].pending` opcionales. Las versiones previas mantienen el registro directo. La versión 4 de IndexedDB conserva su estructura. Los clientes anteriores no leen los campos nuevos. Ver [contrato v19](../reconstruccion/respaldo-v19.schema.json). |
 
 ## Reglas de conservación
 
@@ -42,6 +43,7 @@ Un resultado inválido cancela toda la actualización, incluido el avance del n�
 |---|---|
 | [v01.json](../../tests/fixtures/backups/v01.json) | La comida mantiene 37,5 g y la plantilla 50 g, ambas vinculadas a `f1`. |
 | [v13.json](../../tests/fixtures/backups/v13.json) | El 12 de diciembre de 2026 conserva Descanso, 1.850 kcal y 120 g de proteína. El registro de bebida continúa en 250 ml. |
+| [v19.json](../../tests/fixtures/backups/v19.json) | Se conserva la cena pendiente y la preferencia activa. |
 | [v18.json](../../tests/fixtures/backups/v18.json) | La comida conserva la versión en gramos y la plantilla la versión en mililitros. El 17 de diciembre de 2026 mantiene 1.850 kcal, 120 g de proteína, 0 g de grasa y pauta vacía con una toma registrada. |
 
-Las [pruebas de respaldo](../../tests/backup.test.ts) cubren las 18 versiones con un estado mínimo y las tres muestras completas. Las [pruebas de correcciones históricas](../../tests/diaryCorrection.test.ts) comprueban v10–15. Las [pruebas del modelo](../../tests/model.test.ts) amplían la cobertura de unidades, perfiles y vínculos. Para añadir una versión, conservar los lectores anteriores, definir qué ocurre con cada campo retirado, añadir una muestra y comprobar que importar, exportar y volver a importar mantiene el estado normalizado.
+Las [pruebas de respaldo](../../tests/backup.test.ts) cubren las 19 versiones con un estado mínimo y las cuatro muestras completas. Las [pruebas de correcciones históricas](../../tests/diaryCorrection.test.ts) comprueban v10–15. Las [pruebas del modelo](../../tests/model.test.ts) amplían la cobertura de unidades, perfiles y vínculos. Para añadir una versión, conservar los lectores anteriores, definir qué ocurre con cada campo retirado, añadir una muestra y comprobar que importar, exportar y volver a importar mantiene el estado normalizado.

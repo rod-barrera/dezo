@@ -24,7 +24,7 @@ Dezo es una aplicación personal de alimentación instalable desde el navegador.
 
 - [Sistema visual](docs/diseno/SISTEMA_VISUAL.md) · [Componentes](docs/diseno/COMPONENTES.md) · [Interacciones](docs/diseno/INTERACCIONES.md) · [Capturas reproducibles](docs/diseno/REFERENCIAS_VISUALES.md)
 - [Arquitectura](docs/arquitectura/ARQUITECTURA.md) · [Datos](docs/arquitectura/MODELO_DE_DATOS.md) · [Cálculos](docs/arquitectura/CALCULOS.md) · [Persistencia](docs/arquitectura/PERSISTENCIA.md) · [Migraciones](docs/arquitectura/MIGRACIONES.md)
-- [Contrato de respaldo v18](docs/reconstruccion/respaldo-v18.schema.json) · [Ejemplos ejecutables](tests/fixtures/contratos.json)
+- [Contrato de respaldo v19](docs/reconstruccion/respaldo-v19.schema.json) · [Ejemplos ejecutables](tests/fixtures/contratos.json)
 
 ## Ejecutar en local
 

@@ -2,7 +2,7 @@
 
 ## Contrato de intercambio
 
-El [esquema JSON Schema 2020-12](respaldo-v18.schema.json) representa el formato de salida v18. Permite comprobar tipos, campos, valores enumerados, rangos y estructura. Activar la validación de formatos de fecha del lector. También se requieren las [invariantes del modelo](../arquitectura/MODELO_DE_DATOS.md), como unicidad, orden de familias, referencias, coherencia de unidades, nutrientes obligatorios y límites. Los validadores estructurales por sí solos dejan pasar algunas combinaciones inválidas.
+El [esquema JSON Schema 2020-12](respaldo-v19.schema.json) representa el formato de salida v19. Permite comprobar tipos, campos, valores enumerados, rangos y estructura. Activar la validación de formatos de fecha del lector. También se requieren las [invariantes del modelo](../arquitectura/MODELO_DE_DATOS.md), como unicidad, orden de familias, referencias, coherencia de unidades, nutrientes obligatorios y límites. Los validadores estructurales por sí solos dejan pasar algunas combinaciones inválidas.
 
 Para leer versiones anteriores, seleccionar el lector según el entero `version` y efectuar las [transformaciones de esa versión](../arquitectura/MIGRACIONES.md). Rechazar versiones desconocidas. Validar y obtener un estado temporal completo antes de ofrecer reemplazar la instalación.
 
@@ -12,7 +12,8 @@ Para leer versiones anteriores, seleccionar el lector según el entero `version`
 |---|---|---|
 | [v1](../../tests/fixtures/backups/v01.json) | [v1 normalizada](../../tests/fixtures/backups/v01.expected.json) | Conservar nombre vacío, fracción de gramo y unidad de la plantilla |
 | [v13](../../tests/fixtures/backups/v13.json) | [v13 normalizada](../../tests/fixtures/backups/v13.expected.json) | Mantener la asignación de Descanso y 1.850 kcal en la fecha corregida |
-| [v18](../../tests/fixtures/backups/v18.json) | El mismo objeto | El yogur anterior aporta 125 kcal, la plantilla usa ml y aporta 16,5 g de proteína |
+| [v19](../../tests/fixtures/backups/v19.json) | El mismo objeto | La cena pendiente aporta 125 kcal planificadas y 0 consumidas. Al confirmarla suma 125 kcal y cuenta para la racha. |
+| [v18](../../tests/fixtures/backups/v18.json) | Mismos datos con versión 19 | El yogur anterior aporta 125 kcal, la plantilla usa ml y aporta 16,5 g de proteína |
 
 Al normalizar se preserva el instante original de exportación. Si se exporta de nuevo, fijar el reloj para comparar o comprobar el nuevo instante por separado. Comparar objetos por clave sin depender de su orden y listas elemento a elemento en su orden original. Distinguir campo ausente, `null`, cero y lista vacía. No comparar las cadenas JSON por espacios o sangrías.
 

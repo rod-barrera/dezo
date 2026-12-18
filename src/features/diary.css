@@ -273,7 +273,7 @@
   width: 100%;
   height: .375rem;
   border-radius: 2rem;
-  background: var(--border);
+  background: var(--track);
 }
 
 .diary-energy meter::-webkit-meter-inner-element { display: block; height: 100%; }
@@ -281,7 +281,7 @@
   height: 100%;
   border: 0;
   border-radius: 2rem;
-  background: var(--border);
+  background: var(--track);
 }
 
 .diary-energy meter::-webkit-meter-optimum-value {
@@ -918,3 +918,39 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
   .diary-nutrition-line dt { font-size: .73rem; }
   .diary-meals .diary-meal > .diary-nutrition-line dd { font-size: .85rem; }
 }
+
+.diary-meal-header h3:has(.meal-check) {
+  display: flex;
+  align-items: center;
+}
+.meal-check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.75rem;
+  min-height: 2.75rem;
+  margin-inline: -.75rem -.125rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.meal-check:disabled { opacity: 1; cursor: default; }
+.meal-check span {
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+.meal-check [data-done="true"] {
+  background: var(--diary-logged);
+  border-color: var(--diary-logged);
+  color: #15291f;
+}
+.diary-meal-list[data-complete="true"] .diary-meal:has(.meal-check) {
+  background: #1b2720;
+  border-color: #2d4737;
+}
+.meal-plan-summary { color: var(--muted); font-size: .825rem; }
+.meal-plan-summary summary { cursor: pointer; padding-block: .25rem; }
+.meal-plan-summary summary::marker { color: #c2c4c3; }

@@ -11,7 +11,7 @@ Para cada nutriente, el resultado incluye dos cifras. `totals` acumula el aporte
 3. Sumar `valor_por_100 × cantidad / 100` para cada valor conocido, conservando la unidad de salida propia del nutriente. La energía procede del campo de kcal de la ficha.
 4. Redondear únicamente las sumas de proteínas, carbohidratos y grasas a dos decimales, con los empates hacia arriba. Las kcal y los demás nutrientes conservan el resultado de la suma hasta la presentación.
 
-Para una comida se recorren sus porciones. Para el total diario se recorren todas las porciones del día. Sumar subtotales previamente redondeados puede producir otra cifra.
+Para una comida se recorren sus porciones. Para el total diario se recorren las porciones del día sin marca pendiente. Calcular aparte las pendientes. En barras con meta positiva y consumo inferior a la meta, el tramo pendiente comienza en consumo/meta y termina en el menor entre 1 y (consumo + pendiente)/meta. Sumar subtotales previamente redondeados puede producir otra cifra.
 
 **Ejemplo N01.** Con 150 g de un alimento de 85 kcal y 10 g de proteínas por 100 g, más 250 ml de otro de 52 kcal y 3,2 g por 100 ml, se obtienen 257,5 kcal y 23 g de proteínas. Si solo el primero declara fibra y declara 0, el resultado de fibra es 0 g conocidos con un dato faltante.
 

@@ -1,5 +1,11 @@
 # Cambios de Dezo
 
+## 18 de diciembre de 2026 · Confirmación de comidas
+
+- Perfil permite activar la confirmación de comidas. Por defecto se conserva el registro directo. Las copias y las plantillas usadas con esta opción empiezan pendientes.
+- Diario permite confirmar, modificar antes de confirmar y desmarcar. Se separan las kcal y los macros pendientes del consumo y la racha. Las correcciones pasadas se revisan en conjunto.
+- El respaldo v19 incluye la preferencia y las comidas pendientes. Admite importaciones v1–19. Véanse COM-007, DIA-003, RAC-001, PER-003 y RES-001.
+
 ## 18 de diciembre de 2026 · Depuración de Alimentación
 
 Referencia anterior `ac03bb4`. Se mantiene el formato de respaldo v18 y la estructura local v4.
