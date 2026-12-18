@@ -3,6 +3,7 @@ import {
   GOAL_TARGET_FIELDS, withDayTypeAdjustment, withNutritionOverrides, withNutritionTarget,
   type AppData, type DiaryChange, type GoalKind, type Meal, type MealEntry, type SupplementIntake,
 } from './model.ts'
+import { foodLabel, mealLabel, mealsForDate } from './meals.ts'
 import { scheduledSupplements, withSupplementScheduleForDate } from './supplements.ts'
 
 export const dayTypeLabels = { training: 'Entreno', rest: 'Descanso' }
@@ -27,7 +28,9 @@ export function changeDiaryDayType(data: AppData, date: string, expected: GoalKi
 
   const change = diaryDayTypeSwitch(data, date, drafting)
   if (!change || change.kind !== expected) throw new Error('El tipo de día cambió. Vuelve a intentarlo.')
-  const target = change.alternative === habitualDayType(data, date) ? null : change.alternative
+  // Una asignación antigua puede tener valores propios incluso si el tipo coincide con la semana.
+  const legacyTargets = drafting && data.dailyGoals[date]?.manual && !goalStateForDate(data, date).rule
+  const target = !legacyTargets && change.alternative === habitualDayType(data, date) ? null : change.alternative
   return drafting ? withDayTypeAdjustment(data, date, target) : setDayTypeAdjustment(data, date, target, now)
 }
 
@@ -92,8 +95,7 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
 
   const foods = new Map(draft.foods.map((food) => [food.id, food]))
   function foodName(entry: MealEntry) {
-    const food = foods.get(entry.foodId)
-    return food ? [food.name, food.brand].filter(Boolean).join(' · ') : 'Alimento'
+    return foodLabel(foods.get(entry.foodId))
   }
   function quantity(entry?: MealEntry) {
     return entry ? `${formatNumberInput(entry.quantity)} ${entry.unit}` : null
@@ -101,17 +103,17 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
   function mealDescription(meal: Meal) {
     return [meal.name || 'Sin nombre', meal.time || 'Sin hora', ...meal.entries.map((entry) => `${foodName(entry)} · ${quantity(entry)}`)].join('\n')
   }
-  const beforeMeals = byDate(original.meals, date)
-  const afterMeals = byDate(draft.meals, date)
+  const beforeMeals = mealsForDate(original.meals, date)
+  const afterMeals = mealsForDate(draft.meals, date)
   forEachPair(beforeMeals, afterMeals, (before, after) => {
     const meal = before ?? after!
     const meals = before ? beforeMeals : afterMeals
-    const label = meal.name || `Comida ${meals.indexOf(meal) + 1}`
+    const label = mealLabel(meal, meals)
     if (!before || !after) {
       add(label, before ? mealDescription(before) : null, after ? mealDescription(after) : null)
       return
     }
-    add(`${label} · Nombre`, before.name || 'Sin nombre', after.name || 'Sin nombre')
+    add(`${label} · Nombre`, before.name || null, after.name || null)
     add(`${label} · Hora`, before.time || 'Sin hora', after.time || 'Sin hora')
     forEachPair(before.entries, after.entries, (previous, next) => {
       const name = foodName(previous ?? next!)

@@ -10,6 +10,8 @@
   --text: #f5f5f5;
   --muted: #bcbcbc;
   --amber: #e8b956;
+  --progress-green: #92d9af;
+  --excess-red: #f28b82;
   --action: #eeeeee;
   --action-text: #151515;
   --content-width: 37.5rem;
@@ -128,6 +130,7 @@ svg { flex-shrink: 0; }
 }
 
 .app-toast {
+  pointer-events: none;
   position: fixed;
   inset: auto 1rem calc(5rem + env(safe-area-inset-bottom));
   z-index: 6;

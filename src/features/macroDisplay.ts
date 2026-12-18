@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react'
-import { formatMacro, formatNumber } from '../model'
+import { formatMacro, formatNumber, GOAL_TARGET_FIELDS } from '../model'
+
+export const MACROS = GOAL_TARGET_FIELDS.filter(field => field.key !== 'calories')
 
 export const MacroDecimals = createContext(false)
 

@@ -3,7 +3,9 @@ import { Bookmark, Plus } from 'lucide-react'
 import { createId, formatNumber, isDiaryDateEditable, requireEditableDiaryDate } from '../model'
 import type { AppData, Food, MealTemplate, UpdateData } from '../model'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
-import { DiaryDialog, MealComposer, NutritionLine, foodLabel, freshEntries } from './Diary'
+import { foodLabel, freshEntries, reviseMeal } from '../meals'
+import { AppDialog as DiaryDialog } from './AppDialog'
+import { MealComposer, NutritionLine } from './MealComposer'
 import { DiaryDestination } from './DiaryDestination'
 
 type SavedMealAction = { kind: 'create' } | { kind: 'edit' | 'delete'; template: MealTemplate }
@@ -47,7 +49,7 @@ export function SavedMeals({ data, update, date, today, recentFoods, onOpenDiary
               </li>
             ))}
           </ul>
-          <NutritionLine entries={template.entries} foods={data.foods} />
+          <NutritionLine entries={template.entries} foods={foodsById} />
           <div className="diary-inline diary-confirm-actions">
             <button className="button primary" type="button" onClick={() => setAction({ kind: 'use', template, date: isDiaryDateEditable(date, today) ? date : today })}>Usar comida</button>
             <button className="button quiet" type="button" onClick={() => setAction({ kind: 'edit', template })}>Editar</button>
@@ -58,7 +60,7 @@ export function SavedMeals({ data, update, date, today, recentFoods, onOpenDiary
       {action?.kind === 'delete' ? (
         <DiaryDialog title="Borrar comida guardada" onClose={close}>
           <DeleteDiaryItem message={`¿Quieres borrar «${action.template.name}» de tus comidas guardadas?`} label="Borrar comida guardada" onCancel={close} onConfirm={async () => {
-            const saved = await update((current) => ({ ...current, templates: current.templates.filter(({ id }) => id !== action.template.id) }))
+            const saved = await update((current) => ({ ...current, templates: reviseMeal(current.templates, action.template, null) }))
             if (saved) close()
             return saved
           }} />
@@ -94,7 +96,7 @@ export function SavedMeals({ data, update, date, today, recentFoods, onOpenDiary
               const saved = await update((current) => ({
                 ...current,
                 templates: action.kind === 'edit'
-                  ? current.templates.map((item) => item.id === template.id ? template : item)
+                  ? reviseMeal(current.templates, action.template, template)
                   : [...current.templates, template],
               }))
               if (saved) close()
