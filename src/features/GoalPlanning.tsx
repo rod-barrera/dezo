@@ -67,7 +67,6 @@ function profilesFor(rule: GoalRule | null | undefined, presets: AppData['goalPr
 
 function NutritionSummary({ profiles }: { profiles: Profile[] }) {
   const formatMacro = useMacroDisplay()
-  if (!profiles.length) return <p className="muted planning-caption">Sin meta configurada.</p>
   return (
     <table className="planning-targets" aria-label="Metas nutricionales">
       <thead><tr><th scope="col">Meta</th>{profiles.map(({ label }) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
@@ -149,7 +148,7 @@ export function GoalPlanning({ data, update, today }: PlanningProps) {
   const canScheduleDayType = rule?.mode === 'by-day'
   const trainingDays = trainingWeek(dayType)
   const supplements = (data.supplements?.catalog ?? []).map(({ id, name }) => ({
-    id, name, frequency: supplementScheduleSummary(plan?.supplements[id]) ?? 'Sin programar',
+    id, name, frequency: supplementScheduleSummary(plan?.supplements[id]),
   }))
   const future = Object.entries(data.goalPlans ?? {}).filter(([date]) => date > today).sort(([left], [right]) => left.localeCompare(right))
     .flatMap(([date, version]) => {
@@ -178,7 +177,7 @@ export function GoalPlanning({ data, update, today }: PlanningProps) {
   const weekSummary = !dayType ? 'Sin programación' : !days.length ? 'Descanso toda la semana'
     : days.length === 7 ? 'Entreno todos los días'
     : new Intl.ListFormat('es').format(days.map((day, i) => i ? day.toLowerCase() : day))
-  const scheduled = supplements.filter(({ id }) => plan?.supplements[id]).length
+  const scheduled = supplements.filter(({ frequency }) => frequency !== undefined).length
 
   function edit(date: string, section: EditorSection) {
     setNotice('')
@@ -236,7 +235,7 @@ export function GoalPlanning({ data, update, today }: PlanningProps) {
             <button type="button" className="planning-action" aria-label={`${supplements.length ? 'Editar' : 'Configurar'} suplementos`} onClick={() => edit(today, 'supplements')}>{supplements.length ? 'Editar' : 'Configurar'}</button>
           </div>
           {supplements.length > 0 ? <ul className="planning-summary-list">
-            {supplements.map(({ id, name, frequency }) => <li className="row" key={id}><span>{name}</span><span className="muted planning-caption">{frequency}</span></li>)}
+            {supplements.map(({ id, name, frequency }) => <li className="row" key={id}><span>{name}</span><span className="muted planning-caption">{frequency ?? 'Sin programar'}</span></li>)}
           </ul> : <p className="muted planning-caption">Añade suplementos y elige cuáles aparecerán como pendientes en el Diario.</p>}
         </ProfileItem>
         {future.length > 0 && <ProfileItem title="Próximas programaciones" icon={CalendarClock}

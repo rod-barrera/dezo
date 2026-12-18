@@ -29,14 +29,17 @@ export function updateFood(data: AppData, food: Food, reviewed: {
   correction: boolean
 }, now = new Date()): AppData {
   const existing = data.foods.find(({ id }) => id === food.id)
-  if (!existing || !sameFoodValues(existing, reviewed.food) || existing.draft !== reviewed.food.draft
+  if (!existing || existing.id !== reviewed.food.id || existing.familyId !== reviewed.food.familyId
+    || existing.effectiveDate !== reviewed.food.effectiveDate
+    || !sameFoodValues(existing, reviewed.food) || existing.draft !== reviewed.food.draft
     || existing.archived !== reviewed.food.archived || existing.corrections?.length !== reviewed.food.corrections?.length) {
     throw new Error('Esta ficha cambió mientras la editabas. Vuelve a abrirla para guardar.')
   }
   if (sameFoodValues(existing, food) && existing.draft === food.draft) return data
 
   const meals = foodLinkedMeals(data, food.id)
-  if (meals.length !== reviewed.mealIds.length || meals.some(({ id }) => !reviewed.mealIds.includes(id))) {
+  const reviewedIds = new Set(reviewed.mealIds)
+  if (meals.length !== reviewed.mealIds.length || meals.some(({ id }) => !reviewedIds.has(id))) {
     throw new Error('Cambiaron las comidas vinculadas. Vuelve a abrir la ficha para revisar el impacto.')
   }
   const today = todayKey(now)

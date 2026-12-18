@@ -12,6 +12,7 @@ import {
   historicalFoodIds,
   parseMacroNumber,
   parseNumber,
+  searchableName,
   todayKey,
   type AppData,
   type Food,
@@ -248,20 +249,11 @@ function FoodEditor({
 
 type Selection =
   | { kind: 'new' }
-  | { kind: 'edit' | 'correct' | 'history'; id: string }
+  | { kind: 'edit' | 'correct' | 'history'; food: Food; mealIds: string[] }
   | { kind: 'duplicate'; food: Food }
   | { kind: 'version'; sourceId: string; food: Food }
 
 type FoodsProps = { data: AppData; update: UpdateData; today: string }
-
-function searchText(value: string) {
-  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es-CL')
-}
-
-function foodIsUsed(data: AppData, foodId: string) {
-  return data.meals.some(({ entries }) => entries.some((entry) => entry.foodId === foodId))
-    || data.templates.some(({ entries }) => entries.some((entry) => entry.foodId === foodId))
-}
 
 function FoodRow({ food, readOnly, onOpen }: { food: Food; readOnly: boolean; onOpen: () => void }) {
   const formatMacro = useMacroDisplay()
@@ -360,16 +352,19 @@ export function Foods({ data, update, today }: FoodsProps) {
   const historical = useMemo(() => historicalFoodIds(data.meals, today), [data.meals, today])
   const lockUsedFoods = data.diaryPreferences?.lockUsedFoods !== false
   const catalog = useMemo(() => currentFoods(data.foods), [data.foods])
-  const existing = selected && 'id' in selected ? data.foods.find((food) => food.id === selected.id) : undefined
-  const selectedFood = existing ?? (selected && 'food' in selected ? selected.food : undefined)
+  const review = selected && 'mealIds' in selected ? selected : undefined
+  const existing = review?.food
+  const selectedFood = selected && 'food' in selected ? selected.food : undefined
   const isCurrent = !!existing && catalog.some(({ id }) => id === existing.id)
   const readOnly = selected?.kind === 'edit' && !!existing && (!isCurrent || (lockUsedFoods && historical.has(existing.id)))
-  const linkedMeals = existing ? foodLinkedMeals(data, existing.id) : []
+  const linkedMeals = review?.mealIds.length ?? 0
+  const unitLocked = linkedMeals > 0 || (!!existing && data.templates.some(({ entries }) => entries.some(({ foodId }) => foodId === existing.id)))
   const correction = selected?.kind === 'correct'
   const versions = existing ? data.foods.filter((food) => foodFamilyId(food) === foodFamilyId(existing)) : []
 
   function edit(food: Food) {
-    setSelected({ kind: 'edit', id: food.id })
+    // La sincronización de otra pestaña no debe sustituir los datos que el usuario revisó.
+    setSelected({ kind: 'edit', food, mealIds: foodLinkedMeals(data, food.id).map(({ id }) => id) })
   }
 
   function closeEditor() {
@@ -397,7 +392,7 @@ export function Foods({ data, update, today }: FoodsProps) {
       const ok = await update((current) => {
         try {
           if (selected?.kind === 'version') return addFoodVersion(current, selected.sourceId, food)
-          if (existing) return updateFood(current, food, { food: existing, mealIds: linkedMeals.map(({ id }) => id), correction })
+          if (review) return updateFood(current, food, { food: review.food, mealIds: review.mealIds, correction })
           return { ...current, foods: [...current.foods, food.draft ? food : { ...food, effectiveDate: todayKey() }] }
         } catch (error) {
           conflict = error
@@ -406,7 +401,7 @@ export function Foods({ data, update, today }: FoodsProps) {
       })
       if (!ok) throw conflict ?? new Error('No se pudo guardar el alimento. Inténtalo otra vez.')
       setSelected(null)
-      setNotice(selected?.kind === 'version' ? 'Nueva versión guardada.' : correction || linkedMeals.length ? 'Corrección guardada.'
+      setNotice(selected?.kind === 'version' ? 'Nueva versión guardada.' : correction || linkedMeals ? 'Corrección guardada.'
         : food.draft ? 'Borrador guardado.' : 'Alimento guardado.')
     } finally {
       setBusy(false)
@@ -431,10 +426,10 @@ export function Foods({ data, update, today }: FoodsProps) {
     }
   }
 
-  const terms = searchText(query).trim().split(/\s+/).filter(Boolean)
+  const terms = searchableName(query).split(/\s+/).filter(Boolean)
   const matches = catalog
     .filter((food) => {
-      const nameAndBrand = searchText(`${food.name} ${food.brand ?? ''}`)
+      const nameAndBrand = searchableName(`${food.name} ${food.brand ?? ''}`)
       return terms.every((term) => nameAndBrand.includes(term))
     })
     .sort((a, b) =>
@@ -502,10 +497,10 @@ export function Foods({ data, update, today }: FoodsProps) {
             <FoodEditor
               key={`${selected.kind}-${selectedFood?.id ?? 'new'}`}
               food={selectedFood}
-              affectedMeals={linkedMeals.length}
+              affectedMeals={linkedMeals}
               correction={correction}
               newVersion={selected.kind === 'version'}
-              unitLocked={!!existing && foodIsUsed(data, existing.id)}
+              unitLocked={unitLocked}
               readOnly={readOnly}
               busy={busy}
               onSave={save}
@@ -513,7 +508,7 @@ export function Foods({ data, update, today }: FoodsProps) {
             />
             {selected.kind === 'edit' && existing && (
               <div className="food-editor-actions">
-                {readOnly && <button type="button" className="button quiet" disabled={busy} onClick={() => setSelected({ kind: 'correct', id: existing.id })}>
+                {readOnly && <button type="button" className="button quiet" disabled={busy} onClick={() => setSelected({ ...selected, kind: 'correct' })}>
                   <Pencil size={16} aria-hidden="true" /> Corregir ficha
                 </button>}
                 {isCurrent && !existing.archived && !existing.draft && <button type="button" className="button quiet" disabled={busy} onClick={() => setSelected({
@@ -521,7 +516,7 @@ export function Foods({ data, update, today }: FoodsProps) {
                 })}>
                   <Plus size={16} aria-hidden="true" /> Nueva versión
                 </button>}
-                {!existing.draft && <button type="button" className="button quiet" disabled={busy} onClick={() => setSelected({ kind: 'history', id: existing.id })}>
+                {!existing.draft && <button type="button" className="button quiet" disabled={busy} onClick={() => setSelected({ ...selected, kind: 'history' })}>
                   <History size={16} aria-hidden="true" /> Ver versiones
                 </button>}
                 <button type="button" className="button quiet" disabled={busy} onClick={() => duplicate(existing)}>
