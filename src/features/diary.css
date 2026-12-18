@@ -445,6 +445,15 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
   border-top: 1px solid var(--border);
 }
 
+/* Compensa el espacio interno de las filas junto a los separadores exteriores. */
+.diary-meal-details > :first-child {
+  margin-top: -.125rem;
+}
+
+.diary-meal-details > :last-child {
+  margin-bottom: -.125rem;
+}
+
 .diary-meal-header h3 {
   margin-inline-end: var(--diary-card-column-gap);
   font-size: 1.0625rem;
@@ -551,7 +560,7 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 }
 
 .diary-meals .diary-meal > .diary-nutrition-line {
-  padding-top: .4375rem;
+  padding-top: 7.5px;
 }
 
 .diary-meal-details:not([hidden]),
