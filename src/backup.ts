@@ -210,25 +210,40 @@ const backupFields = z.strictObject({
   exportedAt: z.iso.datetime(),
 });
 const backupVersion = 18;
-const supplementScheduleBackupSchema = backupFields.extend({ version: z.literal(17), data: supplementScheduleSchema });
-const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: snapshotSchema });
-const nutritionCorrectionBackupSchema = backupFields.extend({ version: z.literal(16), data: nutritionCorrectionSchema });
-const calorieTargetBackupSchema = backupFields.extend({ version: z.literal([13, 14, 15]), data: z.preprocess(migrateDiaryState, nutritionCorrectionSchema) });
-const diaryBackupSchema = backupFields.extend({ version: z.literal(12), data: z.preprocess(migrateDiaryState, diaryDataSchema) });
-const foodVersionsBackupSchema = backupFields.extend({ version: z.literal(11), data: z.preprocess(migrateDiaryState, versionedDataMigration) });
-const datedDayTypeBackupSchema = backupFields.extend({ version: z.literal(10), data: z.preprocess(migrateDiaryState, nutritionByDateDataSchema) });
-const nutritionByDateBackupSchema = backupFields.extend({ version: z.literal(9), data: nutritionByDateDataSchema });
-const diaryPreferencesBackupSchema = backupFields.extend({ version: z.literal(8), data: diaryPreferencesDataSchema });
-const profileBackupSchema = backupFields.extend({ version: z.literal(7), data: profileDataSchema });
-const independentPlansBackupSchema = backupFields.extend({ version: z.literal(6), data: goalPlanDataSchema });
-const fullPlanBackupSchema = backupFields.extend({ version: z.literal(5), data: fullPlanDataSchema });
-const supplementBackupSchema = backupFields.extend({ version: z.literal(4), data: supplementDataSchema });
-const scheduledBackupSchema = backupFields.extend({ version: z.literal(3), data: scheduledDataSchema });
-const portionBackupSchema = backupFields.extend({ version: z.literal(2), data: currentDataSchema });
-const legacyBackupSchema = backupFields.extend({ version: z.literal(1), data: legacyDataSchema });
-const backupSchema = z.discriminatedUnion("version", [currentBackupSchema, supplementScheduleBackupSchema, nutritionCorrectionBackupSchema, calorieTargetBackupSchema, diaryBackupSchema, foodVersionsBackupSchema, datedDayTypeBackupSchema, nutritionByDateBackupSchema, diaryPreferencesBackupSchema, profileBackupSchema, independentPlansBackupSchema, fullPlanBackupSchema, supplementBackupSchema, scheduledBackupSchema, portionBackupSchema, legacyBackupSchema]);
+export const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: snapshotSchema });
+
+// Keep the original validation boundary for each file version, even when two
+// versions converge to the same representation after migration.
+const backupSchema = z.discriminatedUnion("version", [
+  backupFields.extend({ version: z.literal(1), data: legacyDataSchema }),
+  backupFields.extend({ version: z.literal(2), data: currentDataSchema }),
+  backupFields.extend({ version: z.literal(3), data: scheduledDataSchema }),
+  backupFields.extend({ version: z.literal(4), data: supplementDataSchema }),
+  backupFields.extend({ version: z.literal(5), data: fullPlanDataSchema }),
+  backupFields.extend({ version: z.literal(6), data: goalPlanDataSchema }),
+  backupFields.extend({ version: z.literal(7), data: profileDataSchema }),
+  backupFields.extend({ version: z.literal(8), data: diaryPreferencesDataSchema }),
+  backupFields.extend({ version: z.literal(9), data: nutritionByDateDataSchema }),
+  backupFields.extend({ version: z.literal(10), data: z.preprocess(migrateDiaryState, nutritionByDateDataSchema) }),
+  backupFields.extend({ version: z.literal(11), data: z.preprocess(migrateDiaryState, versionedDataMigration) }),
+  backupFields.extend({ version: z.literal(12), data: z.preprocess(migrateDiaryState, diaryDataSchema) }),
+  backupFields.extend({ version: z.literal([13, 14, 15]), data: z.preprocess(migrateDiaryState, nutritionCorrectionSchema) }),
+  backupFields.extend({ version: z.literal(16), data: nutritionCorrectionSchema }),
+  backupFields.extend({ version: z.literal(17), data: supplementScheduleSchema }),
+  currentBackupSchema,
+]);
 
 export type Backup = z.infer<typeof currentBackupSchema>;
+
+export function backupPlanningSummary(data: AppData): { adjustedDates: number; planDates: number } {
+  const countDates = (...sources: (object | undefined)[]) =>
+    new Set(sources.flatMap((source) => Object.keys(source ?? {}))).size;
+  return {
+    adjustedDates: countDates(data.dailyGoals, data.dayOverrides, data.nutritionByDate,
+      data.nutritionOverridesByDate, data.supplementScheduleByDate),
+    planDates: countDates(data.goalRules, data.goalPlans),
+  };
+}
 
 export function createBackup(data: AppData, now = new Date()): Backup {
   return { app: "dezo", version: backupVersion, exportedAt: now.toISOString(), data: snapshotSchema.parse(migrateDiaryState(data)) };

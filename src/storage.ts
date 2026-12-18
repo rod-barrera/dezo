@@ -15,16 +15,25 @@ function openDatabase(): Promise<IDBDatabase> {
           return;
         }
 
-        const store = request.transaction!.objectStore(STORE);
+        const upgrade = request.transaction!;
+        const store = upgrade.objectStore(STORE);
         const stored = store.get(STATE_KEY);
         stored.onsuccess = () => {
-          const current = stored.result;
-          const snapshot = migrateDiaryState(current);
-          if (snapshot !== current) store.put(snapshot, STATE_KEY);
+          if (stored.result === undefined) return;
+          // Validate the complete snapshot before committing even the database version.
+          const snapshot = appDataSchema.safeParse(migrateDiaryState(stored.result));
+          if (!snapshot.success) {
+            upgrade.abort();
+            return;
+          }
+          store.put(snapshot.data, STATE_KEY);
         };
       };
       request.onsuccess = () => {
         const database = request.result;
+        database.onclose = () => {
+          connection = undefined;
+        };
         database.onversionchange = () => {
           database.close();
           connection = undefined;
