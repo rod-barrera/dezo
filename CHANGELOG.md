@@ -1,0 +1,28 @@
+# Cambios de Dezo
+
+## Pendiente de publicación · Depuración de Alimentación
+
+Referencia anterior `ac03bb4`. Se mantiene el formato de respaldo v18 y la estructura local v4.
+
+- **Datos locales.** Validación y reversión completa de migraciones fallidas, reapertura tras cierre de conexión y resumen de restauración con todas las fechas y vigencias. RES-002 a RES-005.
+- **Precisión.** Suma decimal antes del redondeo de macros y de la presentación de kcal. En los casos límite puede cambiar un total mostrado. Las porciones y las fichas guardadas mantienen sus valores. DIA-003, COM-004.
+- **Compatibilidad.** Se conservan mejor las asignaciones manuales antiguas al alternar tipos o programar suplementos. Un horario semanal de suplementos sin días seleccionados deja de contarse como activo. DIA-004, MET-005, MET-006.
+- **Edición segura.** Se verifican los datos revisados al corregir fichas, porciones, comidas, plantillas y tomas. La revisión ordena las comidas sin nombre igual que el Diario y distingue el texto literal «Sin nombre» de un campo vacío. ALI-004, COM-001, COM-004, COM-006, SUP-003, DIA-005.
+- **Mantenimiento.** Separación de cálculos de barras, edición de comidas y presentación de objetivos. Pruebas de navegador, referencias visuales, contrato JSON, control automático de documentación y [guía de reconstrucción](docs/reconstruccion/RECONSTRUCCION.md).
+
+Ver [auditoría y limitaciones](docs/calidad/AUDITORIA.md). El historial de desarrollo se conserva en Git y en estas notas.
+
+## Hitos anteriores
+
+Resumen retrospectivo basado en el historial de Git. Las fechas corresponden a los commits. Para consultar cada modificación de la etapa inicial ejecutar `git log --reverse --oneline ac03bb4`. Para ver el detalle de una, usar `git show` con su identificador.
+
+| Fecha | Cambio | Referencias |
+|---|---|---|
+| 6–7 dic 2026 | Primera aplicación, publicación en Pages y ajustes del Diario. | 591b3cb, b745f61, 3c48b8b |
+| 10–11 dic | Metas, programación, suplementos, perfil y unificación de cuadros. | 53d7734, 17d5120, baad8c1, b59f740 |
+| 12 dic | Orden por hora, preferencias, navegación por gestos y límites de fechas. | e43d137, db8e2b0, 29efe25, c6d26c8 |
+| 13 dic | Foco inicial, horarios, comidas plegables, catálogo centralizado, metas puntuales y versiones de ficha. | e437f91, 0f6d65f, b0bf58a, 84872d3, d686ee7, 8b85455 |
+| 14 dic | Correcciones desde el Diario con revisión conjunta, retirada de historiales de días y edición de macros por fecha. | 30d0bf8, ac022e0, 9908199, dfd6c2e, d2376c6, f3662a9 |
+| 15–16 dic | Pauta de suplementos por fecha, semana con iniciales, fecha compacta y preferencias en Perfil. | 417db71, 5c60951, 7a46373, fa0e31f |
+| 17 dic | Diseño del Diario, alimentos, navegación flotante y barras de progreso. | 7b68f19, fb342c3, ee9c2f7 |
+| 18 dic | Gramos una sola vez, decimales opcionales y separadores simétricos en tarjetas. | 0933e4b, eb901d1, 69f5bb9, 012fe31, 35a5144, ac03bb4 |
