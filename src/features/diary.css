@@ -530,12 +530,12 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 
 .diary-meals .diary-inline-add { border: 0; }
 
-.diary-meal > .diary-meal-foods li + li,
-.diary-meal > .diary-nutrition-line {
-  border-top: 1px solid var(--border);
+.diary-meal-foods li + li {
+  box-shadow: inset 0 1px rgb(255 255 255 / 6%);
 }
 
 .diary-meal > .diary-nutrition-line {
+  border-top: 1px solid var(--border);
   padding-top: .65rem;
 }
 
