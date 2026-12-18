@@ -442,6 +442,7 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 .diary-meal-details:not([hidden]) {
   display: grid;
   gap: .16rem;
+  border-top: 1px solid var(--border);
 }
 
 .diary-meal-header h3 {
@@ -528,7 +529,10 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
   overflow-wrap: anywhere;
 }
 
-.diary-meals .diary-inline-add { border: 0; }
+.diary-meals .diary-inline-add {
+  min-height: 2.2rem;
+  border: 0;
+}
 
 .diary-meal-foods li + li,
 .diary-meal-foods + .diary-inline-add {
@@ -547,12 +551,12 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 }
 
 .diary-meals .diary-meal > .diary-nutrition-line {
-  padding-top: .55rem;
+  padding-top: .4375rem;
 }
 
+.diary-meal-details:not([hidden]),
 .diary-meals .diary-meal-details[hidden] + .diary-nutrition-line {
   margin-top: -.4375rem;
-  padding-top: .4375rem;
 }
 
 .diary-meals .diary-meal > .diary-nutrition-line dd {
