@@ -4,3 +4,5 @@ dist/
 .DS_Store
 dezo-respaldo-*.json
 diario-de-macros/.openai/
+__pycache__/
+.venv/

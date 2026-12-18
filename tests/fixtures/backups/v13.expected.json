@@ -1,0 +1,79 @@
+{
+  "app": "dezo",
+  "exportedAt": "2026-12-13T11:00:00.000Z",
+  "version": 18,
+  "data": {
+    "goalPresets": {
+      "training": null,
+      "rest": null
+    },
+    "dailyGoals": {},
+    "currentWeightKg": 68.7,
+    "trackedNutrients": [],
+    "foods": [
+      {
+        "id": "f1",
+        "name": "Bebida",
+        "nutrition": {
+          "calories": 40,
+          "protein": 0,
+          "fat": 0,
+          "carbs": 10,
+          "sugar": 9,
+          "sodium": 1
+        },
+        "unit": "ml"
+      }
+    ],
+    "meals": [
+      {
+        "id": "m1",
+        "name": "Cena",
+        "time": "23:59",
+        "date": "2026-12-12",
+        "entries": [
+          {
+            "id": "e1",
+            "foodId": "f1",
+            "quantity": 250,
+            "unit": "ml"
+          }
+        ]
+      }
+    ],
+    "templates": [],
+    "dayOverrides": {
+      "2026-12-12": "rest"
+    },
+    "goalPlans": {
+      "2026-12-01": {
+        "changes": {
+          "dayType": {
+            "mode": "weekly",
+            "days": {
+              "sat": "training"
+            }
+          },
+          "nutrition": {
+            "mode": "by-day",
+            "presets": {
+              "training": {
+                "calories": 2000,
+                "protein": 140
+              },
+              "rest": {
+                "calories": 1800,
+                "protein": 120
+              }
+            }
+          }
+        }
+      }
+    },
+    "nutritionOverridesByDate": {
+      "2026-12-12": {
+        "calories": 1850
+      }
+    }
+  }
+}

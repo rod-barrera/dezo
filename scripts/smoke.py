@@ -1,36 +1,14 @@
 """Recorrido real en un origen efímero. Solo usa datos sintéticos."""
-from contextlib import contextmanager
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import re
 from shutil import which
 import sys
-from threading import Thread
+from local_build import serve
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / 'tests/fixtures/backups/v18.json'
-
-
-@contextmanager
-def serve(dist):
-    class Handler(SimpleHTTPRequestHandler):
-        def translate_path(self, path):
-            return super().translate_path(path.removeprefix('/dezo'))
-
-        def log_message(self, *_):
-            pass
-
-    def handle(*args):
-        return Handler(*args, directory=dist)
-
-    with ThreadingHTTPServer(('127.0.0.1', 0), handle) as server:
-        Thread(target=server.serve_forever, daemon=True).start()
-        try:
-            yield f'http://127.0.0.1:{server.server_port}/dezo/'
-        finally:
-            server.shutdown()
 
 
 def button(page, name):
@@ -45,6 +23,69 @@ def launch(context, url, errors):
     page.goto(url)
     expect(page.locator('.diary-day')).to_be_visible()
     return page
+
+
+def catalog_journey(context, url):
+    """CU-01 a CU-04. Crear y usar datos desde una instalación vacía."""
+    errors = []
+    page = launch(context, url, errors)
+    dialog = page.get_by_role('dialog')
+    totals = page.locator('.diary-energy-total strong')
+
+    def tap(name):
+        button(page, name).click()
+
+    tap('Alimentos')
+    tap('Nuevo alimento')
+    dialog.get_by_label('Nombre', exact=True).fill('Plátano')
+    dialog.locator('summary').first.click()
+    dialog.get_by_label('Marca', exact=True).fill('Campo')
+    tap('Guardar borrador')
+    expect(page.locator('.food-row')).to_contain_text('Borrador')
+    page.get_by_role('searchbox').fill('CAMpO plata')
+    page.locator('.food-row').click()
+    for key, value in [('calories', '100'), ('protein', '1,15'), ('fat', '0'),
+                       ('carbs', '20'), ('sugar', '2'), ('sodium', '1')]:
+        dialog.locator(f'input[id$="-{key}"]').fill(value)
+    tap('Guardar alimento')
+    expect(dialog).to_have_count(0)
+    tap('Diario')
+    tap('Añadir comida')
+    expect(dialog.get_by_role('searchbox')).to_be_empty()
+    expect(dialog.locator('.diary-search-results')).to_have_count(0)
+    dialog.get_by_role('searchbox').fill('platano')
+    dialog.locator('.diary-search-results button').click()
+    dialog.locator('.diary-ingredient input').fill('130')
+    tap('Guardar comida')
+    expect(totals).to_have_text('130')
+    expect(page.locator('.diary-macro-value').first).to_have_text('2 g')
+
+    tap('Copiar día')
+    dialog.get_by_role('combobox').select_option(label='Mañana')
+    dialog.locator('.diary-copy-quantity input').fill('50')
+    tap('Copiar 1 comida')
+    expect(page.locator('.diary-date-heading time')).to_have_text('Mañana')
+    expect(totals).to_have_text('50')
+    tap('Abrir calendario')
+    tap('Ir a Hoy')
+    expect(totals).to_have_text('130')
+
+    tap('Alimentos')
+    page.locator('.food-row').click()
+    tap('Archivar')
+    expect(page.locator('.food-archive .food-row')).to_have_count(1)
+    tap('Diario')
+    expect(totals).to_have_text('130')
+    tap('Añadir comida')
+    dialog.get_by_role('searchbox').fill('platano')
+    expect(dialog.locator('.diary-search-results')).to_have_count(0)
+    tap('Cerrar')
+    tap('Alimentos')
+    page.locator('.food-archive .food-row').click()
+    tap('Restaurar')
+    expect(page.locator('.food-archive')).to_have_count(0)
+    assert not errors, errors
+    page.close()
 
 
 def journey(context, url):
@@ -175,6 +216,7 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(executable_path=which('chromium'))
         ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True,
                                   is_mobile=True, timezone_id='America/Santiago', locale='es-CL')
+        catalog_journey(ctx, url)
         journey(ctx, url)
         browser.close()
-    print('OK · Restauración, foco, plantilla, porciones, racha, suplementos, borrador, concurrencia, uso sin red y exportación')
+    print('OK · Catálogo, borrador de ficha, copia, archivo, restauración, foco, plantilla, porciones, racha, suplementos, borrador, concurrencia, uso sin red y exportación')

@@ -1,0 +1,62 @@
+{
+  "app": "dezo",
+  "exportedAt": "2026-12-01T00:00:00.000Z",
+  "version": 18,
+  "data": {
+    "goalPresets": {
+      "training": null,
+      "rest": null
+    },
+    "dailyGoals": {},
+    "currentWeightKg": null,
+    "trackedNutrients": [
+      "sodium"
+    ],
+    "foods": [
+      {
+        "id": "f1",
+        "name": "Avena",
+        "nutrition": {
+          "calories": 380,
+          "protein": 13,
+          "fat": 7,
+          "carbs": 60,
+          "sugar": 0,
+          "sodium": 4
+        },
+        "unit": "g"
+      }
+    ],
+    "meals": [
+      {
+        "id": "m1",
+        "name": "",
+        "time": null,
+        "date": "2026-11-30",
+        "entries": [
+          {
+            "id": "e1",
+            "foodId": "f1",
+            "quantity": 37.5,
+            "unit": "g"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "id": "t1",
+        "name": "Colación",
+        "time": "11:30",
+        "entries": [
+          {
+            "id": "e1",
+            "foodId": "f1",
+            "quantity": 50,
+            "unit": "g"
+          }
+        ]
+      }
+    ]
+  }
+}

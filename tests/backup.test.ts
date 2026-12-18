@@ -28,6 +28,11 @@ test('RES-002 las versiones 1 a 18 se importan y se vuelven a exportar en v18', 
     assert.equal(restored.version, 18)
     assert.deepEqual(backup.createBackup(restored.data, new Date(restored.exportedAt)), restored)
   }
+  for (const name of ['v01', 'v13']) {
+    const normalized = backup.readBackup(sample(name))
+    assert.deepEqual(normalized, JSON.parse(sample(name + '.expected')))
+    assert.deepEqual(backup.readBackup(JSON.stringify(normalized)), normalized)
+  }
   const legacy = backup.readBackup(sample('v01'))
   assert.equal(legacy.data.foods[0].unit, 'g')
   assert.deepEqual(legacy.data.meals[0].entries[0], { id: 'e1', foodId: 'f1', quantity: 37.5, unit: 'g' })
