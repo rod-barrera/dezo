@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "nutrition": [
+    {
+      "id": "N01",
+      "input": {
+        "foods": [
+          { "id": "a", "name": "A", "unit": "g", "nutrition": { "calories": 85, "protein": 10, "fat": 2, "carbs": 6, "sugar": 4, "sodium": 48, "fiber": 0 } },
+          { "id": "b", "name": "B", "unit": "ml", "nutrition": { "calories": 52, "protein": 3.2, "fat": 1.9, "carbs": 5.2, "sugar": 5.2, "sodium": 42 } }
+        ],
+        "entries": [
+          { "id": "p1", "foodId": "a", "quantity": 150, "unit": "g" },
+          { "id": "p2", "foodId": "b", "quantity": 250, "unit": "ml" }
+        ]
+      },
+      "expected": {
+        "totals": { "calories": 257.5, "protein": 23, "fat": 7.75, "carbs": 22, "fiber": 0, "sodium": 177 },
+        "missing": { "fiber": 1, "vitaminD": 2, "protein": 0 }
+      }
+    },
+    {
+      "id": "N02",
+      "input": {
+        "foods": [
+          { "id": "a", "name": "A", "unit": "g", "nutrition": { "calories": 50, "protein": 1.15, "fat": 0, "carbs": 0, "sugar": 0, "sodium": 0 } }
+        ],
+        "entries": [{ "id": "p", "foodId": "a", "quantity": 130, "unit": "g" }]
+      },
+      "expected": { "totals": { "protein": 1.5 }, "missing": { "protein": 0 } }
+    },
+    {
+      "id": "N03",
+      "input": {
+        "foods": [
+          { "id": "a", "name": "A", "unit": "g", "nutrition": { "calories": 50, "protein": 0, "fat": 0, "carbs": 0, "sugar": 0, "sodium": 0 } }
+        ],
+        "entries": [{ "id": "p", "foodId": "a", "quantity": 29, "unit": "g" }]
+      },
+      "expected": { "totals": { "calories": 14.5 }, "missing": { "calories": 0 } }
+    },
+    {
+      "id": "N04",
+      "input": {
+        "foods": [
+          { "id": "a", "name": "A", "unit": "ml", "nutrition": { "calories": 70, "protein": 0.01, "fat": 1.11, "carbs": 2.03, "sugar": 0, "sodium": 0, "vitaminD": 1e-7 } }
+        ],
+        "entries": [
+          { "id": "p1", "foodId": "a", "quantity": 25.5, "unit": "ml" },
+          { "id": "p2", "foodId": "a", "quantity": 24.5, "unit": "ml" }
+        ]
+      },
+      "expected": {
+        "totals": { "calories": 35, "protein": 0.01, "fat": 0.56, "carbs": 1.02, "vitaminD": 5e-8 },
+        "missing": { "vitaminD": 0 }
+      }
+    },
+    {
+      "id": "N05",
+      "input": {
+        "foods": [
+          { "id": "a", "name": "A", "unit": "g", "nutrition": { "calories": 100, "protein": 1, "fat": 0, "carbs": 0, "sugar": 0, "sodium": 0 } }
+        ],
+        "entries": [
+          { "id": "p1", "foodId": "a", "quantity": 100, "unit": "g" },
+          { "id": "p2", "foodId": "a", "quantity": 0.49999999999999994, "unit": "g" }
+        ]
+      },
+      "expected": { "totals": { "protein": 1 }, "missing": { "protein": 0 } }
+    }
+  ],
+  "goals": [
+    {
+      "id": "M01",
+      "input": {
+        "data": {
+          "goalPlans": {
+            "2028-03-02": { "changes": { "nutrition": null } },
+            "2028-02-28": { "changes": {
+              "nutrition": { "mode": "by-day", "presets": { "training": { "calories": 2100, "protein": 110 }, "rest": { "calories": 1900 } } },
+              "dayType": { "mode": "weekly", "days": { "mon": "training" } }
+            } }
+          },
+          "dayOverrides": { "2028-02-29": "training" },
+          "nutritionByDate": { "2028-02-29": { "calories": 2250, "fat": 45, "protein": 120 } },
+          "nutritionOverridesByDate": { "2028-02-29": { "protein": null, "fat": 0 } }
+        },
+        "dates": ["2028-02-27", "2028-02-28", "2028-02-29", "2028-03-01", "2028-03-02"]
+      },
+      "expected": [
+        null,
+        { "preset": "training", "targets": { "calories": 2100, "protein": 110 } },
+        { "preset": "training", "targets": { "calories": 2250, "fat": 0, "protein": 110 } },
+        { "preset": "rest", "targets": { "calories": 1900 } },
+        null
+      ]
+    },
+    {
+      "id": "M02",
+      "input": {
+        "data": {
+          "goalRules": { "2027-01-01": { "mode": "by-day", "presets": { "training": { "calories": 2100 }, "rest": { "calories": 1900 } } } },
+          "dailyGoals": { "2027-01-02": { "preset": "training", "targets": { "calories": 2000 }, "manual": true } },
+          "goalPlans": { "2027-01-02": { "changes": { "supplements": {} } } }
+        },
+        "dates": ["2027-01-02", "2027-01-03"]
+      },
+      "expected": [{ "preset": "training", "targets": { "calories": 2100 } }, null]
+    },
+    {
+      "id": "M03",
+      "input": {
+        "data": {
+          "goalPlans": { "2027-01-01": { "changes": { "nutrition": { "mode": "daily", "targets": { "calories": 1800 } } } } },
+          "dayOverrides": { "2027-01-01": "rest" },
+          "nutritionOverridesByDate": { "2026-12-31": { "fat": 42 } }
+        },
+        "dates": ["2026-12-31", "2027-01-01"]
+      },
+      "expected": [{ "preset": "daily", "targets": { "fat": 42 } }, { "preset": "daily", "targets": { "calories": 1800 } }]
+    }
+  ],
+  "calendar": [
+    {
+      "id": "F01",
+      "input": { "today": "2028-03-01", "logged": ["2028-02-28", "2028-02-29", "2028-03-02"] },
+      "expected": { "streak": 2, "week": ["2028-02-28", "2028-02-29", "2028-03-01", "2028-03-02", "2028-03-03", "2028-03-04", "2028-03-05"] }
+    },
+    {
+      "id": "F02",
+      "input": { "today": "2027-01-01", "logged": ["2026-12-29", "2026-12-31", "2027-01-01", "2027-01-01"] },
+      "expected": { "streak": 2, "week": ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"] }
+    }
+  ],
+  "versions": [
+    {
+      "id": "V01",
+      "input": {
+        "foods": [
+          { "id": "a", "name": "A", "unit": "g", "effectiveDate": "2026-12-01", "nutrition": { "calories": 92, "protein": 10, "fat": 1, "carbs": 9, "sugar": 3, "sodium": 41 } },
+          { "id": "b", "familyId": "a", "name": "A", "unit": "ml", "effectiveDate": "2026-12-10", "nutrition": { "calories": 100, "protein": 12, "fat": 1, "carbs": 9, "sugar": 3, "sodium": 42 } },
+          { "id": "c", "familyId": "a", "name": "A", "unit": "ml", "effectiveDate": "2026-12-10", "nutrition": { "calories": 102, "protein": 13, "fat": 1, "carbs": 9, "sugar": 3, "sodium": 42 } }
+        ],
+        "dates": ["2026-11-30", "2026-12-01", "2026-12-10", "2026-12-11"]
+      },
+      "expected": [[], ["a"], ["c"], ["c"]]
+    }
+  ],
+  "supplements": [
+    {
+      "id": "S01",
+      "input": {
+        "data": {
+          "supplements": {
+            "catalog": [{ "id": "a", "name": "A" }, { "id": "b", "name": "B" }],
+            "intakes": [
+              { "id": "t1", "supplementId": "a", "date": "2026-12-07", "time": null },
+              { "id": "t2", "supplementId": "a", "date": "2026-12-07", "time": "11:00" },
+              { "id": "t3", "supplementId": "b", "date": "2026-12-08", "time": "09:00" }
+            ]
+          },
+          "goalPlans": { "2026-12-01": { "changes": { "supplements": { "a": { "mode": "general", "value": true }, "b": { "mode": "weekly", "days": { "mon": true } } } } } },
+          "supplementScheduleByDate": { "2026-12-09": [], "2026-12-10": ["b"] }
+        },
+        "dates": ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"]
+      },
+      "expected": [
+        { "total": 2, "pending": ["b"] },
+        { "total": 1, "pending": ["a"] },
+        { "total": 0, "pending": [] },
+        { "total": 1, "pending": ["b"] }
+      ]
+    }
+  ]
+}

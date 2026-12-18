@@ -6,7 +6,12 @@ import { currentFoods, selectableFoods } from "../src/model.ts";
 import { addSupplementIntakes, addSupplementToCatalog, recentSupplements, supplementScheduleProgress } from "../src/supplements.ts";
 import { automaticDiaryTime, calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, historicalFoodIds, parseMacroNumber, parseNumber, recentDiaryFoods, requireEditableDiaryDate, todayKey, type Food, type Meal } from "../src/model.ts";
 import type { MealEntry } from "../src/model.ts";
-import { dayTypeAdjustment, goalStateForDate, habitualDayType, setDayTypeAdjustment, setGoalPlan, setGoalRule, setNutritionForDate, type GoalPlan } from "../src/model.ts";
+import { dayTypeAdjustment, goalStateForDate, habitualDayType, setDayTypeAdjustment, setGoalPlan, setNutritionForDate, type AppData, type GoalRule, type GoalPlan } from "../src/model.ts";
+
+// Version 3 stored complete rules in goalRules. Current writes use setGoalPlan.
+function withLegacyRule(data: AppData, date: string, rule: GoalRule): AppData {
+  return { ...data, goalRules: { ...data.goalRules, [date]: rule } };
+}
 
 const yogurt: Food = {
   id: "yogur",
@@ -226,7 +231,7 @@ test("las metas nuevas se aplican desde su fecha y conservan las del historial",
   const previous = { preset: "training" as const, targets: { calories: 2100, protein: 140 }, manual: true };
   data.dailyGoals["2026-12-09"] = previous;
   data.dailyGoals["2026-12-12"] = previous;
-  const single = setGoalRule(data, "2026-12-10", { mode: "daily", targets: { calories: 2200, fat: 0 } });
+  const single = withLegacyRule(data, "2026-12-10", { mode: "daily", targets: { calories: 2200, fat: 0 } });
   const shared = { preset: "daily", targets: { calories: 2200, fat: 0 } };
 
   assert.deepEqual(goalStateForDate(single, "2026-12-09").goal, previous);
@@ -236,16 +241,16 @@ test("las metas nuevas se aplican desde su fecha y conservan las del historial",
   assert.deepEqual(single.dailyGoals, data.dailyGoals);
 
   const presets = { training: { calories: 2400, protein: 145 }, rest: { calories: 2150 } };
-  const separate = setGoalRule(single, "2026-12-12", { mode: "by-day", presets });
+  const separate = withLegacyRule(single, "2026-12-12", { mode: "by-day", presets });
   assert.deepEqual(goalStateForDate(separate, "2026-12-11").goal, shared);
   assert.deepEqual(goalStateForDate(separate, "2026-12-12").goal, { preset: "training", targets: presets.training });
   assert.equal(goalStateForDate(separate, "2026-12-13").goal, undefined);
   assert.deepEqual(goalStateForDate(separate, "2026-12-13").presets, presets);
 
-  const sameTargets = setGoalRule(separate, "2026-12-14", { mode: "by-day", presets: { training: presets.rest, rest: presets.rest } });
-  assert.deepEqual(goalStateForDate(sameTargets, "2026-12-14").goal, { preset: "daily", targets: presets.rest });
-  assert.equal(goalStateForDate(sameTargets, "2026-12-14").presets, null);
-  const differentMacros = setGoalRule(sameTargets, "2026-12-15", { mode: "by-day", presets: { training: { ...presets.rest, fat: 0 }, rest: presets.rest } });
+  const daily = withLegacyRule(separate, "2026-12-14", { mode: "daily", targets: presets.rest });
+  assert.deepEqual(goalStateForDate(daily, "2026-12-14").goal, { preset: "daily", targets: presets.rest });
+  assert.equal(goalStateForDate(daily, "2026-12-14").presets, null);
+  const differentMacros = withLegacyRule(daily, "2026-12-15", { mode: "by-day", presets: { training: { ...presets.rest, fat: 0 }, rest: presets.rest } });
   assert.equal(goalStateForDate(differentMacros, "2026-12-15").rule?.mode, "by-day");
 });
 
@@ -320,7 +325,7 @@ test("el respaldo conserva comidas sin nombre o sin alimentos y límites opciona
 });
 
 test("el respaldo guarda las vigencias y distingue los macros vacíos de un cero", () => {
-  const data = setGoalRule(emptyData(), "2026-12-10", { mode: "daily", targets: { calories: 2100, fat: 0 } });
+  const data = withLegacyRule(emptyData(), "2026-12-10", { mode: "daily", targets: { calories: 2100, fat: 0 } });
   const backup = createBackup(data);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 3 })), backup);
@@ -359,7 +364,7 @@ test("las tomas conservan su fecha y hora opcional, comparten el catálogo y se 
 
 test('la programación semanal y general conserva el historial y respeta un cambio manual de tipo de día', () => {
   const today = '2026-12-10';
-  const old = setGoalRule(emptyData(), '2026-12-01', { mode: 'daily', targets: { calories: 1900 } });
+  const old = withLegacyRule(emptyData(), '2026-12-01', { mode: 'daily', targets: { calories: 1900 } });
   const catalogued = ['Creatina', 'Magnesio', 'Zinc'].reduce(addSupplementToCatalog, old);
   const [{ id: creatine }, { id: magnesium }, { id: zinc }] = catalogued.supplements!.catalog;
   const byDay = { training: { calories: 2500, protein: 150 }, rest: { calories: 2200, carbs: 200 } };
@@ -551,3 +556,13 @@ test("el perfil conserva el objetivo, entrenamiento y decimales sin alterar las 
   }
   assert.equal(appDataSchema.safeParse({ ...updated, diaryPreferences: { macroDecimals: 1 } }).success, false);
 });
+
+test('MET-001 dos perfiles iguales no alteran el modo elegido en una programación actual', () => {
+  const targets = { calories: 2000 }
+  const today = '2026-12-18'
+  const data = setGoalPlan(emptyData(), today, { changes: {
+    nutrition: { mode: 'by-day', presets: { training: targets, rest: targets } },
+  } }, today)
+  assert.equal(goalStateForDate(data, today).rule?.mode, 'by-day')
+  assert.equal(goalStateForDate(data, today).goal, undefined)
+})

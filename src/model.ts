@@ -211,10 +211,6 @@ export function compareDiaryTimes(left: { time: string | null }, right: { time: 
   return (left.time || "24:00").localeCompare(right.time || "24:00");
 }
 
-export function sameGoalTargets(left: GoalTargets, right: GoalTargets): boolean {
-  return left.calories === right.calories && left.protein === right.protein && left.carbs === right.carbs && left.fat === right.fat;
-}
-
 export function isCivilDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const instant = new Date(`${value}T00:00:00Z`);
@@ -261,8 +257,9 @@ function scheduledGoalState(data: AppData, date: string, ignoreAdjustment = fals
   }
   const presets = rule?.presets ?? data.goalPresets;
   const override = ignoreAdjustment ? undefined : data.dayOverrides?.[date];
-  if (override && presets[override]) {
-    return { plan, rule, goal: { preset: override, targets: presets[override] }, presets, dayKind: override };
+  if (override) {
+    const targets = presets[override] ?? (assigned?.manual ? assigned.targets : undefined);
+    if (targets) return { plan, rule, goal: { preset: override, targets }, presets, dayKind: override };
   }
   if (!plan) {
     const goal = rule && assigned ? { preset: assigned.preset, targets: rule.presets[assigned.preset] } : assigned;
@@ -270,7 +267,8 @@ function scheduledGoalState(data: AppData, date: string, ignoreAdjustment = fals
   }
 
   const scheduledKind = scheduleValue(plan.dayType, date) ?? (plan.dayType?.mode === 'weekly' ? 'rest' : undefined);
-  if (rule?.mode === 'by-day' && !scheduledKind) {
+  // A manual assignment from an older backup also works without a weekly plan.
+  if (rule?.mode === 'by-day' && !scheduledKind && !assigned?.manual) {
     return { plan, rule, goal: undefined, presets: rule.presets, dayKind: undefined };
   }
 
@@ -350,6 +348,13 @@ export function withDayTypeAdjustment(data: AppData, date: string, kind: GoalKin
   if ((dayTypeAdjustment(data, date) ?? null) === kind) return data;
   const dayOverrides = { ...data.dayOverrides };
   const dailyGoals = { ...data.dailyGoals };
+  // In older backups the manual day owns its targets. Keep them as the base,
+  // so switching back also restores them when they differ from the presets.
+  if (kind && dailyGoals[date]?.manual && !scheduledGoalState(data, date).rule) {
+    if (kind === dailyGoals[date].preset) delete dayOverrides[date];
+    else dayOverrides[date] = kind;
+    return { ...data, dayOverrides };
+  }
   if (kind) dayOverrides[date] = kind;
   else delete dayOverrides[date];
   if (dailyGoals[date]?.manual) delete dailyGoals[date];
@@ -363,14 +368,6 @@ export function setGoalPlan(data: AppData, from: string, plan: GoalPlanVersion, 
     plan = 'changes' in existing ? { changes: { ...existing.changes, ...plan.changes } } : { ...existing, ...plan.changes };
   }
   return { ...data, goalPlans: { ...data.goalPlans, [from]: plan } };
-}
-
-export function setGoalRule(data: AppData, from: string, rule: GoalRule): AppData {
-  const goalRules = Object.fromEntries(Object.entries(data.goalRules ?? {}).filter(([start]) => start < from));
-  goalRules[from] = rule.mode === "by-day" && sameGoalTargets(rule.presets.training, rule.presets.rest)
-    ? { mode: "daily", targets: rule.presets.training }
-    : rule;
-  return { ...data, goalRules };
 }
 
 export function recentDiaryFoods(meals: Meal[], foods: Food[], today: string): Food[] {
@@ -400,20 +397,22 @@ export function parseNumber(value: string): number | null {
   return Number.isFinite(amount) && amount <= Number.MAX_SAFE_INTEGER ? amount : null;
 }
 
+const displayFormatters = [0, 1, 2].map(maximumFractionDigits => new Intl.NumberFormat("es-CL", { maximumFractionDigits }));
+
 export function formatNumber(value: number, digits = 1): string {
-  return new Intl.NumberFormat("es-CL", { maximumFractionDigits: digits }).format(value);
+  const formatter = displayFormatters[digits] ?? new Intl.NumberFormat("es-CL", { maximumFractionDigits: digits });
+  return formatter.format(value);
 }
 
 const inputNumberFormatter = new Intl.NumberFormat("es-CL", { useGrouping: false, maximumSignificantDigits: 17 });
 const macroCalculationFormatter = new Intl.NumberFormat("en-US", { useGrouping: false, maximumFractionDigits: 2 });
-const macroDisplayFormatter = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 });
 
 function roundMacroTotal(value: number): number {
   return Number(macroCalculationFormatter.format(value));
 }
 
 export function formatMacro(value: number): string {
-  return macroDisplayFormatter.format(roundMacroTotal(value));
+  return formatNumber(roundMacroTotal(value));
 }
 
 export function formatNumberInput(value: number): string {
@@ -426,26 +425,60 @@ export function parseMacroNumber(value: string, previous?: number): number | nul
   return /[.,]\d{3}/.test(text) ? null : parseNumber(text);
 }
 
-export function calculateNutrition(entries: MealEntry[], foods: Food[]): {
+// Nonnegative decimal values in the saved JSON. Keep the scaled integers local
+// to the calculation. No BigInt or rounded subtotal is stored in the diary.
+type Decimal = { units: bigint; scale: number };
+
+function decimal(value: number): Decimal {
+  if (Number.isInteger(value)) return { units: BigInt(value), scale: 0 };
+  const [mantissa, exponent = "0"] = String(value).split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  return { units: BigInt(whole + fraction), scale: fraction.length - Number(exponent) };
+}
+
+function addPortion(sum: Decimal | undefined, nutrient: Decimal, quantity: Decimal): Decimal {
+  const units = nutrient.units * quantity.units;
+  const scale = nutrient.scale + quantity.scale + 2; // per 100 g or 100 ml
+  if (!sum) return { units, scale };
+  const common = Math.max(scale, sum.scale);
+  return {
+    units: sum.units * 10n ** BigInt(common - sum.scale) + units * 10n ** BigInt(common - scale),
+    scale: common,
+  };
+}
+
+function nutritionTotal({ units, scale }: Decimal, macro: boolean): number {
+  if (macro && scale > 2) {
+    const divisor = 10n ** BigInt(scale - 2);
+    units = (units + divisor / 2n) / divisor;
+    scale = 2;
+  }
+  return Number(`${units}e-${scale}`);
+}
+
+export function calculateNutrition(entries: MealEntry[], foods: Food[] | ReadonlyMap<string, Food>): {
   totals: Record<NutrientKey, number>;
   missing: Record<NutrientKey, number>;
 } {
   const totals = Object.fromEntries(NUTRIENT_FIELDS.map(({ key }) => [key, 0])) as Record<NutrientKey, number>;
   const missing = { ...totals };
-  const foodsById = new Map(foods.map((food) => [food.id, food]));
+  const foodsById = Array.isArray(foods) ? new Map(foods.map((food) => [food.id, food])) : foods;
+  const sums: Partial<Record<NutrientKey, Decimal>> = {};
 
   for (const entry of entries) {
     const food = foodsById.get(entry.foodId);
     const nutrition = food?.unit === entry.unit ? food.nutrition : undefined;
+    const quantity = decimal(entry.quantity);
     for (const { key } of NUTRIENT_FIELDS) {
       const value = nutrition?.[key];
       if (value === undefined) missing[key] += 1;
-      else totals[key] += value * (entry.quantity / 100);
+      else if (value !== 0) sums[key] = addPortion(sums[key], decimal(value), quantity);
     }
   }
 
-  for (const key of ["protein", "carbs", "fat"] as const) {
-    totals[key] = roundMacroTotal(totals[key]);
+  for (const { key } of NUTRIENT_FIELDS) {
+    const sum = sums[key];
+    if (sum) totals[key] = nutritionTotal(sum, key === "protein" || key === "carbs" || key === "fat");
   }
 
   return { totals, missing };
