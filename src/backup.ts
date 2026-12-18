@@ -4,7 +4,7 @@ import { BASE_NUTRIENTS, NUTRIENT_FIELDS, WEEKDAYS, NUTRITION_OBJECTIVES, TRAINI
 const amount = z.number().min(0).max(Number.MAX_SAFE_INTEGER);
 const id = z.string().min(1);
 const requiredText = z.string().trim().min(1);
-const date = z.string().refine(isCivilDate);
+const date = z.string().refine(isCivilDate).meta({ format: "date", description: "Fecha civil local AAAA-MM-DD" });
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).nullable();
 const nutrient = z.enum(NUTRIENT_FIELDS.map((field) => field.key));
 const nutrition = z.partialRecord(nutrient, amount);
