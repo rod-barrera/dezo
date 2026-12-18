@@ -42,3 +42,7 @@ Los servidores temporales escuchan en el equipo local. Cada prueba usa un contex
 ## Comprobación para una reconstrucción
 
 Ejecutar las comparaciones de [compatibilidad](../reconstruccion/COMPATIBILIDAD.md) utilizando el lenguaje de destino. Revisar las reglas de la [matriz](TRAZABILIDAD.md) en ambos productos. No considerar suficiente la coincidencia de la interfaz si los archivos exportados o los resultados numéricos divergen. Completar CU-08 y CU-09 en la plataforma que se vaya a distribuir.
+
+## Manual sin conexión
+
+El [generador opcional](../../scripts/manual.py) necesita Python y Pandoc 3. Desde la raíz, ejecutar `python3 scripts/manual.py ../Dezo-manual.html`. Abrir ese archivo en el navegador para consultar el índice, las reglas, capturas, muestras y referencias de implementación. La generación es local y queda fuera del paquete público de la aplicación.
