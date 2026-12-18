@@ -530,7 +530,8 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 
 .diary-meals .diary-inline-add { border: 0; }
 
-.diary-meal-foods li + li {
+.diary-meal-foods li + li,
+.diary-meal-foods + .diary-inline-add {
   box-shadow: inset 0 1px rgb(255 255 255 / 6%);
 }
 
