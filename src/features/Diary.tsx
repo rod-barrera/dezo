@@ -135,7 +135,7 @@ function EditEntryQuantity({ meal, entry, foods, update, onClose, drafting }: {
       return { ...current, meals: adjustPortion(current.meals, meal, entry, nextQuantity) }
     })
     if (saved) onClose()
-    else setError(nextQuantity === null ? 'No se pudo quitar el alimento. Intenta otra vez.' : 'No se pudo guardar la cantidad. Intenta otra vez.')
+    else setError(nextQuantity === null ? 'No se pudo quitar el alimento. Vuelve a abrir la comida.' : 'No se pudo guardar la cantidad. Vuelve a abrir la comida.')
     setSaving(false)
   }
 

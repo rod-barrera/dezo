@@ -92,9 +92,9 @@ export function MealComposer({
     setError('')
     try {
       const saved = await onSave({ name: name.trim(), time: time || null, entries: previews })
-      if (!saved) setError('No se pudo guardar la comida. Intenta otra vez.')
+      if (!saved) setError('No se pudo guardar la comida. Revisa si cambió en otra pestaña.')
     } catch {
-      setError('No se pudo guardar la comida. Intenta otra vez.')
+      setError('No se pudo guardar la comida. Revisa si cambió en otra pestaña.')
     } finally {
       setSaving(false)
     }

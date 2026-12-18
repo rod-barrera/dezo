@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { automaticDiaryTime, compareDiaryTimes, isDiaryDateEditable, isValidTime, requireEditableDiaryDate, searchableName } from '../model'
 import type { GoalPlan, Supplement, SupplementIntake, SupplementLogData, UpdateData } from '../model'
-import { addSupplementIntakes, recentSupplements, supplementScheduleProgress } from '../supplements'
+import { addSupplementIntakes, changeIntake, recentSupplements, supplementScheduleProgress } from '../supplements'
 import { AppDialog } from './AppDialog'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { DiaryTimeField } from './DiaryTimeField'
@@ -14,7 +14,7 @@ const emptyLog: SupplementLogData = { catalog: [], intakes: [] }
 type SupplementOverlay =
   | { kind: 'register' }
   | { kind: 'pending'; supplementId: string }
-  | { kind: 'edit'; intakeId: string }
+  | { kind: 'edit'; intake: SupplementIntake }
 
 export function SupplementDiary({ log = emptyLog, plan, scheduleOverride, date, today, autoTime, update, drafting }: {
   log?: SupplementLogData
@@ -39,7 +39,7 @@ export function SupplementDiary({ log = emptyLog, plan, scheduleOverride, date, 
   const status = date > today ? 'future' : !pending.length ? 'complete' : date === today ? 'pending' : 'missed'
   const ProgressIcon = status === 'complete' ? CircleCheck : Circle
   const recording = overlay?.kind === 'pending' ? log.catalog.find(({ id }) => id === overlay.supplementId) : undefined
-  const editing = overlay?.kind === 'edit' ? intakes.find((item) => item.id === overlay.intakeId) : undefined
+  const editing = overlay?.kind === 'edit' ? overlay.intake : undefined
   const Row = editable ? 'button' : 'div'
 
   function close() { setOverlay(null) }
@@ -80,7 +80,7 @@ export function SupplementDiary({ log = emptyLog, plan, scheduleOverride, date, 
               const name = names.get(item.supplementId) ?? 'Suplemento'
               return (
                 <li key={item.id}>
-                  <Row className="supplement-row" {...(editable && { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `${name}, registrado${item.time ? ` a las ${item.time}` : ''}. Editar toma`, onClick: () => setOverlay({ kind: 'edit', intakeId: item.id }) })}>
+                  <Row className="supplement-row" {...(editable && { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `${name}, registrado${item.time ? ` a las ${item.time}` : ''}. Editar toma`, onClick: () => setOverlay({ kind: 'edit', intake: item }) })}>
                     <CircleCheck className="supplement-status supplement-status-logged" size={16} aria-hidden="true" />
                     <span>{name}</span>
                     {item.time && <time className="diary-entry-time" dateTime={item.time}>{item.time}</time>}
@@ -229,52 +229,36 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved, drafti
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function saveHour(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy) return
-    if (!isValidTime(time)) { setError('Escribe una hora válida.'); return }
-
+  async function save(change: Pick<SupplementIntake, 'time'> | null) {
+    if (busy) return false
     setBusy(true)
     setError('')
     try {
       const saved = await update((current) => {
-        const log = current.supplements
-        const latest = log?.intakes.find(({ id }) => id === intake.id)
-        if (!log || !latest || latest.date !== intake.date) throw new Error('La toma ya no existe.')
-        if (!drafting) requireEditableDiaryDate(latest.date)
-        const intakes = log.intakes.map((item) => item.id === intake.id ? { ...item, time: time || null } : item)
-        return { ...current, supplements: { ...log, intakes } }
+        if (!drafting) requireEditableDiaryDate(intake.date)
+        return changeIntake(current, intake, change)
       })
-      if (saved) onClose()
-      else setError('No se pudo guardar la hora. Intenta otra vez.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function remove() {
-    setBusy(true)
-    try {
-      const saved = await update((current) => {
-        const log = current.supplements
-        const latest = log?.intakes.find(({ id }) => id === intake.id)
-        if (!log || !latest || latest.date !== intake.date) return current
-        if (!drafting) requireEditableDiaryDate(latest.date)
-        const intakes = log.intakes.filter(({ id }) => id !== intake.id)
-        return { ...current, supplements: { ...log, intakes } }
-      })
-      if (saved) onRemoved()
+      if (saved) {
+        if (change) onClose()
+        else onRemoved()
+      } else if (change) setError('No se pudo guardar la hora. Vuelve a abrir la toma.')
       return saved
     } finally {
       setBusy(false)
     }
   }
 
+  function saveHour(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!isValidTime(time)) { setError('Escribe una hora válida.'); return }
+    void save({ time: time || null })
+  }
+
   return (
     <AppDialog title={confirmingRemoval ? 'Eliminar toma' : `Toma de ${name}`} className="supplement-dialog" onClose={onClose} closeDisabled={busy}>
       {confirmingRemoval ? (
         <DeleteDiaryItem message={`¿Quieres eliminar la toma de «${name}»${intake.time ? ` de las ${intake.time}` : ''}?`}
-          label="Eliminar toma" onCancel={() => setConfirmingRemoval(false)} onConfirm={remove} />
+          label="Eliminar toma" onCancel={() => setConfirmingRemoval(false)} onConfirm={() => save(null)} />
       ) : (
         <form className="stack supplement-form" onSubmit={saveHour} noValidate>
           <fieldset className="supplement-fields" disabled={busy}>

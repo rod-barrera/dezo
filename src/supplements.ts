@@ -1,4 +1,4 @@
-import { createId, goalStateForDate, scheduleValue, searchableName, type AppData, type GoalPlan, type Supplement, type SupplementLogData } from './model.ts'
+import { createId, goalStateForDate, scheduleValue, searchableName, type AppData, type GoalPlan, type Supplement, type SupplementIntake, type SupplementLogData } from './model.ts'
 
 export function addSupplementToCatalog(data: AppData, name: string): AppData {
   const key = searchableName(name)
@@ -58,4 +58,16 @@ export function addSupplementIntakes(data: AppData, date: string, time: string |
 
   const registered = Array.from(new Set(supplementIds), (supplementId) => ({ id: createId(), supplementId, date, time }))
   return { ...data, supplements: { ...log, intakes: [...log.intakes, ...registered] } }
+}
+
+export function changeIntake(data: AppData, original: SupplementIntake, change: Pick<SupplementIntake, 'time'> | null): AppData {
+  const log = data.supplements
+  const latest = log?.intakes.find(({ id }) => id === original.id)
+  if (!log || !latest || latest.date !== original.date || latest.supplementId !== original.supplementId || latest.time !== original.time) {
+    throw new Error('La toma cambió. Vuelve a abrirla antes de guardar.')
+  }
+  const intakes = change
+    ? log.intakes.map(item => item === latest ? { ...item, time: change.time } : item)
+    : log.intakes.filter(item => item !== latest)
+  return { ...data, supplements: { ...log, intakes } }
 }

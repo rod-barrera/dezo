@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { countLoggingStreak, getCivilWeek } from '../src/calendar.ts'
-import { type NutrientKey, calculateNutrition, emptyData, goalStateForDate, selectableFoods, type AppData, type Food, type MealEntry, type NutrientKey } from '../src/model.ts'
+import { calculateNutrition, emptyData, goalStateForDate, selectableFoods, type AppData, type Food, type MealEntry, type NutrientKey } from '../src/model.ts'
 import { supplementScheduleProgress } from '../src/supplements.ts'
 
 type Vector<T, E = unknown> = { id: string, input: T, expected: E }

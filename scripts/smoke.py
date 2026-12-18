@@ -120,6 +120,17 @@ def journey(context, url):
         issues.append('La primera pestaña sobreescribió la cantidad de la segunda')
     else:
         tap('Cerrar')
+    # La hora de una toma también puede cambiar con dos editores abiertos.
+    for tab in [page, second]:
+        tab.locator('.supplement-toggle').click()
+        tab.locator('button.supplement-row').click()
+    dialog.locator('input[type=time]').fill('10:00')
+    second.locator('dialog input[type=time]').fill('08:45')
+    button(second, 'Guardar hora').click()
+    expect(page.locator('.supplement-row time')).to_have_text('08:45')
+    tap('Guardar hora')
+    expect(dialog.get_by_role('alert')).to_be_visible()
+    tap('Cerrar')
     second.close()
 
     page.evaluate("async () => { await navigator.serviceWorker.ready }")
@@ -137,6 +148,7 @@ def journey(context, url):
     assert data['templates'][0]['entries'][0]['quantity'] == 200
     assert data['meals'][1]['entries'][0]['id'] != data['templates'][0]['entries'][0]['id']
     assert len(data['supplements']['intakes']) == 2
+    assert data['supplements']['intakes'][1]['time'] == '08:45'
     if data['meals'][1]['entries'][0]['quantity'] != 100:
         issues.append('Cantidad incorrecta tras recargar sin conexión')
 
@@ -146,6 +158,12 @@ def journey(context, url):
     expect(dialog).to_have_count(0)
     tap('Diario')
     expect(page.locator('.diary-streak-count strong')).to_have_text('2')
+    # Al regresar al día siguiente, la misma fecha ya requiere desbloqueo.
+    page.clock.set_fixed_time('2026-12-19T12:00:00')
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator('.diary-date-heading time')).to_have_text('Ayer')
+    expect(button(page, 'Añadir comida')).to_have_count(0)
+    expect(button(page, 'Desbloquear día')).to_be_visible()
     assert not errors + issues, errors + issues
 
 
