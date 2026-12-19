@@ -111,6 +111,7 @@ export type DiaryPreferences = {
 };
 
 export type AppData = {
+  training?: import('./training.ts').TrainingData;
   foods: Food[];
   meals: Meal[];
   templates: MealTemplate[];

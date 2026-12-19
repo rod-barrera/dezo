@@ -1,0 +1,316 @@
+{
+  "app": "dezo",
+  "version": 20,
+  "exportedAt": "2026-12-18T18:00:00.000Z",
+  "data": {
+    "foods": [
+      {
+        "id": "f1",
+        "name": "Yogur",
+        "unit": "g",
+        "nutrition": {
+          "calories": 100,
+          "protein": 9,
+          "fat": 4,
+          "carbs": 7,
+          "sugar": 4,
+          "sodium": 30
+        },
+        "corrections": [
+          {
+            "at": "2026-12-17T22:00:00.000Z",
+            "affectedMeals": 1,
+            "before": {
+              "name": "Yogur",
+              "unit": "g",
+              "nutrition": {
+                "calories": 90,
+                "protein": 9,
+                "fat": 4,
+                "carbs": 7,
+                "sugar": 4,
+                "sodium": 30
+              }
+            },
+            "after": {
+              "name": "Yogur",
+              "unit": "g",
+              "nutrition": {
+                "calories": 100,
+                "protein": 9,
+                "fat": 4,
+                "carbs": 7,
+                "sugar": 4,
+                "sodium": 30
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "f2",
+        "name": "Yogur",
+        "unit": "ml",
+        "familyId": "f1",
+        "effectiveDate": "2026-12-18",
+        "nutrition": {
+          "calories": 80,
+          "protein": 8.25,
+          "fat": 2,
+          "carbs": 7,
+          "sugar": 4,
+          "sodium": 30
+        }
+      }
+    ],
+    "meals": [
+      {
+        "pending": true,
+        "id": "m1",
+        "date": "2026-12-17",
+        "name": "Cena",
+        "time": null,
+        "entries": [
+          {
+            "id": "e1",
+            "foodId": "f1",
+            "quantity": 125,
+            "unit": "g"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "id": "t1",
+        "name": "Colación",
+        "time": "00:00",
+        "entries": [
+          {
+            "id": "e1",
+            "foodId": "f2",
+            "quantity": 200,
+            "unit": "ml"
+          }
+        ]
+      }
+    ],
+    "goalPresets": {
+      "training": null,
+      "rest": null
+    },
+    "dailyGoals": {},
+    "dayOverrides": {
+      "2026-12-17": "rest"
+    },
+    "currentWeightKg": 70,
+    "trackedNutrients": [
+      "fiber",
+      "sugar"
+    ],
+    "nutrientLimits": {
+      "fiber": {
+        "min": 15
+      },
+      "sugar": {
+        "max": 50
+      }
+    },
+    "goalPlans": {
+      "2026-12-01": {
+        "dayType": {
+          "mode": "weekly",
+          "days": {
+            "thu": "training"
+          }
+        },
+        "nutrition": {
+          "mode": "by-day",
+          "presets": {
+            "training": {
+              "calories": 2000,
+              "protein": 140
+            },
+            "rest": {
+              "calories": 1800,
+              "protein": 120
+            }
+          }
+        },
+        "supplements": {
+          "s1": {
+            "mode": "general",
+            "value": true
+          }
+        }
+      },
+      "2026-12-20": {
+        "changes": {
+          "nutrition": null
+        }
+      }
+    },
+    "nutritionByDate": {
+      "2026-12-17": {
+        "calories": 1825,
+        "protein": 130
+      }
+    },
+    "nutritionOverridesByDate": {
+      "2026-12-17": {
+        "calories": 1850,
+        "protein": null,
+        "fat": 0
+      }
+    },
+    "supplements": {
+      "catalog": [
+        {
+          "id": "s1",
+          "name": "Zinc"
+        }
+      ],
+      "intakes": [
+        {
+          "id": "i1",
+          "supplementId": "s1",
+          "date": "2026-12-17",
+          "time": null
+        }
+      ]
+    },
+    "supplementScheduleByDate": {
+      "2026-12-17": []
+    },
+    "profile": {
+      "name": "Ejemplo",
+      "heightCm": 172,
+      "objective": "maintenance",
+      "trainingType": "Mixto"
+    },
+    "diaryPreferences": {
+      "confirmMeals": true,
+      "macroDecimals": true,
+      "lockUsedFoods": true,
+      "mealsExpanded": false,
+      "mealTime": false,
+      "supplementTime": true
+    },
+    "training": {
+      "catalog": [
+        {
+          "id": "bench",
+          "name": "Press de banca",
+          "group": "Pecho",
+          "equipment": "Barra"
+        }
+      ],
+      "autoRest": true,
+      "plans": {
+        "2026-12-14": [
+          {
+            "group": "Pecho",
+            "items": [
+              {
+                "id": "bench",
+                "count": 2,
+                "reps": 8,
+                "rest": 90
+              }
+            ]
+          },
+          null,
+          {
+            "group": "Pecho",
+            "items": [
+              {
+                "id": "bench",
+                "count": 2,
+                "reps": 8,
+                "rest": 90
+              }
+            ]
+          },
+          null,
+          {
+            "group": "Pecho",
+            "items": [
+              {
+                "id": "bench",
+                "count": 2,
+                "reps": 8,
+                "rest": 90
+              }
+            ]
+          },
+          null,
+          null
+        ]
+      },
+      "sessions": {
+        "2026-12-14": {
+          "done": true,
+          "plan": {
+            "group": "Pecho",
+            "items": [
+              {
+                "id": "bench",
+                "count": 2,
+                "reps": 8,
+                "rest": 90
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "id": "bench",
+              "sets": [
+                {
+                  "kg": 50,
+                  "reps": 8,
+                  "rest": null
+                },
+                {
+                  "kg": 50,
+                  "reps": 7,
+                  "rest": 90
+                }
+              ]
+            }
+          ]
+        },
+        "2026-12-16": {
+          "done": true,
+          "plan": {
+            "group": "Pecho",
+            "items": [
+              {
+                "id": "bench",
+                "count": 2,
+                "reps": 8,
+                "rest": 90
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "id": "bench",
+              "sets": [
+                {
+                  "kg": 52.5,
+                  "reps": 8,
+                  "rest": null
+                },
+                {
+                  "kg": 52.5,
+                  "reps": 7,
+                  "rest": 90
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

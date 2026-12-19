@@ -15,11 +15,12 @@ const weekdays = [
 type CalendarProps = {
   date: string
   today: string
+  training?: boolean
   loggedDates: ReadonlySet<string>
   setDate: (date: string) => void
 }
 
-function CalendarPicker({ date, today, loggedDates, setDate, onClose }: CalendarProps & { onClose: () => void }) {
+function CalendarPicker({ training, date, today, loggedDates, setDate, onClose }: CalendarProps & { onClose: () => void }) {
   const [active, setActive] = useState(date)
   const activeButton = useRef<HTMLButtonElement>(null)
   const moveFocus = useRef(false)
@@ -85,7 +86,7 @@ function CalendarPicker({ date, today, loggedDates, setDate, onClose }: Calendar
                       className="diary-calendar-day"
                       ref={isActive ? activeButton : undefined}
                       tabIndex={isActive ? 0 : -1}
-                      aria-label={`${dateFormatter.format(civilDateAsUTC(day))}${hasFood ? ', con alimentos registrados' : ''}`}
+                      aria-label={`${dateFormatter.format(civilDateAsUTC(day))}${hasFood ? training ? ', sesión completada' : ', con alimentos registrados' : ''}`}
                       aria-current={day === today ? 'date' : undefined}
                       onClick={() => selectDate(day)}
                       onFocus={() => setActive(day)}
@@ -102,14 +103,14 @@ function CalendarPicker({ date, today, loggedDates, setDate, onClose }: Calendar
         </tbody>
       </table>
       <div className="diary-calendar-footer">
-        <span className="diary-calendar-legend muted"><span className="diary-calendar-dot" aria-hidden="true" /> Con alimentos</span>
+        <span className="diary-calendar-legend muted"><span className="diary-calendar-dot" aria-hidden="true" /> {training ? 'Sesión completada' : 'Con alimentos'}</span>
         {today !== date && <button type="button" className="button quiet" onClick={() => selectDate(today)}>Ir a Hoy</button>}
       </div>
     </AppDialog>
   )
 }
 
-export function DiaryCalendar({ date, today, loggedDates, setDate }: CalendarProps) {
+export function DiaryCalendar({ training, date, today, loggedDates, setDate }: CalendarProps) {
   const [open, setOpen] = useState(false)
   const daysDescription = useId()
   const todayLogged = loggedDates.has(today)
@@ -147,7 +148,7 @@ export function DiaryCalendar({ date, today, loggedDates, setDate }: CalendarPro
           ? [`${date === today ? 'Hoy, ' : ''}${dateFormatter.format(civilDateAsUTC(date))}, ${future ? 'día futuro' : logged ? 'con registro' : 'sin registro'}`]
           : []).join('. ')}.
       </span>
-      {open && <CalendarPicker date={date} today={today} loggedDates={loggedDates} setDate={setDate} onClose={() => setOpen(false)} />}
+      {open && <CalendarPicker training={training} date={date} today={today} loggedDates={loggedDates} setDate={setDate} onClose={() => setOpen(false)} />}
     </>
   )
 }

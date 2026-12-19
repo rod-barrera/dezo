@@ -11,7 +11,7 @@ Las reglas [RES-001 a RES-005](../funcionalidad/RESPALDOS.md) se implementan en 
 | Almacén y clave | `state`, clave externa `current` |
 | Valor | Un objeto con el contenido de [data](MODELO_DE_DATOS.md) |
 | Canal entre pestañas | `BroadcastChannel("dezo-alimentacion")`, mensaje `"updated"` |
-| Archivo de intercambio | [JSON v19](../reconstruccion/respaldo-v19.schema.json) con metadatos de exportación |
+| Archivo de intercambio | [JSON v20](../reconstruccion/respaldo-v20.schema.json) con metadatos de exportación |
 
 La base local y el archivo tienen versiones independientes. El servicio de caché de la PWA permite recargar la interfaz sin conexión tras la instalación. Los registros personales permanecen en IndexedDB. Una limpieza de datos del sitio, cambio de origen o pérdida del dispositivo puede dejar la información inaccesible. Antes de cambiar de instalación, exportar una copia privada y comprobar que se puede restaurar. El JSON contiene datos legibles, sin cifrado propio.
 

@@ -1,20 +1,17 @@
-# Entrenamiento · Propuesta en estudio
+# Entrenamiento · Beta
 
-El selector lo presenta como próximo. El tipo Entreno o Descanso de Alimentación clasifica metas nutricionales. No acredita que se haya realizado una sesión.
+Desde el botón de cubiertos de la cabecera elige **Entrenamiento**. La mancuerna permite volver a Alimentación. La aplicación se abre en Alimentación al recargar y conserva las sesiones guardadas en este navegador.
 
-## Recorrido propuesto
+## Primera sesión
 
-- **Diario** con semana, racha propia y sesiones por fecha. Cada ejercicio se podría plegar y mostrar el último rendimiento comparable.
-- **Ejercicios** con identidad estable, grupo muscular, variantes, equipo y unidad. Dos variantes solo deberían compararse si representan el mismo esfuerzo medible.
-- **Rutinas** con grupos musculares por día, ejercicios, orden, series, repeticiones y descansos previstos.
-- **Perfil** para preferencias. La relación con metas nutricionales sería opcional y requeriría una decisión aparte.
+1. En **Rutinas**, toca el día de la semana y escribe los grupos musculares. Crea un ejercicio con su equipo o variante, ajusta series, repeticiones y pausa en segundos, y guarda la rutina. Repite en los demás días de entrenamiento.
+2. En **Diario** consulta Hoy. También puedes añadir ejercicios sin rutina. Las flechas cambian de fecha y la semana abre el calendario.
+3. Pulsa **Añadir serie** al empezar y **Guardar serie** al terminar. Revisa los kg, repeticiones y segundos de pausa. Toca una serie para corregirla o eliminarla.
+4. Pulsa **Finalizar sesión** y confirma. Puedes reabrirla desde esa fecha. Consulta **Ejercicios** para revisar el historial de cada variante.
+5. En **Perfil** puedes desactivar el descanso automático y exportar o restaurar un respaldo conjunto.
 
-Una sesión manual o en vivo conservaría una copia de lo previsto al comenzar y los valores realmente realizados. Cambiar la rutina después debería conservar esa comparación. Por serie se consideran carga, repeticiones, inicio y final. El descanso real entre dos series se mediría del final de la anterior al comienzo de la siguiente. Se distinguirían descansos entre series y entre ejercicios. Guardar tiempos en segundos y marcas de inicio y fin permitiría reanudar el contador tras bloquear el teléfono.
+## Alcance
 
-## Ejemplo de racha propuesto
+La beta admite una sesión por fecha, carga en kg y registro manual. El teléfono no detecta movimiento. La pausa se estima a partir de las acciones del usuario. La clasificación de metas de Alimentación sigue siendo independiente. Quedan para evaluar las cargas asistidas, el esfuerzo percibido, avisos en segundo plano, gráficas, edición del catálogo y varias sesiones diarias.
 
-Con sesiones de lunes, miércoles y viernes, terminar lunes suma uno y descansar el martes mantiene el contador. Completar el miércoles suma otro. Si se omite el viernes, la racha se corta al cerrar ese día. Una sesión futura planificada nunca suma por adelantado.
-
-## Decisiones pendientes
-
-Definir qué completa una sesión, cómo se tratan reprogramaciones y días libres, cómo comparar cargas asistidas o de peso corporal y cuándo incluir esfuerzo percibido, gráficas o sugerencias. Evaluar avisos visuales y sonoros en primer plano y las limitaciones reales de iOS en segundo plano. Validar por separado un posible contenedor nativo. Este documento no crea registros, temporizadores ni nuevos requisitos de respaldo.
+Ver [reglas](../funcionalidad/ENTRENAMIENTO.md) y [ejemplo de intercambio](../../tests/fixtures/backups/v20.json).

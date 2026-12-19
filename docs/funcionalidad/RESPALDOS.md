@@ -4,13 +4,13 @@ Desde **Perfil → Configuración → Respaldos** se puede llevar la informació
 
 ### RES-001 Exportar una copia completa
 
-**Exportar** vuelve a leer los datos confirmados en IndexedDB y genera `dezo-respaldo-AAAA-MM-DD.json` con fecha local en el nombre. Incluye catálogo, fichas históricas y sus correcciones, comidas, plantillas, tomas, pautas, metas, ajustes por fecha, perfil y preferencias. Excluye borradores temporales del Diario, selección de pantalla, caché de la interfaz y totales derivados. La fecha de exportación dentro del archivo usa UTC.
+**Exportar** vuelve a leer los datos confirmados en IndexedDB y genera `dezo-respaldo-AAAA-MM-DD.json` con fecha local en el nombre. Incluye entrenamiento cuando existe, catálogo, fichas históricas y sus correcciones, comidas, plantillas, tomas, pautas, metas, ajustes por fecha, perfil y preferencias. Excluye borradores temporales del Diario, selección de pantalla, caché de la interfaz y totales derivados. La fecha de exportación dentro del archivo usa UTC.
 
-El contrato de salida usa `app = "dezo"`, `version = 19`, `exportedAt` y `data`. Ver [modelo de datos](../arquitectura/MODELO_DE_DATOS.md) y [ejemplo v19](../../tests/fixtures/backups/v19.json).
+El contrato de salida usa `app = "dezo"`, `version = 20`, `exportedAt` y `data`. Ver [modelo de datos](../arquitectura/MODELO_DE_DATOS.md) y [ejemplo v20](../../tests/fixtures/backups/v20.json).
 
 ### RES-002 Leer versiones anteriores
 
-Las versiones admitidas van de la 1 a la 19. El importador normaliza el contenido en memoria según la versión del archivo. Debe conservar los identificadores, el orden de alta, las unidades, las referencias a fichas históricas y las asignaciones finales de cada fecha. Una nueva exportación genera v19. La [tabla de migraciones](../arquitectura/MIGRACIONES.md) explica las transformaciones y los campos retirados.
+Las versiones admitidas van de la 1 a la 20. El importador normaliza el contenido en memoria según la versión del archivo. Debe conservar los identificadores, el orden de alta, las unidades, las referencias a fichas históricas y las asignaciones finales de cada fecha. Una nueva exportación genera v20. La [tabla de migraciones](../arquitectura/MIGRACIONES.md) explica las transformaciones y los campos retirados.
 
 ### RES-003 Validar antes de reemplazar
 

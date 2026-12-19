@@ -1,3 +1,4 @@
+import { Training } from "./features/Training";
 import { consumedMeal } from "./meals";
 import { MacroDecimals } from './features/macroDisplay'
 import { Apple, Bookmark, CalendarDays, UserRound } from "lucide-react";
@@ -58,8 +59,9 @@ function RestoreDialog({ backup, onClose, onRestore }: {
           <div><dt>Guardadas</dt><dd>{backup.data.templates.length}</dd></div>
           <div><dt>Fechas con metas o ajustes</dt><dd>{adjustedDates}</dd></div>
           {planDates > 0 && <div><dt>Vigencias de programación</dt><dd>{planDates}</dd></div>}
+          {backup.data.training && <div><dt>Sesiones</dt><dd>{Object.keys(backup.data.training.sessions).length}</dd></div>}
         </dl>
-        <p>Este respaldo reemplazará los datos de esta instalación.</p>
+        <p>Este respaldo reemplazará los datos de Alimentación y Entrenamiento de esta instalación.</p>
         {failed && <p role="alert">No se pudo restaurar. Inténtalo otra vez.</p>}
         <div className="restore-actions">
           <button className="button quiet" type="button" onClick={onClose} disabled={busy}>Cancelar</button>
@@ -73,6 +75,8 @@ function RestoreDialog({ backup, onClose, onRestore }: {
 }
 
 export function App() {
+  const [training, setTraining] = useState(false);
+  const [trainingHome, setTrainingHome] = useState(0);
   const [page, setPage] = useState<Page>("diary");
   const [date, setDate] = useState(todayKey);
   const [data, setData] = useState<AppData | null>(null);
@@ -217,6 +221,7 @@ export function App() {
   async function restoreBackup() {
     if (!backup) return;
     if (!(await update(() => backup.data))) throw new Error("No se pudo guardar el respaldo.");
+    setTraining(false);
     setBackup(null);
     setDate(todayKey());
     goTo("diary");
@@ -229,16 +234,20 @@ export function App() {
         <a className="brand" href={import.meta.env.BASE_URL} onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
+          if (training) { setTrainingHome(n => n + 1); return; }
           const target = todayKey();
           if (page === "diary" && date === target) window.scrollTo(0, 0);
           else openDiary(target);
         }} aria-label="Dezo, ir a Hoy">
           <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="44" height="44" />
         </a>
-        <SectionSwitcher />
+        <SectionSwitcher training={training} onChange={next => correction.requestExit(() => {
+          setTraining(next);
+          window.scrollTo(0, 0);
+        })} />
       </header>
       <MacroDecimals value={data?.diaryPreferences?.macroDecimals ?? false}>
-      <main className={`app-main${page === "diary" && data && !loadError ? " app-main-diary" : ""}`} id="contenido">
+      <main className={`app-main${!training && page === "diary" && data && !loadError ? " app-main-diary" : ""}`} id="contenido">
         {needRefresh && (
           <div className="app-update-slot">
             <div className="app-update panel row">
@@ -255,6 +264,8 @@ export function App() {
           </section>
         ) : !data ? (
           <p className="app-loading muted" role="status">Abriendo Dezo…</p>
+        ) : training ? (
+          <Training key={trainingHome} data={data.training} today={today} update={update} onExport={exportBackup} onRestore={selectBackup} />
         ) : page === "diary" ? (
           <Diary data={correction.session?.draft ?? data} update={correction.session ? correction.stage : update} date={date} today={today}
             loggedDates={loggedDates} recentFoods={recentFoods} setDate={openDiary} drafting={Boolean(correction.session)}
@@ -271,7 +282,7 @@ export function App() {
         )}
       </main>
       </MacroDecimals>
-      <nav className="app-nav" aria-label="Secciones de Dezo">
+      {!training && <nav className="app-nav" aria-label="Secciones de Dezo">
         <div className="app-nav-items">
           {pages.map(({ id, label, icon: Icon }) => (
             <button className="nav-button" key={id} type="button" aria-current={page === id ? "page" : undefined} onClick={() => goTo(id)}>
@@ -280,7 +291,7 @@ export function App() {
             </button>
           ))}
         </div>
-      </nav>
+      </nav>}
       {notice && <div className="app-toast" role={notice.error ? "alert" : "status"}>{notice.text}</div>}
       {correction.session && correction.review && <DiaryCorrectionReview date={correction.session.date} changes={correction.changes}
         saving={correction.saving} error={correction.error} onSave={() => void correction.save()}

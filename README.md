@@ -1,6 +1,6 @@
 # Dezo
 
-Diario personal de alimentación instalable en el navegador, con catálogo de alimentos, plantillas, suplementos, metas y respaldos locales.
+Diario personal de alimentación y entrenamiento (beta) instalable en el navegador, con catálogo de alimentos, plantillas, suplementos, metas y respaldos locales.
 
 - [Aplicación](https://rod-barrera.github.io/dezo/) · [Documentación principal](DEZO.md)
 - [Reglas verificables](docs/calidad/TRAZABILIDAD.md) · [Informe de depuración](docs/calidad/AUDITORIA.md)

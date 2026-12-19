@@ -1,0 +1,1120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "app": {
+      "type": "string",
+      "const": "dezo"
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "version": {
+      "type": "number",
+      "const": 20
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "goalPresets": {
+          "type": "object",
+          "properties": {
+            "training": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema0"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rest": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema0"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "training",
+            "rest"
+          ],
+          "additionalProperties": false
+        },
+        "dailyGoals": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "preset": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "targets": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "manual": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "preset",
+              "targets"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "currentWeightKg": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "$ref": "#/$defs/__schema1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trackedNutrients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema4"
+          }
+        },
+        "nutrientLimits": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/__schema4"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "$ref": "#/$defs/__schema5"
+              },
+              "max": {
+                "$ref": "#/$defs/__schema6"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "foods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema7"
+          }
+        },
+        "meals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/__schema8"
+              },
+              "name": {
+                "type": "string"
+              },
+              "time": {
+                "$ref": "#/$defs/__schema14"
+              },
+              "date": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema15"
+                }
+              },
+              "pending": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "time",
+              "date",
+              "entries"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/__schema8"
+              },
+              "name": {
+                "$ref": "#/$defs/__schema9"
+              },
+              "time": {
+                "$ref": "#/$defs/__schema14"
+              },
+              "entries": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema15"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "time",
+              "entries"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "goalRules": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema16"
+          }
+        },
+        "supplements": {
+          "type": "object",
+          "properties": {
+            "catalog": {
+              "$ref": "#/$defs/__schema17"
+            },
+            "intakes": {
+              "$ref": "#/$defs/__schema18"
+            }
+          },
+          "required": [
+            "catalog",
+            "intakes"
+          ],
+          "additionalProperties": false
+        },
+        "dayOverrides": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema3"
+          }
+        },
+        "goalPlans": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "dayType": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "nutrition": {
+                    "$ref": "#/$defs/__schema21"
+                  },
+                  "supplements": {
+                    "$ref": "#/$defs/__schema22"
+                  }
+                },
+                "required": [
+                  "dayType",
+                  "supplements"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "changes": {
+                    "type": "object",
+                    "properties": {
+                      "dayType": {
+                        "$ref": "#/$defs/__schema24"
+                      },
+                      "nutrition": {
+                        "$ref": "#/$defs/__schema25"
+                      },
+                      "supplements": {
+                        "$ref": "#/$defs/__schema26"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "changes"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "profile": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/__schema9"
+            },
+            "heightCm": {
+              "exclusiveMinimum": 0,
+              "$ref": "#/$defs/__schema1"
+            },
+            "objective": {
+              "type": "string",
+              "enum": [
+                "deficit",
+                "maintenance",
+                "surplus"
+              ]
+            },
+            "trainingType": {
+              "type": "string",
+              "enum": [
+                "Fuerza",
+                "Resistencia",
+                "Mixto",
+                "Otro",
+                "Sin entrenamiento"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "diaryPreferences": {
+          "type": "object",
+          "properties": {
+            "mealTime": {
+              "type": "boolean"
+            },
+            "supplementTime": {
+              "type": "boolean"
+            },
+            "mealsExpanded": {
+              "type": "boolean"
+            },
+            "lockUsedFoods": {
+              "type": "boolean"
+            },
+            "macroDecimals": {
+              "type": "boolean"
+            },
+            "confirmMeals": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "nutritionByDate": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "nutritionOverridesByDate": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "calories": {
+                "$ref": "#/$defs/__schema27"
+              },
+              "protein": {
+                "$ref": "#/$defs/__schema28"
+              },
+              "carbs": {
+                "$ref": "#/$defs/__schema29"
+              },
+              "fat": {
+                "$ref": "#/$defs/__schema30"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "supplementScheduleByDate": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/__schema8"
+            }
+          }
+        },
+        "training": {
+          "type": "object",
+          "properties": {
+            "catalog": {
+              "$ref": "#/$defs/__schema31"
+            },
+            "plans": {
+              "$ref": "#/$defs/__schema33"
+            },
+            "sessions": {
+              "$ref": "#/$defs/__schema39"
+            },
+            "autoRest": {
+              "$ref": "#/$defs/__schema40"
+            }
+          },
+          "required": [
+            "catalog",
+            "plans",
+            "sessions",
+            "autoRest"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "goalPresets",
+        "dailyGoals",
+        "currentWeightKg",
+        "trackedNutrients",
+        "foods",
+        "meals",
+        "templates"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "app",
+    "exportedAt",
+    "version",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "calories": {
+          "exclusiveMinimum": 0,
+          "$ref": "#/$defs/__schema1"
+        },
+        "protein": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "carbs": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "fat": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "calories"
+      ],
+      "additionalProperties": false
+    },
+    "__schema1": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema2": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha civil local AAAA-MM-DD"
+    },
+    "__schema3": {
+      "type": "string",
+      "enum": [
+        "training",
+        "rest"
+      ]
+    },
+    "__schema4": {
+      "type": "string",
+      "enum": [
+        "calories",
+        "protein",
+        "fat",
+        "carbs",
+        "sugar",
+        "sodium",
+        "fiber",
+        "saturatedFat",
+        "transFat",
+        "monounsaturatedFat",
+        "polyunsaturatedFat",
+        "cholesterol",
+        "calcium",
+        "iron",
+        "potassium",
+        "magnesium",
+        "zinc",
+        "vitaminA",
+        "vitaminC",
+        "vitaminD",
+        "vitaminB12"
+      ]
+    },
+    "__schema5": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "__schema6": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "__schema7": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "name": {
+          "$ref": "#/$defs/__schema9"
+        },
+        "brand": {
+          "$ref": "#/$defs/__schema10"
+        },
+        "nutrition": {
+          "$ref": "#/$defs/__schema11"
+        },
+        "draft": {
+          "type": "boolean"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "unit": {
+          "$ref": "#/$defs/__schema12"
+        },
+        "familyId": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "effectiveDate": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "corrections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "before": {
+                "$ref": "#/$defs/__schema13"
+              },
+              "after": {
+                "$ref": "#/$defs/__schema13"
+              },
+              "affectedMeals": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "at",
+              "before",
+              "after",
+              "affectedMeals"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "nutrition",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "__schema8": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema9": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema10": {
+      "type": "string"
+    },
+    "__schema11": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/__schema4"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/__schema1"
+      }
+    },
+    "__schema12": {
+      "type": "string",
+      "enum": [
+        "g",
+        "ml"
+      ]
+    },
+    "__schema13": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/__schema9"
+        },
+        "brand": {
+          "$ref": "#/$defs/__schema10"
+        },
+        "nutrition": {
+          "$ref": "#/$defs/__schema11"
+        },
+        "unit": {
+          "$ref": "#/$defs/__schema12"
+        }
+      },
+      "required": [
+        "name",
+        "nutrition",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "__schema14": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema15": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "foodId": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "quantity": {
+          "exclusiveMinimum": 0,
+          "$ref": "#/$defs/__schema1"
+        },
+        "unit": {
+          "$ref": "#/$defs/__schema12"
+        }
+      },
+      "required": [
+        "id",
+        "foodId",
+        "quantity",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "__schema16": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "daily"
+            },
+            "targets": {
+              "$ref": "#/$defs/__schema0"
+            }
+          },
+          "required": [
+            "mode",
+            "targets"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "by-day"
+            },
+            "presets": {
+              "type": "object",
+              "properties": {
+                "training": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "rest": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              },
+              "required": [
+                "training",
+                "rest"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "mode",
+            "presets"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema17": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/__schema8"
+          },
+          "name": {
+            "$ref": "#/$defs/__schema9"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema18": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/__schema8"
+          },
+          "supplementId": {
+            "$ref": "#/$defs/__schema8"
+          },
+          "date": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "time": {
+            "$ref": "#/$defs/__schema14"
+          }
+        },
+        "required": [
+          "id",
+          "supplementId",
+          "date",
+          "time"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema19": {
+      "anyOf": [
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "const": "general"
+                },
+                "value": {
+                  "$ref": "#/$defs/__schema3"
+                }
+              },
+              "required": [
+                "mode",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "const": "weekly"
+                },
+                "days": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/__schema3"
+                  }
+                }
+              },
+              "required": [
+                "mode",
+                "days"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema20": {
+      "type": "string",
+      "enum": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ]
+    },
+    "__schema21": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/__schema16"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema22": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/__schema8"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "const": "general"
+              },
+              "value": {
+                "$ref": "#/$defs/__schema23"
+              }
+            },
+            "required": [
+              "mode",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "const": "weekly"
+              },
+              "days": {
+                "type": "object",
+                "propertyNames": {
+                  "$ref": "#/$defs/__schema20"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema23"
+                }
+              }
+            },
+            "required": [
+              "mode",
+              "days"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "__schema23": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema24": {
+      "$ref": "#/$defs/__schema19"
+    },
+    "__schema25": {
+      "$ref": "#/$defs/__schema21"
+    },
+    "__schema26": {
+      "$ref": "#/$defs/__schema22"
+    },
+    "__schema27": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "$ref": "#/$defs/__schema1"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema28": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/__schema1"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema29": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/__schema1"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema30": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/__schema1"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema31": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/__schema32"
+          },
+          "name": {
+            "$ref": "#/$defs/__schema32"
+          },
+          "group": {
+            "$ref": "#/$defs/__schema32"
+          },
+          "equipment": {
+            "$ref": "#/$defs/__schema32"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "group",
+          "equipment"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema32": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "__schema33": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/__schema34"
+      },
+      "additionalProperties": {
+        "minItems": 7,
+        "maxItems": 7,
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/__schema35"
+        }
+      }
+    },
+    "__schema34": {
+      "type": "string",
+      "format": "date"
+    },
+    "__schema35": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/__schema36"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema36": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "$ref": "#/$defs/__schema32"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/__schema32"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "reps": {
+                "$ref": "#/$defs/__schema37"
+              },
+              "rest": {
+                "$ref": "#/$defs/__schema38"
+              }
+            },
+            "required": [
+              "id",
+              "count",
+              "reps",
+              "rest"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "group",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "__schema37": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999
+    },
+    "__schema38": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400
+    },
+    "__schema39": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/__schema34"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/__schema36"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/__schema32"
+                },
+                "sets": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kg": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      "reps": {
+                        "$ref": "#/$defs/__schema37"
+                      },
+                      "rest": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/__schema38"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ended": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "kg",
+                      "reps",
+                      "rest"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "sets"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "plan",
+          "done",
+          "exercises"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema40": {
+      "type": "boolean"
+    }
+  },
+  "title": "Respaldo de Dezo v20",
+  "description": "Contrato estructural. Comprobar también las invariantes de docs/arquitectura/MODELO_DE_DATOS.md y MIGRACIONES.md."
+}

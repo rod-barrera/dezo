@@ -1,0 +1,29 @@
+.training { --diary-logged:#79cfa0; gap:.65rem; overflow-wrap:anywhere; }
+.training > *, .train-dialog > * { min-width:0; }
+.training .muted,.train-dialog .muted { font-size:.9rem; line-height:1.45; }
+.train-hero { background:linear-gradient(130deg,#2a2b2b,#202020 80%); padding-top:.35rem; gap:.65rem; }
+.train-hero.complete { background:#1b2720; border-color:#2d4737; }
+.train-tag,.train-clock { display:flex; align-items:center; gap:.4rem; color:var(--progress-green); font-size:.85rem; font-weight:600; }
+.train-hero h2 { margin-top:.25rem; font-size:1.55rem; }
+.train-hero progress { width:100%; height:.4rem; border:none; appearance:none; background:var(--border); border-radius:1rem; overflow:hidden; accent-color:var(--progress-green); }
+.train-hero progress::-webkit-progress-bar { background:var(--border); }
+.train-hero progress::-webkit-progress-value { background:var(--progress-green); }
+.train-card { font-size:.9rem; }
+.train-card summary, .train-row, .train-line { display:flex; align-items:center; gap:.7rem; text-align:left; color:inherit; }
+.train-card summary { cursor:pointer; }
+.train-card summary strong,.train-row span:first-child,.train-line span:nth-child(2) { flex:1; min-width:0; }
+.train-card summary strong { font-size:1.07rem; }
+.train-card summary:after { content:''; width:.42rem; height:.42rem; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.train-card[open] summary:after { transform:rotate(225deg); }
+.train-card > p,.train-card > small { display:block; margin-top:.4rem; }
+.train-card .button { width:100%; margin-top:.65rem; }
+.train-row { width:100%; font-weight:610; }
+.train-row small,.train-line small { display:block; color:var(--muted); font-weight:400; font-size:.82rem; margin-top:.2rem; }
+.train-row em,.train-line svg { color:var(--progress-green); font-style:normal; }
+.train-line { width:100%; min-height:2.75rem; margin-top:.45rem; padding:.65rem 0 .15rem; border:0; border-top:1px solid var(--border); background:transparent; font-variant-numeric:tabular-nums; }
+.train-line:disabled { opacity:1; }
+.train-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+.train-dialog summary { cursor:pointer; padding:.65rem 0; }
+.train-dialog [role=alert] { color:var(--excess-red); }
+.training input[type=checkbox] { width:1.4rem; height:1.4rem; accent-color:var(--progress-green); }
+.training input[type=file] { max-width:100%; }

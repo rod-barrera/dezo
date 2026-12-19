@@ -184,7 +184,7 @@ def journey(context, url):
         tap('Exportar')
     exported = json.loads(download.value.path().read_text())
     data = exported['data']
-    assert exported['version'] == 19
+    assert exported['version'] == 20
     assert data['meals'][0]['entries'][0]['quantity'] == 150
     assert data['templates'][0]['entries'][0]['quantity'] == 200
     assert data['meals'][1]['entries'][0]['id'] != data['templates'][0]['entries'][0]['id']

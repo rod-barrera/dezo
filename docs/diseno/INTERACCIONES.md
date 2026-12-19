@@ -4,7 +4,7 @@ La interacción se define por sus efectos observables. Los umbrales siguientes u
 
 ## Navegación y gestos
 
-La pestaña activa se anuncia como página actual. Cambiar de pestaña lleva al principio de esa pantalla. Pulsar de nuevo la pestaña actual desplaza su contenido al inicio. Volver al Diario conserva la fecha consultada. El logotipo abre Hoy y el botón de cubiertos abre **Secciones** desde abajo. Entrenamiento y Peso aparecen como opciones futuras.
+La pestaña activa se anuncia como página actual. Cambiar de pestaña lleva al principio de esa pantalla. Pulsar de nuevo la pestaña actual desplaza su contenido al inicio. Volver al Diario conserva la fecha consultada. El logotipo abre Hoy y el botón de cubiertos abre **Secciones** desde abajo. Entrenamiento abre el Diario de sesiones con la mancuerna en la cabecera. Peso sigue como opción futura.
 
 El [Diario](../../src/features/Diary.tsx) acepta el puntero táctil principal incluso sobre controles pulsables y en el espacio libre. Excluye el ratón, los campos de entrada y las interacciones dentro de un diálogo. Permite desplazamiento vertical y ampliación con dos dedos.
 

@@ -1,5 +1,11 @@
 # Cambios de Dezo
 
+## 18 de diciembre de 2026 · Primera beta de Entrenamiento
+
+- Acceso desde Secciones, con Diario, Ejercicios, Rutinas y Perfil. Permite entrenar libremente o programar grupos y objetivos semanales.
+- Registra kg, repeticiones y descanso por serie. Compara la sesión anterior de la misma variante, conserva el historial y calcula una racha independiente.
+- El respaldo v20 incluye ambas secciones y se admiten importaciones v1–20. Restaurar uno anterior deja Entrenamiento vacío. [Guía de uso](docs/producto/ENTRENAMIENTO.md).
+
 ## 18 de diciembre de 2026 · Confirmación de comidas
 
 - Perfil permite activar la confirmación de comidas. Por defecto se conserva el registro directo. Las copias y las plantillas usadas con esta opción empiezan pendientes.

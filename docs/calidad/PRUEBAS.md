@@ -46,3 +46,7 @@ Ejecutar las comparaciones de [compatibilidad](../reconstruccion/COMPATIBILIDAD.
 ## Manual sin conexión
 
 El [generador opcional](../../scripts/manual.py) necesita Python y Pandoc 3. Desde la raíz, ejecutar `python3 scripts/manual.py ../Dezo-manual.html`. Abrir ese archivo en el navegador para consultar el índice, las reglas, capturas, muestras y referencias de implementación. La generación es local y queda fuera del paquete público de la aplicación.
+
+## Entrenamiento
+
+Después de compilar, ejecutar `python3 scripts/training.py` en el entorno de Chromium descrito arriba. Comprueba rutina semanal, sesión libre, historial, comparación, descanso tras recarga, rachas independientes, anchos de 320, 390 y 1200 px y respaldo conjunto. Las pruebas de dominio se incluyen en `npm test`.

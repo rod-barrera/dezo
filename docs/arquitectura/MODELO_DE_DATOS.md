@@ -1,8 +1,12 @@
 # Modelo de datos de Alimentación
 
-El archivo de intercambio es un objeto JSON con cuatro propiedades obligatorias. `app` vale `"dezo"`, `version` es el número `19`, `exportedAt` es un instante ISO 8601 en UTC terminado en `Z` y `data` contiene el estado completo. El [esquema v19](../reconstruccion/respaldo-v19.schema.json) describe su estructura. Los controles de referencias, unicidad, fechas y otras relaciones entre campos se aplican además del esquema.
+El archivo de intercambio es un objeto JSON con cuatro propiedades obligatorias. `app` vale `"dezo"`, `version` es el número `20`, `exportedAt` es un instante ISO 8601 en UTC terminado en `Z` y `data` contiene el estado completo. El [esquema v20](../reconstruccion/respaldo-v20.schema.json) describe su estructura. Los controles de referencias, unicidad, fechas y otras relaciones entre campos se aplican además del esquema.
 
-[Ejemplo completo v19](../../tests/fixtures/backups/v19.json) · [Definiciones del dominio](../../src/model.ts) · [Validación efectiva](../../src/backup.ts) · [Migraciones](MIGRACIONES.md)
+[Ejemplo completo v20](../../tests/fixtures/backups/v20.json) · [Definiciones del dominio](../../src/model.ts) · [Validación efectiva](../../src/backup.ts) · [Migraciones](MIGRACIONES.md)
+
+## Entrenamiento opcional
+
+`training` contiene `catalog` con identidad única, `plans` por vigencia, `sessions` por fecha y `autoRest` booleano. Cada semana contiene siete días. Una sesión guarda `plan`, `done` y `exercises` con series en orden. Cada serie guarda `kg`, `reps`, `rest` y opcionalmente `ended` en milisegundos Unix. Las referencias deben existir y no repetirse dentro del día. Finalizar requiere alguna serie. Ver [reglas](../funcionalidad/ENTRENAMIENTO.md).
 
 ## Estado mínimo de una instalación nueva
 

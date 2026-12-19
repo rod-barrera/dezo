@@ -1,3 +1,4 @@
+import { trainingSchema } from './training.ts';
 import { z } from "zod";
 import { BASE_NUTRIENTS, NUTRIENT_FIELDS, WEEKDAYS, NUTRITION_OBJECTIVES, TRAINING_TYPES, isCivilDate, searchableName, type AppData, type Food } from "./model.ts";
 
@@ -180,10 +181,11 @@ const v18Schema = supplementScheduleSchema.safeExtend({
   }).optional(),
   diaryPreferences: foodLockPreferences.extend({ macroDecimals: z.boolean().optional() }).optional(),
 });
-const snapshotSchema = v18Schema.safeExtend({
+const v19Schema = v18Schema.safeExtend({
   meals: z.array(mealFields.extend({ entries: z.array(entry), pending: z.literal(true).optional() })),
   diaryPreferences: v18Schema.shape.diaryPreferences.unwrap().extend({ confirmMeals: z.boolean().optional() }).optional(),
 });
+const snapshotSchema = v19Schema.safeExtend({ training: trainingSchema.optional() });
 const legacyCalories = z.record(date, amount.gt(0));
 
 export function migrateDiaryState(value: unknown): unknown {
@@ -213,7 +215,7 @@ const backupFields = z.strictObject({
   app: z.literal("dezo"),
   exportedAt: z.iso.datetime(),
 });
-const backupVersion = 19;
+const backupVersion = 20;
 export const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: snapshotSchema });
 
 // Keep the original validation boundary for each file version, even when two
@@ -235,6 +237,7 @@ const backupSchema = z.discriminatedUnion("version", [
   backupFields.extend({ version: z.literal(16), data: nutritionCorrectionSchema }),
   backupFields.extend({ version: z.literal(17), data: supplementScheduleSchema }),
   backupFields.extend({ version: z.literal(18), data: v18Schema }),
+  backupFields.extend({ version: z.literal(19), data: v19Schema }),
   currentBackupSchema,
 ]);
 

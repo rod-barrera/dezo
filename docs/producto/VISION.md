@@ -4,6 +4,8 @@ La persona debe poder registrar una comida en pocos pasos, entender su progreso 
 
 ## Alcance disponible
 
+- [Entrenamiento](ENTRENAMIENTO.md) permite programar rutinas y comparar sesiones en beta.
+
 - Alimentación abre en el Diario del día local. Se usa sin cuenta y con almacenamiento local. Tras la primera instalación de la interfaz puede funcionar sin conexión.
 - El catálogo permite mantener la identidad de cada alimento a través de cambios de fórmula. Las correcciones de días anteriores pasan por una revisión conjunta.
 - La persona introduce sus metas. El peso, el objetivo nutricional y el tipo de entrenamiento son información descriptiva. La aplicación no prescribe cantidades.
@@ -19,4 +21,4 @@ La persona debe poder registrar una comida en pocos pasos, entender su progreso 
 
 ## Posibilidades por evaluar
 
-[Entrenamiento](ENTRENAMIENTO.md), [Peso](PESO.md) y [Premium](PREMIUM.md) son propuestas separadas. También se han considerado favoritos, recetas por peso final, tendencias semanales, ayuda para estimar macros a partir del peso y el objetivo, registro desde una descripción y sincronización entre dispositivos. Cualquier cálculo sugerido requeriría criterios explícitos y aprobación del usuario. No existe una integración de IA ni un servicio de cuentas en la versión actual.
+[Peso](PESO.md) y [Premium](PREMIUM.md) son propuestas separadas. También se han considerado favoritos, recetas por peso final, tendencias semanales, ayuda para estimar macros a partir del peso y el objetivo, registro desde una descripción y sincronización entre dispositivos. Cualquier cálculo sugerido requeriría criterios explícitos y aprobación del usuario. No existe una integración de IA ni un servicio de cuentas en la versión actual.

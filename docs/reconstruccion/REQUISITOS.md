@@ -11,7 +11,8 @@ La [matriz funcional](../calidad/TRAZABILIDAD.md) contiene los identificadores e
 | SUP-001 a SUP-005 | Admitir tomas repetidas y pautas independientes. Contar cumplimiento por suplemento distinto y mostrar ausencia de pauta de manera diferenciada. |
 | MET-001 a MET-006 | Admitir meta única, por tipo y sin meta. Aplicar vigencias parciales y ajustes por fecha respetando las prioridades por campo. |
 | PER-001 a PER-005 | Conservar perfil opcional, preferencias y límites de nutrientes sin imponer cambios en la programación. |
-| RES-001 a RES-005 | Importar versiones 1 a 19, validar antes de sustituir, exportar v19 y abortar una operación fallida sin pérdida del estado válido. |
+| ENT-001 a ENT-004 | Reproducir rutinas por vigencia, sesiones, comparación, descanso y racha independiente según las [reglas de entrenamiento](../funcionalidad/ENTRENAMIENTO.md). |
+| RES-001 a RES-005 | Importar versiones 1 a 20, validar antes de sustituir, exportar v20 y abortar una operación fallida sin pérdida del estado válido. |
 
 ## Condiciones transversales
 

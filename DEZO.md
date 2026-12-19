@@ -1,6 +1,6 @@
 # Dezo
 
-Dezo es una aplicación personal de alimentación instalable desde el navegador. **Alimentación** es el módulo disponible. El Diario y los respaldos funcionan con datos locales. Entrenamiento, Peso y una posible versión premium siguen en diseño.
+Dezo es una aplicación personal instalable desde el navegador. Incluye **Alimentación** y [Entrenamiento en beta](docs/producto/ENTRENAMIENTO.md). Los diarios y los respaldos funcionan con datos locales.
 
 [Aplicación publicada](https://rod-barrera.github.io/dezo/) · [Repositorio](https://github.com/rod-barrera/dezo) · [Cambios](CHANGELOG.md) · [Cómo contribuir](CONTRIBUTING.md)
 
@@ -24,7 +24,7 @@ Dezo es una aplicación personal de alimentación instalable desde el navegador.
 
 - [Sistema visual](docs/diseno/SISTEMA_VISUAL.md) · [Componentes](docs/diseno/COMPONENTES.md) · [Interacciones](docs/diseno/INTERACCIONES.md) · [Capturas reproducibles](docs/diseno/REFERENCIAS_VISUALES.md)
 - [Arquitectura](docs/arquitectura/ARQUITECTURA.md) · [Datos](docs/arquitectura/MODELO_DE_DATOS.md) · [Cálculos](docs/arquitectura/CALCULOS.md) · [Persistencia](docs/arquitectura/PERSISTENCIA.md) · [Migraciones](docs/arquitectura/MIGRACIONES.md)
-- [Contrato de respaldo v19](docs/reconstruccion/respaldo-v19.schema.json) · [Ejemplos ejecutables](tests/fixtures/contratos.json)
+- [Contrato de respaldo v20](docs/reconstruccion/respaldo-v20.schema.json) · [Ejemplos ejecutables](tests/fixtures/contratos.json)
 
 ## Ejecutar en local
 
@@ -39,6 +39,6 @@ Para validar reglas, documentación, tipos y compilación, ejecuta `npm run veri
 
 ## Ideas pendientes
 
-[Entrenamiento](docs/producto/ENTRENAMIENTO.md) · [Peso](docs/producto/PESO.md) · [Premium](docs/producto/PREMIUM.md)
+[Peso](docs/producto/PESO.md) · [Premium](docs/producto/PREMIUM.md)
 
 Las reglas de cada pantalla se mantienen en su documento funcional. La trazabilidad técnica se lleva en Git, la matriz y las pruebas. Evita incluir datos personales o respaldos reales en el repositorio.

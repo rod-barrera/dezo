@@ -4,6 +4,10 @@ Cada identificador corresponde a un encabezado funcional permanente. La segunda 
 
 | Regla | Implementación | Verificación de referencia |
 |---|---|---|
+| [ENT-001](../funcionalidad/ENTRENAMIENTO.md) | [sessionOn](../../src/training.ts) | [ENT-001](../../tests/training.test.ts) |
+| [ENT-002](../funcionalidad/ENTRENAMIENTO.md) | [previousSets](../../src/training.ts) | [ENT-002](../../tests/training.test.ts) |
+| [ENT-003](../funcionalidad/ENTRENAMIENTO.md) | [trainingStreak](../../src/training.ts) | [ENT-003](../../tests/training.test.ts) |
+| [ENT-004](../funcionalidad/ENTRENAMIENTO.md) | [trainingSchema](../../src/training.ts) | [ENT-004](../../tests/training.test.ts) |
 | [DIA-001](../funcionalidad/DIARIO.md) | [refreshToday](../../src/App.tsx) | [visibilitychange](../../scripts/smoke.py) |
 | [DIA-002](../funcionalidad/DIARIO.md) | [requireEditableDiaryDate](../../src/model.ts) | [el Diario admite cambios](../../tests/model.test.ts) |
 | [DIA-003](../funcionalidad/DIARIO.md) | [goalProgress](../../src/goalProgress.ts) | [las barras omiten](../../tests/meals.test.ts) |
@@ -42,7 +46,7 @@ Cada identificador corresponde a un encabezado funcional permanente. La segunda 
 | [MET-005](../funcionalidad/METAS.md) | [goalStateForDate](../../src/model.ts) | [M01](../../tests/fixtures/contratos.json) |
 | [MET-006](../funcionalidad/METAS.md) | [supplementScheduleSummary](../../src/features/GoalPlanning.tsx) | [una frecuencia semanal](../../tests/perfil.test.ts) |
 | [RES-001](../funcionalidad/RESPALDOS.md) | [createBackup](../../src/backup.ts) | [conserva el archivo v18](../../tests/backup.test.ts) |
-| [RES-002](../funcionalidad/RESPALDOS.md) | [migrateDiaryState](../../src/backup.ts) | [las versiones 1 a 19](../../tests/backup.test.ts) |
+| [RES-002](../funcionalidad/RESPALDOS.md) | [migrateDiaryState](../../src/backup.ts) | [las versiones 1 a 20](../../tests/backup.test.ts) |
 | [RES-003](../funcionalidad/RESPALDOS.md) | [readBackup](../../src/backup.ts) | [rechaza referencias rotas](../../tests/backup.test.ts) |
 | [RES-004](../funcionalidad/RESPALDOS.md) | [backupPlanningSummary](../../src/backup.ts) | [el resumen de restauración](../../tests/backup.test.ts) |
 | [RES-005](../funcionalidad/RESPALDOS.md) | [saveData](../../src/storage.ts) | [rollback](../../scripts/storage.py) |
