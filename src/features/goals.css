@@ -230,3 +230,11 @@
 .profile-card small, .profile-item small { display: block; margin-top: .2rem; }
 .profile-card > span:last-child { display: flex; align-items: center; gap: .4rem; }
 .profile-card:active, .profile-item:active { opacity: .75; }
+.preference-group h3 { font-size:.86rem; color:var(--muted); padding-top:.25rem; }
+.profile-item:disabled { opacity:.78; }
+.profile-item > span { display:flex; align-items:center; justify-content:space-between; gap:.4rem; flex-wrap:wrap; }
+.profile-item > span small { margin:0; font-size:.83rem; }
+.profile-item:disabled > span small { flex-basis:100%; }
+@media (max-width: 370px) {
+  .profile-item > span small { flex-basis: 100%; }
+}

@@ -14,12 +14,12 @@ Se guarda una fecha civil `AAAA-MM-DD`. La zona del dispositivo determina el dí
 
 | Fecha visible | Comidas, tomas y tipo de día | Metas de esa fecha en el Diario |
 |---|---|---|
-| Hoy y Mañana | Guardado directo | Se programan desde Perfil |
+| Hoy | Guardado directo | Se programan desde Perfil |
 | Ayer o anterior, con candado cerrado | Consulta | Consulta |
 | Ayer o anterior, con candado abierto | Borrador de una sola fecha | Calorías y macros, Suplementos |
-| Después de Mañana | Consulta | Consulta |
+| Mañana y cualquier fecha posterior | Consulta salvo si se activa Planificar días futuros | Se programan desde Perfil |
 
-En cualquier fecha se pueden consultar comidas y copiar las que tengan alimentos hacia Hoy o Mañana. Los formularios de registro directo vuelven a comprobar la fecha al guardar. Por ejemplo, al pasar la medianoche, el día anterior requiere desbloqueo. El permiso de edición del Diario es independiente del bloqueo de las fichas del catálogo.
+En cualquier fecha se pueden consultar comidas y copiar las que tengan alimentos hacia Hoy o una fecha futura habilitada. Los formularios de registro directo vuelven a comprobar la fecha al guardar. Por ejemplo, al pasar la medianoche, el día anterior requiere desbloqueo. El permiso de edición del Diario es independiente del bloqueo de las fichas del catálogo.
 
 ### DIA-003 Consumo, metas y barras
 
@@ -41,13 +41,13 @@ Cada indicador con objetivo positivo usa su propia proporción. El exceso se mid
 
 ### DIA-004 Entreno y Descanso
 
-Con tipo asignado y meta alternativa disponible, un toque alterna entre ambos. Al volver al tipo habitual se quita el ajuste puntual. La programación de otras fechas permanece igual. Un objetivo nutricional puntual conserva prioridad aunque cambie el tipo. La etiqueta de una meta común es **Meta única** y la de un ajuste puntual sin tipo es **Meta del día**. Si faltan tanto tipo como objetivo, la etiqueta queda vacía.
+Con la función activada, tipo asignado y meta alternativa disponible, un toque alterna entre ambos. Al volver al tipo habitual se quita el ajuste puntual. La programación de otras fechas permanece igual. Un objetivo nutricional puntual conserva prioridad aunque cambie el tipo. La etiqueta de una meta común es **Meta única** y la de un ajuste puntual sin tipo es **Meta del día**. Si faltan tanto tipo como objetivo, la etiqueta queda vacía.
 
 Al desbloquear una fecha con asignación manual anterior, se puede corregir su clasificación incluso si ahora tiene una meta única o carece de meta. El cambio sigue el proceso de revisión. Las metas manuales heredadas requieren especial cuidado cuando faltan valores para el tipo alternativo. Ver [metas](METAS.md).
 
 ### DIA-005 Borrador y revisión
 
-Abrir el candado toma una instantánea del registro guardado. Cada **Listo** valida y modifica una copia en memoria. Se recalculan los valores de la pantalla. **Calorías y macros** permite corregir cada campo por separado. Dejarlo vacío recupera el valor de la pauta para esa fecha. **Suplementos** cambia los elementos previstos para ese día y conserva las tomas.
+Con **Permitir corregir días anteriores** desactivado el candado es informativo. Al activar el permiso, abrir el candado toma una instantánea del registro guardado. Cada **Listo** valida y modifica una copia en memoria. Se recalculan los valores de la pantalla. **Calorías y macros** permite corregir cada campo por separado. Dejarlo vacío recupera el valor de la pauta para esa fecha. **Suplementos** cambia los elementos previstos para ese día y conserva las tomas.
 
 **Día desbloqueado** se sustituye por **Revisar cambios (n)** mientras existan diferencias. La cuenta corresponde a las diferencias finales, independientemente del número de toques. Una comida añadida o eliminada aparece como un cambio con su contenido. En las existentes se comparan nombre, hora y porciones por identificador. Las comidas sin nombre se numeran según su hora en el Diario, usando la posición original para las ya existentes y la nueva para las altas. Un cambio de tipo puede cambiar varias metas y producir varias filas.
 

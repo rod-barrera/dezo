@@ -1,3 +1,4 @@
+import { retainPlanning } from './preferences.ts';
 import { appDataSchema, migrateDiaryState } from "./backup.ts";
 import { emptyData, type AppData } from "./model.ts";
 
@@ -51,7 +52,7 @@ function openDatabase(): Promise<IDBDatabase> {
 
 function decodeState(value: unknown): AppData {
   if (value === undefined) return emptyData();
-  return appDataSchema.parse(value);
+  return retainPlanning(appDataSchema.parse(value));
 }
 
 export async function loadData(): Promise<AppData> {

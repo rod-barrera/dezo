@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRightLeft } from 'lucide-react'
-import { calculateNutrition, formatNumber, type goalStateForDate, type AppData, type MealEntry, type UpdateData } from '../model'
+import { calculateNutrition, dayTypeAdjustment, todayKey, formatNumber, type goalStateForDate, type AppData, type MealEntry, type UpdateData } from '../model'
+import { classificationEnabled } from '../preferences'
 import { goalProgress } from '../goalProgress'
 import { changeDiaryDayType, diaryDayType, diaryDayTypeSwitch, dayTypeLabels } from '../diaryCorrection'
 import { MACROS, useMacroDisplay } from './macroDisplay'
@@ -69,8 +70,11 @@ export function DayGoals({ data, date, entries, planned, state, past, editable, 
   const nutrition = calculateNutrition(entries, data.foods)
   const pending = planned.length ? calculateNutrition(planned, data.foods).totals : undefined
   const { goal, oneDay } = state
-  const dayKind = past ? diaryDayType(data, date) : goal?.preset === 'daily' ? undefined : goal?.preset
-  const daySwitch = editable ? diaryDayTypeSwitch(data, date, drafting) : undefined
+  const correctingType = drafting && data.diaryPreferences?.useNutrition !== false
+    && data.diaryPreferences?.useDayType !== false && !!dayTypeAdjustment(data, date)
+  const classify = correctingType || classificationEnabled(data, date)
+  const dayKind = !classify ? undefined : past ? diaryDayType(data, date) : goal?.preset === 'daily' ? undefined : goal?.preset
+  const daySwitch = editable && classify ? diaryDayTypeSwitch(data, date, drafting) : undefined
   const calorieTarget = goal?.targets.calories
   const macros = MACROS.map(({ key, label }) => {
     const target = goal?.targets[key]
@@ -128,7 +132,7 @@ export function DayGoals({ data, date, entries, planned, state, past, editable, 
         ))}
       </dl>
       {pending && <details className="meal-plan-summary">
-        <summary>Pendiente · {formatNumber(pending.calories, 0)} kcal</summary>
+        <summary>{date > todayKey() ? 'Planificado' : 'Pendiente'} · {formatNumber(pending.calories, 0)} kcal</summary>
         {MACROS.map(({ key, label }) => <p key={key}>{label} · {formatMacro(pending[key])} g</p>)}
       </details>}
     </section>

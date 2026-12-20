@@ -1,5 +1,7 @@
 # Visión de Dezo
 
+El registro básico funciona sin metas. Perfil mantiene visibles las funciones opcionales y explica sus requisitos. El Diario muestra las que están activas y conserva los registros al desactivarlas.
+
 La persona debe poder registrar una comida en pocos pasos, entender su progreso diario y conservar el control de sus datos. La app se diseñó para un iPhone y también funciona en ventanas de escritorio. Prima la lectura rápida de cantidades, objetivos, horarios y pendientes.
 
 ## Alcance disponible

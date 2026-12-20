@@ -1,10 +1,11 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent } from 'react'
-import { Bookmark, Check, ChevronDown, ChevronRight, Copy, Pencil, Pill, Plus, Target, Trash2 } from 'lucide-react'
+import { Bookmark, LockKeyhole, Check, ChevronDown, ChevronRight, Copy, Pencil, Pill, Plus, Target, Trash2 } from 'lucide-react'
 import {
-  automaticDiaryTime, createId, formatNumber, formatNumberInput, goalStateForDate, isDiaryDateEditable, isValidTime, requireEditableDiaryDate,
+  automaticDiaryTime, createId, formatNumber, formatNumberInput, isValidTime,
 } from '../model'
 import type { AppData, Food, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
+import { copyDestination, diaryAccess, nutritionEnabled, planningEnabled, requireDiaryAccess, supplementsEnabled, visibleGoals } from '../preferences'
 import { countLoggingStreak, shiftCivilDate } from '../calendar'
 import { addDiaryMeals, consumedMeal, setMealPending, adjustPortion, foodLabel, freshEntries, mealLabel, mealsForDate, quantityOf, reviseMeal } from '../meals'
 import { MealComposer, NutritionLine, UNIT_LABELS, UNIT_NAMES, type DraftEntry, type MealFields } from './MealComposer'
@@ -18,11 +19,12 @@ import { DiaryTimeField } from './DiaryTimeField'
 import { SupplementDiary } from './SupplementDiary'
 import './diary.css'
 
-function MealCard({ meal, title, foods, editable, track, onConfirm, expandedByDefault, onAddFood, onEdit, onEditQuantity, onCopy, onDelete, onSaveTemplate }: {
+function MealCard({ meal, title, foods, editable, period, track, onConfirm, expandedByDefault, onAddFood, onEdit, onEditQuantity, onCopy, onDelete, onSaveTemplate }: {
   meal: Meal
   title: string
   foods: ReadonlyMap<string, Food>
   editable: boolean
+  period: 'past' | 'today' | 'future'
   track: boolean
   onConfirm?: () => void
   expandedByDefault: boolean
@@ -36,6 +38,7 @@ function MealCard({ meal, title, foods, editable, track, onConfirm, expandedByDe
   const [menuOpen, setMenuOpen] = useState(false)
   const [expandedOverride, setExpandedOverride] = useState<boolean>()
   const detailsId = useId()
+  const done = period !== 'future' && !meal.pending
   const canExpand = editable || meal.entries.length > 0
   const expanded = expandedOverride ?? expandedByDefault
 
@@ -48,10 +51,10 @@ function MealCard({ meal, title, foods, editable, track, onConfirm, expandedByDe
     <article className="panel diary-meal">
       <div className="diary-disclosure-header diary-meal-header">
         <h3>
-          {track && meal.entries.length > 0 && <button type="button" className="meal-check" disabled={!onConfirm}
-            aria-label={onConfirm ? `${meal.pending ? 'Confirmar' : 'Desmarcar'} ${title}` : `${title}, ${meal.pending ? 'pendiente' : 'consumida'}`}
+          {track && meal.entries.length > 0 && <button type="button" className="meal-check" data-period={period} disabled={!onConfirm}
+            aria-label={onConfirm ? `${meal.pending ? 'Confirmar' : 'Desmarcar'} ${title}` : `${title}, ${done ? 'consumida' : 'pendiente'}`}
             aria-haspopup={onConfirm ? 'dialog' : undefined} onClick={onConfirm}>
-            <span data-done={!meal.pending}>{!meal.pending && <Check size={13} strokeWidth={3} aria-hidden="true" />}</span>
+            <span data-done={done}>{done && <Check size={13} strokeWidth={3} aria-hidden="true" />}</span>
           </button>}
           {canExpand ? (
             <button type="button" className="diary-meal-title" title={`Acciones de ${title}`} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
@@ -138,7 +141,7 @@ function EditEntryQuantity({ meal, entry, foods, update, onClose, drafting }: {
     setSaving(true)
     setError('')
     const saved = await update((current) => {
-      if (!drafting) requireEditableDiaryDate(meal.date)
+      if (!drafting) requireDiaryAccess(current, meal.date)
       return { ...current, meals: adjustPortion(current.meals, meal, entry, nextQuantity) }
     })
     if (saved) onClose()
@@ -203,7 +206,7 @@ function CopyMeals({ source, dateMeals, date, today, data, update, onDone }: {
   update: UpdateData
   onDone: (destination: string) => void
 }) {
-  const [destination, setDestination] = useState(() => isDiaryDateEditable(date, today) ? date : today)
+  const [destination, setDestination] = useState(() => copyDestination(data, date, today))
   const [drafts, setDrafts] = useState<CopyDraft[]>(() => source.map((meal) => ({
     id: meal.id,
     name: meal.name,
@@ -213,7 +216,8 @@ function CopyMeals({ source, dateMeals, date, today, data, update, onDone }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const destinationCount = data.meals.filter((meal) => meal.date === destination).length
-  const validDestination = isDiaryDateEditable(destination, today)
+  const [duplicate, setDuplicate] = useState(false)
+  const validDestination = diaryAccess(data, destination, today)
   const pickedMeals = drafts.filter((meal) => meal.entries.some((entry) => entry.included))
 
   function changeEntry(mealId: string, entryId: string, change: Partial<CopyDraft['entries'][number]>) {
@@ -231,6 +235,7 @@ function CopyMeals({ source, dateMeals, date, today, data, update, onDone }: {
       setError('Revisa las horas y las cantidades de los alimentos seleccionados.')
       return
     }
+    if (destination === date && !duplicate) { setDuplicate(true); return }
     const copies = pickedMeals.map((meal): Meal => ({
       id: createId(),
       date: destination,
@@ -246,7 +251,7 @@ function CopyMeals({ source, dateMeals, date, today, data, update, onDone }: {
     setError('')
     try {
       if (await update((current) => {
-        requireEditableDiaryDate(destination)
+        requireDiaryAccess(current, destination)
         return addDiaryMeals(current, copies)
       })) onDone(destination)
       else setError('No se pudo guardar la copia. Intenta otra vez.')
@@ -257,7 +262,15 @@ function CopyMeals({ source, dateMeals, date, today, data, update, onDone }: {
 
   return (
     <form className="stack" noValidate onSubmit={submit}>
-      <DiaryDestination today={today} value={destination} onChange={setDestination} />
+      {duplicate ? <div className="stack">
+        <p className="copy-warning">¿Duplicar {pickedMeals.length === 1 ? 'esta comida' : 'estas comidas'} en el mismo día?</p>
+        <button className="button primary" disabled={saving || !validDestination} type="submit">Confirmar duplicación</button>
+        <button className="button quiet" type="button" disabled={saving} onClick={() => setDuplicate(false)}>Volver</button>
+        {error && <p role="alert">{error}</p>}
+      </div> : <div className="stack">
+      <DiaryDestination future={planningEnabled(data,today)} today={today} value={destination} onChange={setDestination} />
+      {destination === date && <p className="copy-warning">Estás copiando al mismo día. Se duplicarán los registros seleccionados.</p>}
+      {!validDestination && <p role="alert">Elige una fecha habilitada.</p>}
       {validDestination && destinationCount > 0 && <p className="diary-caption muted">El destino ya tiene {destinationCount} {destinationCount === 1 ? 'comida' : 'comidas'}. Se agregarán las nuevas comidas.</p>}
       {drafts.map((meal) => (
         <fieldset className="diary-copy-meal" key={meal.id}>
@@ -280,6 +293,7 @@ function CopyMeals({ source, dateMeals, date, today, data, update, onDone }: {
       <button className="button primary diary-full-width" type="submit" disabled={saving || !validDestination || !pickedMeals.length}>
         {saving ? 'Copiando…' : `Copiar ${pickedMeals.length} ${pickedMeals.length === 1 ? 'comida' : 'comidas'}`}
       </button>
+      </div>}
     </form>
   )
 }
@@ -361,11 +375,13 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   const foodsById = useMemo(() => new Map(data.foods.map(food => [food.id, food])), [data.foods])
   const meals = mealsForDate(data.meals, date)
   const mealsWithFood = meals.filter((meal) => meal.entries.length > 0)
-  const entries = meals.filter(consumedMeal).flatMap(meal => meal.entries)
-  const planned = meals.filter(meal => meal.pending).flatMap(meal => meal.entries)
+  const entries = meals.filter(meal => date <= today && consumedMeal(meal)).flatMap(meal => meal.entries)
+  const planned = meals.filter(meal => date > today || meal.pending).flatMap(meal => meal.entries)
   const tracking = !!data.diaryPreferences?.confirmMeals
-  const dayGoals = goalStateForDate(data, date)
-  const editable = isDiaryDateEditable(date, today) || drafting
+  const dayGoals = visibleGoals(data, date)
+  const showSupplements = supplementsEnabled(data)
+  const showNutrition = nutritionEnabled(data)
+  const editable = diaryAccess(data, date, today) || drafting
   const past = date < today
   const relativeDate = today === date ? 'Hoy' : date === shiftCivilDate(today, -1) ? 'Ayer' : date === shiftCivilDate(today, 1) ? 'Mañana' : null
   const [, month, day] = date.split('-')
@@ -448,8 +464,8 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
     setDate(destination)
   }
 
-  function requireMealDate(target: string) {
-    if (!drafting || target !== date) requireEditableDiaryDate(target)
+  function requireMealDate(current: AppData, target: string) {
+    if (!drafting || target !== date) requireDiaryAccess(current, target)
   }
 
   async function commitMeal(change: Parameters<UpdateData>[0]) {
@@ -466,7 +482,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   function saveMeal(fields: MealFields, existing?: Meal) {
     const meal: Meal = { ...existing, ...fields, id: existing?.id ?? createId(), date: existing?.date ?? date }
     return commitMeal((current) => {
-      requireMealDate(meal.date)
+      requireMealDate(current, meal.date)
       return existing ? { ...current, meals: reviseMeal(current.meals, existing, meal) } : addDiaryMeals(current, [meal])
     })
   }
@@ -475,7 +491,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
     return commitMeal((current) => {
       const existing = current.meals.find(({ id }) => id === meal.id)
       if (!existing || existing.pending !== meal.pending || existing.date !== meal.date) throw new Error('La comida que estás editando ya no está disponible.')
-      requireMealDate(existing.date)
+      requireMealDate(current, existing.date)
       return {
         ...current,
         meals: current.meals.map((item) => item.id === meal.id ? { ...item, entries: [...item.entries, ...addedEntries] } : item),
@@ -505,9 +521,10 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           <div className="diary-date-heading">
             <h1>
               <time dateTime={date}>{dayLabel}</time>
-              {!drafting && !isDiaryDateEditable(date, today) && <span className="visually-hidden">, día de solo lectura</span>}
+              {!drafting && !diaryAccess(data, date, today) && <span className="visually-hidden">, día de solo lectura</span>}
             </h1>
-            {past && <button className="diary-icon-button diary-day-lock" type="button" aria-label={drafting ? 'Bloquear día' : 'Desbloquear día'}
+            {past && !data.diaryPreferences?.correctPast && <LockKeyhole size={15} className="muted static-day-lock" aria-label="Día bloqueado" />}
+            {past && data.diaryPreferences?.correctPast && <button className="diary-icon-button diary-day-lock" type="button" aria-label={drafting ? 'Bloquear día' : 'Desbloquear día'}
               aria-pressed={drafting} title={drafting ? 'Bloquear día' : 'Desbloquear día'} onClick={onToggleDayLock}>
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                 <path d={drafting ? 'M7.25 11V7a4.75 4.75 0 0 1 9.25-1.5' : 'M7.25 11V7a4.75 4.75 0 0 1 9.5 0v4'}
@@ -527,19 +544,19 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
             </button>
               : <span role="status">Día desbloqueado</span>}
           </div>
-          <div className="diary-correction-actions" role="group" aria-label="Ajustes del día">
-            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'goal' })}>
+          {(showNutrition || showSupplements) && <div className="diary-correction-actions" role="group" aria-label="Ajustes del día">
+            {showNutrition && <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'goal' })}>
               <Target size={16} aria-hidden="true" /> Calorías y macros
-            </button>
-            <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'supplement-schedule' })}>
+            </button>}
+            {showSupplements && <button type="button" aria-haspopup="dialog" onClick={() => setOverlay({ kind: 'supplement-schedule' })}>
               <Pill size={16} aria-hidden="true" /> Suplementos
-            </button>
-          </div>
+            </button>}
+          </div>}
         </div>}
 
         <DayGoals key={`goals-${date}`} data={data} date={date} entries={entries} planned={planned} state={dayGoals} update={update} past={past} editable={editable} drafting={drafting} />
-        <SupplementDiary key={`supplements-${date}`} log={data.supplements} plan={dayGoals.plan} date={date} today={today}
-          scheduleOverride={data.supplementScheduleByDate?.[date]} autoTime={data.diaryPreferences?.supplementTime} update={update} drafting={drafting} />
+        {showSupplements && <SupplementDiary editable={editable} key={`supplements-${date}`} log={data.supplements} plan={dayGoals.plan} date={date} today={today}
+          scheduleOverride={data.supplementScheduleByDate?.[date]} autoTime={data.diaryPreferences?.supplementTime} update={update} drafting={drafting} />}
 
         <section className="stack diary-meals" aria-label="Comidas del día">
           <div className="diary-inline diary-meals-heading">
@@ -563,6 +580,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
                 title={mealLabel(meal, meals)}
                 foods={foodsById}
                 editable={editable}
+                period={past ? 'past' : date === today ? 'today' : 'future'}
                 track={tracking || !!meal.pending}
                 onConfirm={editable && date <= today ? () => setOverlay({ kind: 'consume', meal }) : undefined}
                 expandedByDefault={data.diaryPreferences?.mealsExpanded ?? false}
@@ -583,7 +601,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
         autoTime={!!data.diaryPreferences?.mealTime} onClose={close} saving={savingMeal}
         onSave={(fields) => commitMeal(current => {
           const original = overlay.meal
-          requireMealDate(original.date)
+          requireMealDate(current, original.date)
           const next = setMealPending({ ...original, ...fields }, !original.pending)
           return { ...current, meals: reviseMeal(current.meals, original, next) }
         })} />}
@@ -626,7 +644,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           onCancel={close}
           onConfirm={async () => {
             const saved = await update((current) => {
-              requireMealDate(overlay.meal.date)
+              requireMealDate(current, overlay.meal.date)
               return { ...current, meals: reviseMeal(current.meals, overlay.meal, null) }
             })
             if (saved) close()
@@ -634,8 +652,8 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           }}
         />
       </DiaryDialog>}
-      {drafting && overlay?.kind === 'goal' && <DiaryGoalCorrection data={data} date={date} update={update} onClose={close} />}
-      {drafting && overlay?.kind === 'supplement-schedule' && <DiarySupplementCorrection data={data} date={date} update={update} onClose={close} />}
+      {showNutrition && drafting && overlay?.kind === 'goal' && <DiaryGoalCorrection data={data} date={date} update={update} onClose={close} />}
+      {showSupplements && drafting && overlay?.kind === 'supplement-schedule' && <DiarySupplementCorrection data={data} date={date} update={update} onClose={close} />}
     </div>
   )
 }

@@ -1,8 +1,8 @@
 # Modelo de datos de Alimentación
 
-El archivo de intercambio es un objeto JSON con cuatro propiedades obligatorias. `app` vale `"dezo"`, `version` es el número `20`, `exportedAt` es un instante ISO 8601 en UTC terminado en `Z` y `data` contiene el estado completo. El [esquema v20](../reconstruccion/respaldo-v20.schema.json) describe su estructura. Los controles de referencias, unicidad, fechas y otras relaciones entre campos se aplican además del esquema.
+El archivo de intercambio es un objeto JSON con cuatro propiedades obligatorias. `app` vale `"dezo"`, `version` es el número `21`, `exportedAt` es un instante ISO 8601 en UTC terminado en `Z` y `data` contiene el estado completo. El [esquema v21](../reconstruccion/respaldo-v21.schema.json) describe su estructura. Los controles de referencias, unicidad, fechas y otras relaciones entre campos se aplican además del esquema.
 
-[Ejemplo completo v20](../../tests/fixtures/backups/v20.json) · [Definiciones del dominio](../../src/model.ts) · [Validación efectiva](../../src/backup.ts) · [Migraciones](MIGRACIONES.md)
+[Ejemplo completo v21](../../tests/fixtures/backups/v21.json) · [Definiciones del dominio](../../src/model.ts) · [Validación efectiva](../../src/backup.ts) · [Migraciones](MIGRACIONES.md)
 
 ## Entrenamiento opcional
 
@@ -79,4 +79,5 @@ El plan completo contiene `dayType` (pauta de tipo de día o `null`), `nutrition
 - `supplements.intakes` contiene `id` único entre las tomas, `supplementId`, `date` y `time`. Admitir varias tomas del mismo suplemento. Todas las tomas y pautas, incluidas las futuras e históricas, deben referenciar el catálogo.
 - `currentWeightKg` contiene un número positivo o `null`. En `profile` son opcionales `name`, `heightCm` positiva, `objective` (`deficit`, `maintenance`, `surplus`) y `trainingType` (`Fuerza`, `Resistencia`, `Mixto`, `Otro`, `Sin entrenamiento`).
 - `diaryPreferences` contiene booleanos opcionales. Por defecto `lockUsedFoods` está activo y `confirmMeals`, `mealTime`, `supplementTime`, `mealsExpanded` y `macroDecimals` están desactivados.
+- Desde v21, `useNutrition`, `useDayType`, `trackSupplements`, `correctPast` y `planFuture` son booleanos opcionales en ese objeto. Véase [migración de preferencias](MIGRACIONES.md).
 - `trackedNutrients` enumera claves del diccionario sin repetir. `nutrientLimits` admite límites opcionales `min` y `max` por nutriente en su unidad. Si ambos están presentes, el mínimo debe ser menor o igual al máximo. Los límites pueden sobrevivir al desactivar un indicador.

@@ -1,6 +1,6 @@
 # Migraciones del archivo y la base local
 
-El importador de [backup.ts](../../src/backup.ts) elige un lector a partir del número de versión del archivo. Normaliza el contenido en memoria y devuelve un objeto v20 con el instante de exportación original. El usuario confirma el reemplazo antes de escribir. Cada exportación nueva usa la fecha de esa exportación.
+El importador de [backup.ts](../../src/backup.ts) elige un lector a partir del número de versión del archivo. Normaliza el contenido en memoria y devuelve un objeto v21 con el instante de exportación original. El usuario confirma el reemplazo antes de escribir. Cada exportación nueva usa la fecha de esa exportación.
 
 Los formatos admitidos se describen según el lector actual. Esta tabla indica los datos que admite cada versión, incluso si el escritor de su época solo generaba un subconjunto.
 
@@ -24,6 +24,7 @@ Los formatos admitidos se describen según el lector actual. Esta tabla indica l
 | 18 | Añade `profile.objective`, `profile.trainingType` y `diaryPreferences.macroDecimals`. Ver [esquema de intercambio](../reconstruccion/respaldo-v18.schema.json). |
 | 19 | Incluye `diaryPreferences.confirmMeals` y `meals[].pending` opcionales. Las versiones previas mantienen el registro directo. La versión 4 de IndexedDB conserva su estructura. Los clientes anteriores no leen los campos nuevos. Ver [contrato v19](../reconstruccion/respaldo-v19.schema.json). |
 | 20 | Añade el objeto opcional de Entrenamiento. Ausente en versiones anteriores. IndexedDB conserva el almacén y la versión 4. [Contrato v20](../reconstruccion/respaldo-v20.schema.json). |
+| 21 | Añade cinco booleanos opcionales en `diaryPreferences`. Se conserva IndexedDB v4. [Contrato v21](../reconstruccion/respaldo-v21.schema.json). |
 
 ## Reglas de conservación
 
@@ -45,7 +46,12 @@ Un resultado inválido cancela toda la actualización, incluido el avance del n�
 | [v01.json](../../tests/fixtures/backups/v01.json) | La comida mantiene 37,5 g y la plantilla 50 g, ambas vinculadas a `f1`. |
 | [v13.json](../../tests/fixtures/backups/v13.json) | El 12 de diciembre de 2026 conserva Descanso, 1.850 kcal y 120 g de proteína. El registro de bebida continúa en 250 ml. |
 | [v20.json](../../tests/fixtures/backups/v20.json) | Conserva ambos diarios, la semana y dos sesiones cerradas. |
+| [v21.json](../../tests/fixtures/backups/v21.json) | Conserva interruptores explícitos junto con ambos diarios. |
 | [v19.json](../../tests/fixtures/backups/v19.json) | Se conserva la cena pendiente y la preferencia activa. |
 | [v18.json](../../tests/fixtures/backups/v18.json) | La comida conserva la versión en gramos y la plantilla la versión en mililitros. El 17 de diciembre de 2026 mantiene 1.850 kcal, 120 g de proteína, 0 g de grasa y pauta vacía con una toma registrada. |
 
-Las [pruebas de respaldo](../../tests/backup.test.ts) cubren las 20 versiones con un estado mínimo y las cinco muestras completas. Las [pruebas de correcciones históricas](../../tests/diaryCorrection.test.ts) comprueban v10–15. Las [pruebas del modelo](../../tests/model.test.ts) amplían la cobertura de unidades, perfiles y vínculos. Para añadir una versión, conservar los lectores anteriores, definir qué ocurre con cada campo retirado, añadir una muestra y comprobar que importar, exportar y volver a importar mantiene el estado normalizado.
+Las [pruebas de respaldo](../../tests/backup.test.ts) cubren las 21 versiones con un estado mínimo y las cinco muestras completas. Las [pruebas de correcciones históricas](../../tests/diaryCorrection.test.ts) comprueban v10–15. Las [pruebas del modelo](../../tests/model.test.ts) amplían la cobertura de unidades, perfiles y vínculos. Para añadir una versión, conservar los lectores anteriores, definir qué ocurre con cada campo retirado, añadir una muestra y comprobar que importar, exportar y volver a importar mantiene el estado normalizado.
+
+## Preferencias ausentes
+
+Respetar siempre un booleano explícito. Sin valor, `correctPast` empieza apagado. Si existen comidas o tomas posteriores a la fecha local, activar `planFuture` al leer la instalación o importar. Sin datos futuros queda apagado. Inferir `trackSupplements` del catálogo y `useNutrition` de metas, planes nutricionales y ajustes existentes. Inferir `useDayType` de la pauta o asignación de la fecha. [Reglas ejecutables](../../src/preferences.ts).

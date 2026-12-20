@@ -1,7 +1,8 @@
 import { ChevronDown, Circle, CircleCheck, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { automaticDiaryTime, compareDiaryTimes, isDiaryDateEditable, isValidTime, requireEditableDiaryDate, searchableName } from '../model'
+import { automaticDiaryTime, compareDiaryTimes, isValidTime, searchableName } from '../model'
+import { requireDiaryAccess, supplementsEnabled } from '../preferences'
 import type { GoalPlan, Supplement, SupplementIntake, SupplementLogData, UpdateData } from '../model'
 import { addSupplementIntakes, changeIntake, recentSupplements, supplementScheduleProgress } from '../supplements'
 import { AppDialog } from './AppDialog'
@@ -16,7 +17,8 @@ type SupplementOverlay =
   | { kind: 'pending'; supplementId: string }
   | { kind: 'edit'; intake: SupplementIntake }
 
-export function SupplementDiary({ log = emptyLog, plan, scheduleOverride, date, today, autoTime, update, drafting }: {
+export function SupplementDiary({ editable, log = emptyLog, plan, scheduleOverride, date, today, autoTime, update, drafting }: {
+  editable: boolean
   log?: SupplementLogData
   plan?: GoalPlan
   scheduleOverride?: string[]
@@ -35,7 +37,6 @@ export function SupplementDiary({ log = emptyLog, plan, scheduleOverride, date, 
   const intakes = log.intakes.filter((item) => item.date === date).sort(compareDiaryTimes)
   const { total, pending } = supplementScheduleProgress(log, plan, date, scheduleOverride)
   const done = total - pending.length
-  const editable = isDiaryDateEditable(date, today) || drafting
   const status = date > today ? 'future' : !pending.length ? 'complete' : date === today ? 'pending' : 'missed'
   const ProgressIcon = status === 'complete' ? CircleCheck : Circle
   const recording = overlay?.kind === 'pending' ? log.catalog.find(({ id }) => id === overlay.supplementId) : undefined
@@ -164,7 +165,8 @@ function SupplementDialog({ log, date, today, autoTime, update, supplement, onCl
     setError('')
     try {
       const saved = await update((current) => {
-        if (!drafting) requireEditableDiaryDate(date)
+        if (!supplementsEnabled(current)) throw Error('Seguimiento desactivado')
+        if (!drafting) requireDiaryAccess(current, date)
         return addSupplementIntakes(current, date, savedTime, selected)
       })
       if (saved) onSaved()
@@ -235,7 +237,8 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved, drafti
     setError('')
     try {
       const saved = await update((current) => {
-        if (!drafting) requireEditableDiaryDate(intake.date)
+        if (!supplementsEnabled(current)) throw Error('Seguimiento desactivado')
+        if (!drafting) requireDiaryAccess(current, intake.date)
         return changeIntake(current, intake, change)
       })
       if (saved) {

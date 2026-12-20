@@ -7,7 +7,7 @@ El objetivo es que alguien pueda implementar Alimentación sin importar los mód
 | Necesidad | Material de referencia |
 |---|---|
 | Definir el alcance y las excepciones | [Requisitos](REQUISITOS.md) y [reglas funcionales](../calidad/TRAZABILIDAD.md) |
-| Diseñar tipos y tablas | [Modelo de datos](../arquitectura/MODELO_DE_DATOS.md) y [esquema de intercambio](respaldo-v20.schema.json) |
+| Diseñar tipos y tablas | [Modelo de datos](../arquitectura/MODELO_DE_DATOS.md) y [esquema de intercambio](respaldo-v21.schema.json) |
 | Reproducir las operaciones | [Algoritmos](../arquitectura/CALCULOS.md) y [vectores JSON](../../tests/fixtures/contratos.json) |
 | Trasladar datos históricos | [Migraciones](../arquitectura/MIGRACIONES.md) y [compatibilidad](COMPATIBILIDAD.md) |
 | Reconstruir pantallas | [Sistema visual](../diseno/SISTEMA_VISUAL.md), [componentes](../diseno/COMPONENTES.md), [interacciones](../diseno/INTERACCIONES.md) y [capturas](../diseno/REFERENCIAS_VISUALES.md) |

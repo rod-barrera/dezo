@@ -67,10 +67,13 @@ def journey(ctx, url):
     expect(dialog.locator('.train-row')).to_have_count(2)
     tap('Cerrar')
     tap('Perfil')
+    page.get_by_label('Tipo de entrenamiento').select_option(label='Fuerza')
+    expect(page.get_by_label('Tipo de entrenamiento')).to_have_value('Fuerza')
     with page.expect_download() as download:
         tap('Exportar')
     backup = json.loads(download.value.path().read_text())
-    assert backup['version'] == 20
+    assert backup['version'] == 21
+    assert backup['data']['profile']['trainingType'] == 'Fuerza'
     assert backup['data']['training']['sessions']['2026-12-18']['done']
     page.locator('input[type=file]').set_input_files(download.value.path())
     button(dialog, 'Restaurar respaldo').click()

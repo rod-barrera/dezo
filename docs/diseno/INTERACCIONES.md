@@ -35,7 +35,7 @@ Las flechas de la cabecera cambian el mes visible. **Ir a Hoy** aparece al consu
 
 | Superficie | Efecto |
 |---|---|
-| Candado cerrado en día pasado | Abre un borrador. El candado cambia de aspecto y anuncia **Bloquear día** |
+| Candado cerrado en día pasado | Sin permiso es informativo. Con permiso abre un borrador. El candado cambia de aspecto y anuncia **Bloquear día** |
 | Candado abierto | Bloquea si el borrador está limpio o solicita revisión |
 | [Tipo de día](../../src/features/DayGoals.tsx) | Alterna cuando es editable y existe la opción alternativa. La etiqueta accesible identifica ambos tipos |
 | Cabecera de [Suplementos](../../src/features/SupplementDiary.tsx) | Alterna la lista. Cada fila editable abre la toma o el registro del suplemento elegido |

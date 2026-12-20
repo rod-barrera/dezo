@@ -9,7 +9,7 @@ Cada identificador corresponde a un encabezado funcional permanente. La segunda 
 | [ENT-003](../funcionalidad/ENTRENAMIENTO.md) | [trainingStreak](../../src/training.ts) | [ENT-003](../../tests/training.test.ts) |
 | [ENT-004](../funcionalidad/ENTRENAMIENTO.md) | [trainingSchema](../../src/training.ts) | [ENT-004](../../tests/training.test.ts) |
 | [DIA-001](../funcionalidad/DIARIO.md) | [refreshToday](../../src/App.tsx) | [visibilitychange](../../scripts/smoke.py) |
-| [DIA-002](../funcionalidad/DIARIO.md) | [requireEditableDiaryDate](../../src/model.ts) | [el Diario admite cambios](../../tests/model.test.ts) |
+| [DIA-002](../funcionalidad/DIARIO.md) | [requireDiaryAccess](../../src/preferences.ts) | [los permisos de fechas](../../tests/preferences.test.ts) |
 | [DIA-003](../funcionalidad/DIARIO.md) | [goalProgress](../../src/goalProgress.ts) | [las barras omiten](../../tests/meals.test.ts) |
 | [DIA-004](../funcionalidad/DIARIO.md) | [changeDiaryDayType](../../src/diaryCorrection.ts) | [el tipo manual de un día pasado](../../tests/diaryCorrection.test.ts) |
 | [DIA-005](../funcionalidad/DIARIO.md) | [reviewDiaryCorrection](../../src/diaryCorrection.ts) | [la revisión numera](../../tests/correcciones.test.ts) |
@@ -36,9 +36,10 @@ Cada identificador corresponde a un encabezado funcional permanente. La segunda 
 | [SUP-005](../funcionalidad/SUPLEMENTOS.md) | [withSupplementScheduleForDate](../../src/supplements.ts) | [la pauta corregida](../../tests/diaryCorrection.test.ts) |
 | [PER-001](../funcionalidad/PERFIL.md) | [ProfileEditor](../../src/features/PersonalProfile.tsx) | [el perfil opcional](../../tests/model.test.ts) |
 | [PER-002](../funcionalidad/PERFIL.md) | [ObjectiveEditor](../../src/features/ProfileMenu.tsx) | [el perfil conserva](../../tests/model.test.ts) |
-| [PER-003](../funcionalidad/PERFIL.md) | [DIARY_OPTIONS](../../src/features/Profile.tsx) | [las preferencias del Diario](../../tests/model.test.ts) |
+| [PER-003](../funcionalidad/PERFIL.md) | [setDiaryPreference](../../src/features/Profile.tsx) | [las preferencias del Diario](../../tests/model.test.ts) |
 | [PER-004](../funcionalidad/PERFIL.md) | [IndicatorEditor](../../src/features/Profile.tsx) | [los límites permanecen](../../tests/perfil.test.ts) |
 | [PER-005](../funcionalidad/PERFIL.md) | [Respaldos](../../src/features/Profile.tsx) | [Exportar](../../scripts/smoke.py) |
+| [PER-006](../funcionalidad/PERFIL.md) | [visibleGoals](../../src/preferences.ts) | [las opciones conservan](../../tests/preferences.test.ts) |
 | [MET-001](../funcionalidad/METAS.md) | [readNutrition](../../src/features/GoalPlanning.tsx) | [dos perfiles iguales](../../tests/model.test.ts) |
 | [MET-002](../funcionalidad/METAS.md) | [setGoalPlan](../../src/model.ts) | [cada sección puede cambiar](../../tests/model.test.ts) |
 | [MET-003](../funcionalidad/METAS.md) | [setDayTypeAdjustment](../../src/model.ts) | [un ajuste de Entreno](../../tests/model.test.ts) |
@@ -46,7 +47,7 @@ Cada identificador corresponde a un encabezado funcional permanente. La segunda 
 | [MET-005](../funcionalidad/METAS.md) | [goalStateForDate](../../src/model.ts) | [M01](../../tests/fixtures/contratos.json) |
 | [MET-006](../funcionalidad/METAS.md) | [supplementScheduleSummary](../../src/features/GoalPlanning.tsx) | [una frecuencia semanal](../../tests/perfil.test.ts) |
 | [RES-001](../funcionalidad/RESPALDOS.md) | [createBackup](../../src/backup.ts) | [conserva el archivo v18](../../tests/backup.test.ts) |
-| [RES-002](../funcionalidad/RESPALDOS.md) | [migrateDiaryState](../../src/backup.ts) | [las versiones 1 a 20](../../tests/backup.test.ts) |
+| [RES-002](../funcionalidad/RESPALDOS.md) | [migrateDiaryState](../../src/backup.ts) | [las versiones 1 a 21](../../tests/backup.test.ts) |
 | [RES-003](../funcionalidad/RESPALDOS.md) | [readBackup](../../src/backup.ts) | [rechaza referencias rotas](../../tests/backup.test.ts) |
 | [RES-004](../funcionalidad/RESPALDOS.md) | [backupPlanningSummary](../../src/backup.ts) | [el resumen de restauración](../../tests/backup.test.ts) |
 | [RES-005](../funcionalidad/RESPALDOS.md) | [saveData](../../src/storage.ts) | [rollback](../../scripts/storage.py) |

@@ -4,13 +4,13 @@ El catálogo identifica cada suplemento. La pauta indica cuáles se esperan en u
 
 ### SUP-001 Catálogo y programación
 
-**Perfil → Suplementos** permite crear elementos del catálogo. El nombre recorta espacios en los extremos y debe ser único al ignorar mayúsculas y tildes. La creación del elemento se guarda al pulsar **Crear**. La programación requiere guardar su propia vigencia.
+**Perfil → Suplementos** permite crear elementos del catálogo. El nombre recorta espacios en los extremos y debe ser único al ignorar mayúsculas y tildes. Activar **Usar suplementos** y pulsar **Añadir suplemento**. **Guardar suplemento** crea el elemento y aplica la frecuencia desde la fecha elegida en una sola transacción. Tocar el elemento permite cambiar su frecuencia. Desactivar oculta el bloque del Diario y conserva catálogo, tomas y pautas.
 
 | Frecuencia | Fechas con ese suplemento previsto |
 |---|---|
-| Sin programar | Ninguna por defecto |
-| Semanal | Únicamente los días marcados |
-| Meta general | Todos los días |
+| Sin programación | Ninguna por defecto |
+| Días específicos | Únicamente los días marcados |
+| Todos los días | Todos los días |
 
 Cada cambio de programación rige desde la fecha elegida hasta que otra programación de suplementos lo sustituya. El tipo de día y las metas nutricionales siguen sus propias vigencias. Un suplemento del catálogo se puede registrar aunque esté fuera de la pauta.
 

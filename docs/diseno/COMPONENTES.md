@@ -1,12 +1,14 @@
 # Componentes de Alimentación
 
+En Perfil las filas de Metas muestran el estado a la derecha. Hasta 370 px todos los estados pasan bajo el nombre de la fila. El candado indica un requisito pendiente. La tabla de kcal y macros usa un lápiz gris claro en cada encabezado editable. Preferencias agrupa planificación y edición, visualización, registro automático y protección.
+
 Estas medidas complementan el [sistema visual](SISTEMA_VISUAL.md). Las reglas de negocio se detallan en la documentación de cada área. Las [capturas](REFERENCIAS_VISUALES.md) permiten comprobar el resultado en contexto.
 
 ## Cabecera del Diario
 
 Mantener tres zonas. A la izquierda se ubican fecha y candado, al centro la semana y a la derecha el contador de racha.
 
-- El candado de 16 px aparece en días pasados sobre un recuadro grafito de 26 px. La zona táctil mide 36 × 40 px. Al desbloquear, el icono se abre y pasa a ámbar.
+- Por defecto se muestra un candado gris de 15 px sin acción. Con el permiso de corrección activo, el candado de 16 px aparece en días pasados sobre un recuadro grafito de 26 px. La zona táctil mide 36 × 40 px. Al desbloquear, el icono se abre y pasa a ámbar.
 - La semana es un solo botón de al menos 44 px de alto. Siete celdas de lunes a domingo con letras **L M M J V S D**, altura de 26 px y separación de 4 px. El ancho es el menor entre 198 px y el 51 % de la pantalla. Hasta 370 px se usan celdas de 22 px de alto, separación de 2 px y ancho total del 46 %.
 - Días pasados vacíos en gris, registrados con fondo verde oscuro, futuros con contorno discontinuo. Hoy lleva contorno verde y se ilumina cuando hay alimentos. La llama mide 20 px y pierde saturación cuando la racha vale cero.
 - El calendario ocupa hasta 400 px de ancho. El mes y el año van centrados entre dos botones. El día del Diario se rellena en claro y el día actual tiene contorno. Un punto verde identifica los días registrados hasta hoy.

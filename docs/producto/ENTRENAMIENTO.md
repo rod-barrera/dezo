@@ -14,4 +14,4 @@ Desde el botón de cubiertos de la cabecera elige **Entrenamiento**. La mancuern
 
 La beta admite una sesión por fecha, carga en kg y registro manual. El teléfono no detecta movimiento. La pausa se estima a partir de las acciones del usuario. La clasificación de metas de Alimentación sigue siendo independiente. Quedan para evaluar las cargas asistidas, el esfuerzo percibido, avisos en segundo plano, gráficas, edición del catálogo y varias sesiones diarias.
 
-Ver [reglas](../funcionalidad/ENTRENAMIENTO.md) y [ejemplo de intercambio](../../tests/fixtures/backups/v20.json).
+Ver [reglas](../funcionalidad/ENTRENAMIENTO.md) y [ejemplo de intercambio](../../tests/fixtures/backups/v21.json).

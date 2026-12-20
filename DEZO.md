@@ -16,6 +16,8 @@ Dezo es una aplicación personal instalable desde el navegador. Incluye **Alimen
 
 ## Funcionamiento actual
 
+El Diario permite registrar sin configurar metas. [Perfil](docs/funcionalidad/PERFIL.md) reúne las opciones de nutrición, tipo de día, suplementos, planificación, corrección y confirmación de comidas.
+
 - [Diario y correcciones](docs/funcionalidad/DIARIO.md) · [Rachas y calendario](docs/funcionalidad/RACHAS.md) · [Comidas, copias y plantillas](docs/funcionalidad/COMIDAS.md)
 - [Mis alimentos y versiones](docs/funcionalidad/ALIMENTOS.md) · [Suplementos](docs/funcionalidad/SUPLEMENTOS.md)
 - [Perfil](docs/funcionalidad/PERFIL.md) · [Metas y vigencias](docs/funcionalidad/METAS.md) · [Respaldos](docs/funcionalidad/RESPALDOS.md)
@@ -24,7 +26,7 @@ Dezo es una aplicación personal instalable desde el navegador. Incluye **Alimen
 
 - [Sistema visual](docs/diseno/SISTEMA_VISUAL.md) · [Componentes](docs/diseno/COMPONENTES.md) · [Interacciones](docs/diseno/INTERACCIONES.md) · [Capturas reproducibles](docs/diseno/REFERENCIAS_VISUALES.md)
 - [Arquitectura](docs/arquitectura/ARQUITECTURA.md) · [Datos](docs/arquitectura/MODELO_DE_DATOS.md) · [Cálculos](docs/arquitectura/CALCULOS.md) · [Persistencia](docs/arquitectura/PERSISTENCIA.md) · [Migraciones](docs/arquitectura/MIGRACIONES.md)
-- [Contrato de respaldo v20](docs/reconstruccion/respaldo-v20.schema.json) · [Ejemplos ejecutables](tests/fixtures/contratos.json)
+- [Contrato de respaldo v21](docs/reconstruccion/respaldo-v21.schema.json) · [Ejemplos ejecutables](tests/fixtures/contratos.json)
 
 ## Ejecutar en local
 

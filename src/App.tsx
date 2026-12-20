@@ -86,7 +86,7 @@ export function App() {
   const [today, setToday] = useState(todayKey);
   const meals = data?.meals;
   const foods = data?.foods;
-  const loggedDates = useMemo(() => new Set(meals?.filter(consumedMeal).map((meal) => meal.date)), [meals]);
+  const loggedDates = useMemo(() => new Set(meals?.filter(meal => meal.date <= today && consumedMeal(meal)).map((meal) => meal.date)), [meals, today]);
   const recentFoods = useMemo(() => meals && foods ? recentDiaryFoods(meals, foods, today) : [], [meals, foods, today]);
   const channel = useRef<BroadcastChannel | null>(null);
   const updateRequested = useRef(false);
@@ -265,13 +265,13 @@ export function App() {
         ) : !data ? (
           <p className="app-loading muted" role="status">Abriendo Dezo…</p>
         ) : training ? (
-          <Training key={trainingHome} data={data.training} today={today} update={update} onExport={exportBackup} onRestore={selectBackup} />
+          <Training trainingType={data.profile?.trainingType} key={trainingHome} data={data.training} today={today} update={update} onExport={exportBackup} onRestore={selectBackup} />
         ) : page === "diary" ? (
           <Diary data={correction.session?.draft ?? data} update={correction.session ? correction.stage : update} date={date} today={today}
             loggedDates={loggedDates} recentFoods={recentFoods} setDate={openDiary} drafting={Boolean(correction.session)}
             changeCount={correction.changes.length} onLeaveDraft={correction.requestExit} onToggleDayLock={() => {
               if (correction.session) correction.requestExit();
-              else if (date < today) correction.begin(data, date);
+              else if (date < today && data.diaryPreferences?.correctPast) correction.begin(data, date);
             }} />
         ) : page === "foods" ? (
           <Foods data={data} update={update} today={today} />

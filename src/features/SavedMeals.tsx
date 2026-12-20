@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Bookmark, Plus } from 'lucide-react'
-import { createId, formatNumber, isDiaryDateEditable, requireEditableDiaryDate } from '../model'
+import { diaryAccess, planningEnabled, requireDiaryAccess } from '../preferences'
+import { createId, formatNumber } from '../model'
 import type { AppData, Food, MealTemplate, UpdateData } from '../model'
 import { DeleteDiaryItem } from './DeleteDiaryItem'
 import { addDiaryMeals, foodLabel, freshEntries, reviseMeal } from '../meals'
@@ -51,7 +52,7 @@ export function SavedMeals({ data, update, date, today, recentFoods, onOpenDiary
           </ul>
           <NutritionLine entries={template.entries} foods={foodsById} />
           <div className="diary-inline diary-confirm-actions">
-            <button className="button primary" type="button" onClick={() => setAction({ kind: 'use', template, date: isDiaryDateEditable(date, today) ? date : today })}>Usar comida</button>
+            <button className="button primary" type="button" onClick={() => setAction({ kind: 'use', template, date: diaryAccess(data, date, today) ? date : today })}>Usar comida</button>
             <button className="button quiet" type="button" onClick={() => setAction({ kind: 'edit', template })}>Editar</button>
             <button className="button quiet" type="button" onClick={() => setAction({ kind: 'delete', template })}>Borrar</button>
           </div>
@@ -68,7 +69,7 @@ export function SavedMeals({ data, update, date, today, recentFoods, onOpenDiary
       ) : action && (
         <DiaryDialog title={{ create: 'Nueva comida guardada', edit: 'Editar comida guardada', use: 'Usar comida guardada' }[action.kind]} onClose={close}>
           {action.kind === 'use' && <div className="diary-composer-date">
-            <DiaryDestination today={today} value={action.date} onChange={(destination) => setAction({ ...action, date: destination })} />
+            <DiaryDestination future={planningEnabled(data,today)} today={today} value={action.date} onChange={(destination) => setAction({ ...action, date: destination })} />
           </div>}
           <MealComposer
             initial={action.kind === 'create' ? undefined : action.template}
@@ -77,13 +78,13 @@ export function SavedMeals({ data, update, date, today, recentFoods, onOpenDiary
             mealDate={action.kind === 'use' ? action.date : undefined}
             recentFoods={recentFoods}
             nameOptional={action.kind === 'use'}
-            canSave={action.kind !== 'use' || isDiaryDateEditable(action.date, today)}
+            canSave={action.kind !== 'use' || diaryAccess(data, action.date, today)}
             submitLabel={action.kind === 'use' ? 'Añadir al diario' : 'Guardar plantilla'}
             onSave={async (fields) => {
               if (action.kind === 'use') {
                 const meal = { ...fields, id: createId(), date: action.date, entries: freshEntries(fields.entries) }
                 const saved = await update((current) => {
-                  requireEditableDiaryDate(meal.date)
+                  requireDiaryAccess(current, meal.date)
                   return addDiaryMeals(current, [meal])
                 })
                 if (saved) {

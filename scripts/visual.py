@@ -49,7 +49,7 @@ def sample_backup():
 
     data = dict(
         profile=dict(name="Demo", objective="maintenance", trainingType="Fuerza"),
-        diaryPreferences=dict(macroDecimals=True), currentWeightKg=None,
+        diaryPreferences=dict(macroDecimals=True, correctPast=True), currentWeightKg=None,
         foods=catalog, meals=meals, trackedNutrients=[], dailyGoals={},
         goalPresets=dict(training=None, rest=None),
         templates=[dict(id="t", name="Desayuno habitual", time=None,
@@ -68,7 +68,7 @@ def sample_backup():
             supplements={i: dict(mode="general", value=True) for i in ("a", "b")},
         )},
     )
-    return json.dumps(dict(app="dezo", version=18, exportedAt=NOW, data=data)).encode()
+    return json.dumps(dict(app="dezo", version=21, exportedAt=NOW, data=data)).encode()
 
 
 def capture(page, url, directory):

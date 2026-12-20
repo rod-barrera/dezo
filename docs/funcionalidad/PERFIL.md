@@ -4,14 +4,14 @@ Perfil reúne los datos personales, las metas y la configuración de Alimentaci�
 
 ### PER-001 Datos personales
 
-La tarjeta abre **Configurar perfil** cuando faltan los cuatro campos y **Editar perfil** si existe cualquiera de ellos. Muestra la inicial del nombre en mayúscula o un icono de persona. Debajo aparecen el peso y la estatura disponibles, separados por un punto medio si hay ambos.
+La tarjeta abre **Configurar perfil** cuando faltan los tres campos y **Editar perfil** si existe cualquiera de ellos. Muestra la inicial del nombre en mayúscula o un icono de persona. Debajo aparecen el peso y la estatura disponibles, separados por un punto medio si hay ambos.
 
 | Campo opcional | Clave de respaldo | Validación al guardar | Al quitar el valor |
 | --- | --- | --- | --- |
 | Nombre o apodo | `profile.name` | Recortar espacios exteriores | Omitir la clave |
 | Peso actual en kg | `currentWeightKg` | Número mayor que cero | Guardar `null` |
 | Estatura en cm | `profile.heightCm` | Número mayor que cero | Omitir la clave |
-| Tipo de entrenamiento | `profile.trainingType` | Fuerza, Resistencia, Mixto, Otro o Sin entrenamiento | **Sin definir** omite la clave |
+
 
 Peso y estatura aceptan coma o punto decimal. Un valor inválido impide guardar todo el formulario. **Guardar perfil** actualiza únicamente los campos modificados desde la apertura y preserva el objetivo nutricional. Si desaparece la última propiedad de `profile`, se omite el objeto. El peso es un valor actual independiente de ese objeto.
 
@@ -27,6 +27,8 @@ Cada interruptor guarda su cambio en `diaryPreferences` de inmediato. Si falta l
 
 | Interruptor | Clave | Inicial | Alcance |
 | --- | --- | --- | --- |
+| Permitir corregir días anteriores | `correctPast` | Desactivado | Habilita el candado interactivo y la revisión de una fecha por vez. |
+| Planificar días futuros | `planFuture` | Desactivado | Habilita todas las fechas desde mañana, incluidas copias y plantillas. |
 | Confirmar consumo de comidas | `confirmMeals` | Desactivado | [Planificar y confirmar](COMIDAS.md) desde el Diario. |
 | Comidas desplegadas por defecto | `mealsExpanded` | Desactivado | Estado inicial de cada tarjeta. El usuario puede plegarla o desplegarla de forma independiente. |
 | Mostrar decimales en macros | `macroDecimals` | Desactivado | Los resúmenes muestran gramos enteros o hasta un decimal sin cero final. Los datos guardados y los cálculos mantienen su precisión. |
@@ -48,9 +50,18 @@ Por ejemplo, con sodio de 0 a 1.200 mg, desactivar y volver a activar el indicad
 
 ### PER-005 Organización y respaldos
 
-Debajo de la tarjeta personal, **Metas** muestra primero Objetivo nutricional y Calorías y macros. Sigue Entreno y Descanso cuando corresponde, luego Suplementos y, si hay vigencias futuras visibles, Próximas programaciones. **Configuración** agrupa Preferencias del Diario, Indicadores nutricionales y Respaldos.
+Debajo de la tarjeta personal, **Metas** muestra primero Objetivo nutricional y Calorías y macros. Sigue Entreno y Descanso con su requisito visible, luego Suplementos y, si hay vigencias futuras visibles, Próximas programaciones. **Configuración** agrupa Preferencias del Diario, Indicadores nutricionales y Respaldos.
 
 Cada fila abre un cuadro. [Respaldos](RESPALDOS.md) permite exportar el estado guardado o seleccionar un archivo y revisar su contenido antes de reemplazar los datos locales.
+
+### PER-006 Funciones opcionales
+
+Las tres filas de Metas están visibles en una instalación nueva y las funciones comienzan apagadas. Cada cambio se guarda de inmediato. Desactivar conserva catálogos, pautas, excepciones y registros.
+
+- **Usar metas nutricionales** (`useNutrition`) muestra los objetivos, sus barras y los ajustes de la fecha. El consumo sigue disponible al apagarlo.
+- **Usar Entreno y Descanso** (`useDayType`) requiere metas por tipo de día. Con otro modo la fila queda bloqueada y explica el requisito. Sin tipo asignado se puede registrar igual.
+- **Usar suplementos** (`trackSupplements`) habilita catálogo, programación, hora automática y sección del Diario. Funciona independientemente de las metas.
+- [Migración](../arquitectura/MIGRACIONES.md) describe cómo interpretar preferencias ausentes. Las opciones de edición y confirmación son independientes de las metas y del tipo de entrenamiento.
 
 ## Verificación
 

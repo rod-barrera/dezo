@@ -1,21 +1,22 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronRight, Goal, type LucideIcon } from 'lucide-react'
+import { ChevronRight, LockKeyhole, Goal, type LucideIcon } from 'lucide-react'
 import { type AppData, type UpdateData, NUTRITION_OBJECTIVES } from '../model'
 import { AppDialog } from './AppDialog'
 
-export function ProfileItem({ icon: Icon, title, summary, children }: {
+export function ProfileItem({ icon: Icon, title, summary, locked, children }: {
   icon: LucideIcon
   title: string
+  locked?: boolean
   summary?: string
   children: ReactNode | ((close: () => void) => ReactNode)
 }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return <>
-    <button type="button" className="profile-item" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+    <button type="button" className="profile-item" disabled={locked} aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <Icon size={21} strokeWidth={1.7} aria-hidden />
       <span>{title}{summary && <small>{summary}</small>}</span>
-      <ChevronRight size={17} aria-hidden />
+      {locked ? <LockKeyhole size={16} aria-hidden /> : <ChevronRight size={17} aria-hidden />}
     </button>
     {open && (typeof children === 'function' ? children(close) :
       <AppDialog title={title} onClose={close}><div className="stack">{children}</div></AppDialog>)}
@@ -66,4 +67,12 @@ function ObjectiveEditor({ data, update, close }: Props & { close: () => void })
       <button className="button primary" disabled={saving} onClick={save}>Guardar objetivo</button>
     </div>
   </AppDialog>
+}
+
+export function Preference({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
+  return <label className="profile-preference">
+    <span>{label}</span>
+    <input className="visually-hidden" type="checkbox" role="switch" checked={checked} onChange={e => onChange(e.target.checked)}/>
+    <span className="profile-switch-track" aria-hidden="true"/>
+  </label>
 }

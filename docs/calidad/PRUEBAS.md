@@ -1,5 +1,7 @@
 # Pruebas y criterios de aceptación
 
+Tras generar dist, ejecutar `python3 scripts/preferences.py` para verificar el perfil vacío a 320 px, la edición de cada columna, la semana y el catálogo al desactivar y reactivar suplementos. [Pruebas de preferencias y permisos](../../tests/preferences.test.ts) y [recorrido](../../scripts/preferences.py).
+
 Ejecutar desde la raíz con Node.js 22.12 o posterior. Usar datos ficticios. La primera instalación requiere acceso al registro de paquetes.
 
 ```sh

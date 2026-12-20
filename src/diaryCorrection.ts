@@ -1,8 +1,9 @@
 import {
-  dayTypeAdjustment, formatNumberInput, goalStateForDate, habitualDayType, isCivilDate, programmedNutritionTargets, requireEditableDiaryDate, setDayTypeAdjustment, todayKey,
+  dayTypeAdjustment, formatNumberInput, goalStateForDate, habitualDayType, isCivilDate, programmedNutritionTargets, setDayTypeAdjustment, todayKey,
   GOAL_TARGET_FIELDS, withDayTypeAdjustment, withNutritionOverrides, withNutritionTarget,
   type AppData, type DiaryChange, type GoalKind, type Meal, type MealEntry, type SupplementIntake,
 } from './model.ts'
+import { requireDiaryAccess } from './preferences.ts'
 import { foodLabel, mealLabel, mealsForDate } from './meals.ts'
 import { scheduledSupplements, withSupplementScheduleForDate } from './supplements.ts'
 
@@ -24,7 +25,7 @@ export function changeDiaryDayType(data: AppData, date: string, expected: GoalKi
   const today = todayKey(now)
   if (drafting) {
     if (!isCivilDate(date) || date >= today) throw new Error('Elige un día anterior a hoy.')
-  } else requireEditableDiaryDate(date, today)
+  } else requireDiaryAccess(data, date, today)
 
   const change = diaryDayTypeSwitch(data, date, drafting)
   if (!change || change.kind !== expected) throw new Error('El tipo de día cambió. Vuelve a intentarlo.')

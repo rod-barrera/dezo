@@ -954,3 +954,8 @@ button[aria-expanded='true'] > .diary-disclosure-chevron { rotate: 180deg; }
 .meal-plan-summary { color: var(--muted); font-size: .825rem; }
 .meal-plan-summary summary { cursor: pointer; padding-block: .25rem; }
 .meal-plan-summary summary::marker { color: #c2c4c3; }
+.static-day-lock { margin-inline-start:.35rem; }
+.meal-check[data-period="today"] [data-done="false"] { border-color:var(--amber); }
+.meal-check[data-period="past"] [data-done="false"] { border-color:var(--excess-red); }
+.copy-warning { color:var(--amber); font-size:.9rem; }
+.diary-correction-actions > :only-child { grid-column:1 / -1; }

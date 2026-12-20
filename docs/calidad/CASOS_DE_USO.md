@@ -15,7 +15,7 @@ En Hoy, abrir Nueva comida. Sin escribir, el buscador de este formulario está v
 
 ## CU-03 Copiar a otra fecha · COM-005
 
-Abrir Copiar día, elegir Mañana, cambiar la copia a 50 g y confirmar. El destino debe mostrar 50 kcal. Volver mediante Calendario e Ir a Hoy. Hoy conserva sus 130 kcal. Como extensión manual, copiar otra vez al destino ocupado, desmarcar una porción y comprobar que las comidas previas permanecen.
+Activar Planificar días futuros. Abrir Copiar día, verificar Mañana, cambiar la copia a 50 g y confirmar. El destino debe mostrar 50 kcal planificadas y 0 consumidas. Volver mediante Calendario e Ir a Hoy. Hoy conserva sus 130 kcal. Como extensión manual, copiar otra vez al destino ocupado, desmarcar una porción y comprobar que las comidas previas permanecen.
 
 ## CU-04 Archivar y restaurar una ficha · ALI-005
 
@@ -27,7 +27,7 @@ Fijar Hoy en 18 de diciembre de 2026. Restaurar la [muestra v18](../../tests/fix
 
 ## CU-06 Corrección conjunta · DIA-005 y DIA-006
 
-Sobre la misma muestra, abrir Ayer. Comprobar que no aparece el botón de añadir. Desbloquear y cambiar la porción de 125 a 150 g. La revisión identifica ambos valores. Descartar devuelve 125 kcal. Repetir y guardar deja 150 kcal. En una prueba adicional, cambiar macros y pauta junto con la cantidad. Guardar todo debe afectar solo a esa fecha y conservar la pauta habitual.
+Sobre la misma muestra, abrir Ayer. Comprobar que el candado es informativo. Activar Permitir corregir días anteriores y volver a Ayer. Comprobar que no aparece el botón de añadir. Desbloquear y cambiar la porción de 125 a 150 g. La revisión identifica ambos valores. Descartar devuelve 125 kcal. Repetir y guardar deja 150 kcal. En una prueba adicional, cambiar macros y pauta junto con la cantidad. Guardar todo debe afectar solo a esa fecha y conservar la pauta habitual.
 
 ## CU-07 Ediciones simultáneas y desconexión · COM-004, SUP-003 y RES-005
 
@@ -35,7 +35,7 @@ Abrir el mismo editor de ml en dos pestañas. Escribir 999 en la primera, confir
 
 ## CU-08 Vigencias y excepciones · MET-001 a MET-006
 
-Probar Sin meta, Meta única y Metas por tipo de día. Solo el último modo habilita la programación semanal. Marcar lunes, dejar martes sin marcar y hacer una excepción de Entreno para el martes. Comprobar el martes antes y después de quitarla. Crear una meta puntual en un día sin meta habitual. Debe verse solo en ese día. Cambiar después la pauta de suplementos y verificar que conserva la programación nutricional. Para valores exactos, consultar M01 a M03 de los [vectores](../../tests/fixtures/contratos.json).
+Probar con las metas apagadas y luego con Meta única y Por tipo de día. Solo el último modo habilita la programación semanal. Marcar lunes, dejar martes sin marcar y hacer una excepción de Entreno para el martes. Comprobar el martes antes y después de quitarla. Crear una meta puntual en un día sin meta habitual. Debe verse solo en ese día. Cambiar después la pauta de suplementos y verificar que conserva la programación nutricional. Para valores exactos, consultar M01 a M03 de los [vectores](../../tests/fixtures/contratos.json).
 
 ## CU-09 Dispositivo físico · DIA-001, RAC-003 y PER-003
 

@@ -18,7 +18,7 @@
 | Crear una versión | Conserva los vínculos ya registrados. Las nuevas selecciones usan la vigencia de la fecha |
 | Copiar una comida | Crea registros independientes vinculados a las mismas fichas |
 | Editar una plantilla | Afecta los usos posteriores de la plantilla |
-| Desbloquear un día pasado | Abre un borrador. Guardar y bloquear confirma el conjunto revisado |
+| Desbloquear un día pasado con permiso de corrección | Abre un borrador. Guardar y bloquear confirma el conjunto revisado |
 | Cambiar una pauta habitual | Rige desde su fecha de inicio. Las otras secciones del plan y las excepciones por fecha se mantienen |
 | Restaurar un respaldo | Tras la confirmación, reemplaza el estado local completo |
 

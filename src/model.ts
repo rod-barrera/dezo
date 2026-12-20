@@ -106,6 +106,11 @@ export type DiaryPreferences = {
   mealTime?: boolean;
   supplementTime?: boolean;
   confirmMeals?: boolean;
+  correctPast?: boolean;
+  planFuture?: boolean;
+  useNutrition?: boolean;
+  useDayType?: boolean;
+  trackSupplements?: boolean;
   mealsExpanded?: boolean;
   lockUsedFoods?: boolean;
 };
@@ -162,12 +167,12 @@ export function todayKey(date = new Date()): string {
   return year + "-" + month + "-" + day;
 }
 
-export function isDiaryDateEditable(date: string, today = todayKey()): boolean {
+export function isNutritionAdjustmentDate(date: string, today = todayKey()): boolean {
   return date === today || date === shiftCivilDate(today, 1);
 }
 
-export function requireEditableDiaryDate(date: string, today = todayKey()): void {
-  if (!isDiaryDateEditable(date, today)) throw new Error("Solo puedes cambiar los registros de Hoy y Mañana.");
+export function requireNutritionAdjustmentDate(date: string, today = todayKey()): void {
+  if (!isNutritionAdjustmentDate(date, today)) throw new Error("Solo puedes cambiar los ajustes nutricionales de Hoy y Mañana.");
 }
 
 export function historicalFoodIds(meals: readonly Meal[], today: string): Set<string> {
@@ -307,7 +312,7 @@ export function goalStateForDate(data: AppData, date: string) {
 }
 
 export function setNutritionForDate(data: AppData, date: string, targets: GoalTargets | null, today = todayKey()): AppData {
-  requireEditableDiaryDate(date, today);
+  requireNutritionAdjustmentDate(date, today);
   return withNutritionTarget(data, date, targets);
 }
 

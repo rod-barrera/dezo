@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Dumbbell, ListChecks, Plus, Timer, UserRound, X } from 'lucide-react'
-import { createId, formatNumber, parseNumber, searchableName, todayKey, type UpdateData } from '../model'
+import { TRAINING_TYPES, createId, formatNumber, parseNumber, searchableName, todayKey, type UpdateData } from '../model'
 import { mondayOffset, shiftCivilDate } from '../calendar'
 import { elapsed, emptyTraining, previousSets, sessionOn, trainingSchema, trainingStreak, weekOn,
   type Exercise, type Routine, type Series, type TrainingData, type Workout } from '../training'
@@ -20,7 +20,7 @@ const exercises = (data: TrainingData, id: string) => data.catalog.find(e => e.i
 type Action = { kind: 'remove'; id: string } | { kind: 'routine'; index: number } | { kind: 'catalog'; id?: string } |
   { kind: 'pick' | 'finish' | 'reset' } | { kind: 'set'; id: string; index: number; start: number }
 type Props = {
-  data?: TrainingData; today: string; update: UpdateData
+  trainingType?: string; data?: TrainingData; today: string; update: UpdateData
   onExport: () => void; onRestore: (file: File) => void
 }
 type Save = (data: TrainingData) => Promise<void>
@@ -143,7 +143,7 @@ function SetForm({ data, date, workout, action, commit }: {
   </form>
 }
 
-export function Training({ data = emptyTraining, today, update, onExport, onRestore }: Props) {
+export function Training({ trainingType, data = emptyTraining, today, update, onExport, onRestore }: Props) {
   const [tab,setTab] = useState(0)
   const [date,setDate] = useState(today)
   useEffect(() => { window.scrollTo(0,0) }, [])
@@ -249,6 +249,20 @@ export function Training({ data = emptyTraining, today, update, onExport, onRest
     </> : <>
       <h1>Perfil</h1>
       <div className="panel stack"><h2>Entrenamiento</h2>
+        <label className="field">Tipo de entrenamiento
+          <select value={trainingType ?? ''} onChange={event => {
+            const kind = TRAINING_TYPES.find(item => item === event.target.value)
+            void update(current => {
+              const profile = { ...current.profile }
+              if (kind) profile.trainingType = kind
+              else delete profile.trainingType
+              return { ...current, profile }
+            })
+          }}>
+            <option value="">Sin definir</option>
+            {TRAINING_TYPES.map(kind => <option key={kind}>{kind}</option>)}
+          </select>
+        </label>
         <label className="row">Descanso automático<input type="checkbox" checked={base.autoRest} disabled={busy} onChange={e => void save({...base,autoRest:e.target.checked})}/></label>
         <p className="muted">Abre la serie al empezar y guárdala al terminar. La pausa se calcula desde la última serie del mismo ejercicio.</p>
         <p className="muted">Finalizar una sesión suma un día a la racha. Los descansos programados la mantienen.</p>

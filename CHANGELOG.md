@@ -1,5 +1,13 @@
 # Cambios de Dezo
 
+## 20 de diciembre de 2026 · Diario configurable
+
+- Perfil permite activar las metas nutricionales, Entreno y Descanso y los suplementos por separado. La tabla compara ambas metas y cada lápiz abre una columna. El tipo de entrenamiento pasa a Entrenamiento → Perfil.
+- La creación de suplementos guarda nombre y frecuencia en una operación. Desactivar una función conserva sus datos.
+- Tres preferencias independientes permiten corregir el pasado con revisión, planificar desde mañana sin límite de días y confirmar comidas. El Diario distingue lo planificado del consumo.
+- Copiar una comida o el día desde Hoy propone Mañana si es editable. Duplicar en la misma fecha requiere confirmación adicional.
+- Respaldo v21 con lectura de v1 a v21. Ver [migraciones](docs/arquitectura/MIGRACIONES.md), [decisión DEC-013](docs/decisiones/README.md) y [pruebas](docs/calidad/PRUEBAS.md).
+
 ## 18 de diciembre de 2026 · Primera beta de Entrenamiento
 
 - Acceso desde Secciones, con Diario, Ejercicios, Rutinas y Perfil. Permite entrenar libremente o programar grupos y objetivos semanales.

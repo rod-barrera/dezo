@@ -1,5 +1,7 @@
 # Reglas de Entrenamiento
 
+**Entrenamiento → Perfil → Tipo de entrenamiento** permite guardar Fuerza, Resistencia, Mixto, Otro o Sin entrenamiento. Sin definir quita el dato. Se conserva la misma clave `profile.trainingType` y las rutinas son independientes.
+
 ### ENT-001 Calendario y programación
 
 Cada fecha civil usa la última versión semanal vigente desde una fecha menor o igual a la consulta. Los siete lugares corresponden a lunes–domingo. Un valor nulo representa descanso. Cada día activo incluye grupos y una secuencia de ejercicios con metas de series, repeticiones y pausa. Cada edición semanal guarda desde Hoy los siete lugares, preservando el resto de la semana. Los ejercicios creados dentro del editor de rutina se confirman al guardar la rutina.

@@ -57,6 +57,7 @@ export function useDiaryCorrection(update: UpdateData) {
     try {
       const saved = await update((current) => {
         try {
+          if (!current.diaryPreferences?.correctPast) throw Error('Activa Permitir corregir días anteriores en Perfil.')
           return commitDiaryCorrection(current, session.original, session.draft, session.date)
         } catch (error) {
           if (error instanceof Error) failure = error.message

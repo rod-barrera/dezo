@@ -4,7 +4,7 @@ import { appDataSchema, createBackup, readBackup } from "../src/backup.ts";
 import { addFoodVersion, updateFood } from "../src/foodCatalog.ts";
 import { currentFoods, selectableFoods } from "../src/model.ts";
 import { addSupplementIntakes, addSupplementToCatalog, recentSupplements, supplementScheduleProgress } from "../src/supplements.ts";
-import { automaticDiaryTime, calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, historicalFoodIds, parseMacroNumber, parseNumber, recentDiaryFoods, requireEditableDiaryDate, todayKey, type Food, type Meal } from "../src/model.ts";
+import { automaticDiaryTime, calculateNutrition, compareDiaryTimes, emptyData, formatMacro, formatNumber, formatNumberInput, historicalFoodIds, parseMacroNumber, parseNumber, recentDiaryFoods, requireNutritionAdjustmentDate, todayKey, type Food, type Meal } from "../src/model.ts";
 import type { MealEntry } from "../src/model.ts";
 import { dayTypeAdjustment, goalStateForDate, habitualDayType, setDayTypeAdjustment, setGoalPlan, setNutritionForDate, type AppData, type GoalRule, type GoalPlan } from "../src/model.ts";
 
@@ -77,7 +77,7 @@ test('una corrección revisada recalcula solo la versión elegida y conserva los
   assert.equal(updateFood(unlocked, fixed, reviewed, now).foods[0].corrections?.length, 1);
 });
 
-test("el historial protege las fichas usadas antes de hoy y el Diario admite cambios en hoy y mañana", () => {
+test("el historial protege las fichas usadas antes de hoy y Perfil admite ajustes nutricionales en hoy y mañana", () => {
   const today = "2026-12-12";
   const meal = (date: string, foodId: string): Meal => ({
     id: date, date, name: "", time: null, entries: [{ id: date, foodId, quantity: 100, unit: "g" }],
@@ -85,11 +85,11 @@ test("el historial protege las fichas usadas antes de hoy y el Diario admite cam
   const meals = [meal("2026-12-10", "avena"), meal("2026-12-11", "fruta"), meal(today, "fruta"), meal(today, "pan"), meal("2026-12-13", "arroz")];
 
   assert.deepEqual(historicalFoodIds(meals, today), new Set(["avena", "fruta"]));
-  assert.doesNotThrow(() => requireEditableDiaryDate(today, today));
-  assert.doesNotThrow(() => requireEditableDiaryDate("2026-12-13", today));
-  assert.doesNotThrow(() => requireEditableDiaryDate("2027-01-01", "2026-12-31"));
-  assert.throws(() => requireEditableDiaryDate("2026-12-11", today), /registros de Hoy y Mañana/);
-  assert.throws(() => requireEditableDiaryDate("2026-12-14", today), /registros de Hoy y Mañana/);
+  assert.doesNotThrow(() => requireNutritionAdjustmentDate(today, today));
+  assert.doesNotThrow(() => requireNutritionAdjustmentDate("2026-12-13", today));
+  assert.doesNotThrow(() => requireNutritionAdjustmentDate("2027-01-01", "2026-12-31"));
+  assert.throws(() => requireNutritionAdjustmentDate("2026-12-11", today), /ajustes nutricionales de Hoy y Mañana/);
+  assert.throws(() => requireNutritionAdjustmentDate("2026-12-14", today), /ajustes nutricionales de Hoy y Mañana/);
 });
 
 test("los recientes toman hasta cinco alimentos disponibles y distintos de las últimas fechas registradas", () => {
@@ -272,12 +272,12 @@ test("el respaldo conserva los vínculos y rechaza referencias, fechas o version
   }];
   const backup = createBackup(data, new Date("2026-12-06T15:21:00Z"));
 
-  assert.equal(backup.version, 20);
+  assert.equal(backup.version, 21);
   assert.deepEqual(readBackup(JSON.stringify(backup)), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 16 })), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 3 })), backup);
   assert.deepEqual(readBackup(JSON.stringify({ ...backup, version: 2 })), backup);
-  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 21 })), /incompatible/);
+  assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 22 })), /incompatible/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, version: 1 })), /inválidos/);
   assert.throws(() => readBackup(JSON.stringify({ ...backup, data: { ...data, foods: [] } })), /inválidos/);
   const meals = [{ ...data.meals[0], date: "2026-02-29" }];
@@ -305,7 +305,7 @@ test("los datos y respaldos antiguos conservan los gramos de cada comida y plant
   for (const item of [...migrated.meals, ...migrated.templates]) {
     assert.deepEqual(item.entries, [{ id: legacyEntry.id, foodId: yogurt.id, quantity: 125.5, unit: "g" }]);
   }
-  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 20, data: migrated });
+  assert.deepEqual(readBackup(JSON.stringify(legacyBackup)), { ...legacyBackup, version: 21, data: migrated });
   assert.deepEqual(appDataSchema.parse(migrated), migrated);
 });
 

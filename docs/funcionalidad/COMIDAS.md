@@ -42,7 +42,7 @@ Las tarjetas parten plegadas salvo preferencia de Perfil. La flecha cambia el es
 
 **Copiar día** ofrece todas las comidas con porciones. **Copiar comida** toma solo la indicada. Al principio todas las porciones están seleccionadas. Se puede desmarcar cualquiera y cambiar cantidades y horas. Una comida sin porciones seleccionadas se omite. La selección completa debe incluir al menos una porción.
 
-El destino inicial es la fecha visible si es Hoy o Mañana, y Hoy en los demás casos. Solo se puede cambiar entre Hoy y Mañana. Si hay comidas previas, se informa cuántas se conservarán. Confirmar añade todas las copias juntas con identificadores nuevos para comidas y porciones. Se preservan los identificadores de ficha y sus unidades, aunque exista una versión posterior. Se abre el destino. La copia incluye únicamente las comidas elegidas.
+Al copiar el día o una comida desde Hoy se propone Mañana cuando la planificación está activa. En los demás casos se propone Hoy. El selector admite Hoy y, con el permiso, cualquier fecha futura. Si coincide con el origen, se advierte y se exige **Confirmar duplicación**. Si hay comidas previas, se informa cuántas se conservarán. Confirmar añade todas las copias juntas con identificadores nuevos para comidas y porciones. Se preservan los identificadores de ficha y sus unidades, aunque exista una versión posterior. Se abre el destino. La copia incluye únicamente las comidas elegidas.
 
 Desde una fecha en corrección, primero se resuelve la revisión. Una comida nueva descartada o eliminada que ya no esté disponible queda fuera de la copia.
 
@@ -50,7 +50,7 @@ Desde una fecha en corrección, primero se resuelve la revisión. Una comida nue
 
 **Guardadas** permite crear, editar, borrar con confirmación y usar plantillas. También se puede guardar como plantilla una comida del Diario con porciones. Se propone su título como nombre. La plantilla requiere un nombre y al menos una porción. Puede incluir una hora y mantiene la referencia a cada ficha. Si se corrige esa versión de la ficha, el aporte cambia al volver a consultarla.
 
-**Usar comida** permite elegir Hoy o Mañana y modificar nombre, hora, ingredientes o cantidades de la copia. Si la plantilla trae hora, se propone esa hora. Si falta, la preferencia automática puede sugerir la hora actual para Hoy. Al guardar se crean identificadores nuevos y se abre el Diario de destino. Editar o borrar una plantilla conserva las comidas ya registradas con ella.
+**Usar comida** permite elegir Hoy o cualquier día futuro habilitado y modificar nombre, hora, ingredientes o cantidades de la copia. Si la plantilla trae hora, se propone esa hora. Si falta, la preferencia automática puede sugerir la hora actual para Hoy. Al guardar se crean identificadores nuevos y se abre el Diario de destino. Editar o borrar una plantilla conserva las comidas ya registradas con ella.
 
 ## Cambios concurrentes
 
@@ -68,3 +68,5 @@ Activar **Perfil → Preferencias del Diario → Confirmar consumo de comidas** 
 El aro de una comida con alimentos abre la confirmación. Se puede ajustar la hora, modificar las porciones, añadir o quitar alimentos y confirmar en una sola operación. Cerrar descarta la edición. La hora inicial es la planificada o, si falta y se configuró la hora automática, la actual de Hoy. El check permite volver a pendiente. Editar una cantidad directamente conserva el estado. Los días futuros requieren esperar a su fecha para confirmar. En el pasado se exige desbloquear y revisar antes de guardar.
 
 Las comidas pendientes mantienen su subtotal. Se excluyen del consumo diario y de la racha. El resumen pendiente muestra las kcal y al abrirlo presenta los macros. El indicador verde y el fondo verde tenue distinguen, respectivamente, una comida consumida y un día con todas sus comidas con alimentos confirmadas.
+
+Antes de la fecha todas las comidas se muestran como planificadas. Sin confirmación se contabilizan al llegar su día. Las pendientes explícitas mantienen el aro gris en el futuro, ámbar hoy y rojo en el pasado. Se pueden confirmar, corregir o borrar en fechas habilitadas. No existe un tercer estado de consumo.

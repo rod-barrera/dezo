@@ -25,6 +25,18 @@ def launch(context, url, errors):
     return page
 
 
+def enable_editing(page):
+    button(page, 'Perfil').click()
+    button(page, 'Preferencias del Diario').click()
+    for option in ('Planificar días futuros', 'Permitir corregir días anteriores'):
+        switch = page.get_by_role('switch', name=option)
+        if not switch.is_checked():
+            page.get_by_text(option, exact=True).click()
+        expect(switch).to_be_checked()
+    button(page, 'Cerrar').click()
+    button(page, 'Diario').click()
+
+
 def catalog_journey(context, url):
     """CU-01 a CU-04. Crear y usar datos desde una instalación vacía."""
     errors = []
@@ -35,6 +47,7 @@ def catalog_journey(context, url):
     def tap(name):
         button(page, name).click()
 
+    enable_editing(page)
     tap('Alimentos')
     tap('Nuevo alimento')
     dialog.get_by_label('Nombre', exact=True).fill('Plátano')
@@ -60,12 +73,25 @@ def catalog_journey(context, url):
     expect(totals).to_have_text('130')
     expect(page.locator('.diary-macro-value').first).to_have_text('2 g')
 
+    page.locator('.diary-meal-title').first.click()
+    tap('Copiar comida')
+    expect(dialog.locator('input[type=date]')).to_have_value('2026-12-19')
+    button(dialog, 'Hoy').click()
+    tap('Copiar 1 comida')
+    expect(button(dialog, 'Confirmar duplicación')).to_be_visible()
+    tap('Volver')
+    dialog.locator('input[type=date]').fill('2027-01-07')
+    tap('Copiar 1 comida')
+    expect(page.locator('.diary-date-heading time')).to_have_text('07/01')
+    tap('Abrir calendario')
+    tap('Ir a Hoy')
     tap('Copiar día')
-    dialog.get_by_role('combobox').select_option(label='Mañana')
+    expect(dialog.locator('input[type=date]')).to_have_value('2026-12-19')
     dialog.locator('.diary-copy-quantity input').fill('50')
     tap('Copiar 1 comida')
     expect(page.locator('.diary-date-heading time')).to_have_text('Mañana')
-    expect(totals).to_have_text('50')
+    expect(totals).to_have_text('0')
+    expect(page.locator('.meal-plan-summary')).to_contain_text('50 kcal')
     tap('Abrir calendario')
     tap('Ir a Hoy')
     expect(totals).to_have_text('130')
@@ -110,6 +136,7 @@ def journey(context, url):
     if summary != ['2', '1', '1', '1', '1', '2']:
         issues.append(f'Resumen incompleto del respaldo {summary}')
     tap('Restaurar respaldo')
+    enable_editing(page)
     expect(page.locator('.diary-streak-count strong')).to_have_text('1')
 
     tap('Guardadas')
@@ -184,7 +211,7 @@ def journey(context, url):
         tap('Exportar')
     exported = json.loads(download.value.path().read_text())
     data = exported['data']
-    assert exported['version'] == 20
+    assert exported['version'] == 21
     assert data['meals'][0]['entries'][0]['quantity'] == 150
     assert data['templates'][0]['entries'][0]['quantity'] == 200
     assert data['meals'][1]['entries'][0]['id'] != data['templates'][0]['entries'][0]['id']
@@ -203,7 +230,7 @@ def journey(context, url):
     tap('Perfil')
     tap('Preferencias del Diario')
     dialog.get_by_text('Confirmar consumo de comidas', exact=True).click()
-    expect(dialog.get_by_role('switch').first).to_be_checked()
+    expect(dialog.get_by_role('switch', name='Confirmar consumo de comidas')).to_be_checked()
     tap('Cerrar')
     tap('Diario')
     totals = page.locator('.diary-energy-total strong')
@@ -220,7 +247,7 @@ def journey(context, url):
     expect(totals).to_have_text('120')
     expect(page.locator('.diary-streak-count strong')).to_have_text('2')
     tap('Copiar día')
-    dialog.get_by_role('combobox').select_option(label='Mañana')
+    expect(dialog.locator('input[type=date]')).to_have_value('2026-12-19')
     tap('Copiar 1 comida')
     expect(page.locator('.diary-date-heading time')).to_have_text('Mañana')
     expect(totals).to_have_text('0')

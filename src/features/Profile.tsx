@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppDialog } from './AppDialog'
-import { ProfileItem } from './ProfileMenu'
+import { planningEnabled, supplementsEnabled } from '../preferences'
+import { ProfileItem, Preference } from './ProfileMenu'
 import { Download, Upload, SlidersHorizontal, ChartNoAxesColumn, HardDrive } from 'lucide-react'
 import { formatNumberInput, NUTRIENT_FIELDS, parseNumber } from '../model'
 import type { AppData, DiaryPreferences, NutrientKey, NutrientLimit, UpdateData } from '../model'
@@ -18,13 +19,21 @@ interface ProfileProps {
 }
 
 const INDICATORS = NUTRIENT_FIELDS.filter(({ key }) => !['calories', 'protein', 'carbs', 'fat'].includes(key))
-const DIARY_OPTIONS = [
-  { key: 'confirmMeals', label: 'Confirmar consumo de comidas', defaultValue: false },
-  { key: 'mealsExpanded', label: 'Comidas desplegadas por defecto', defaultValue: false },
-  { key: 'macroDecimals', label: 'Mostrar decimales en macros', defaultValue: false },
-  { key: 'mealTime', label: 'Hora automática en comidas', defaultValue: false },
-  { key: 'supplementTime', label: 'Hora automática en suplementos', defaultValue: false },
-  { key: 'lockUsedFoods', label: 'Bloquear fichas usadas en días anteriores', defaultValue: true },
+const groups = [
+  ['Planificación y edición', [
+    ['correctPast','Permitir corregir días anteriores'],
+    ['planFuture','Planificar días futuros'],
+    ['confirmMeals','Confirmar consumo de comidas'],
+  ]],
+  ['Visualización', [
+    ['mealsExpanded','Comidas desplegadas por defecto'],
+    ['macroDecimals','Mostrar decimales en macros'],
+  ]],
+  ['Registro automático', [
+    ['mealTime','Hora automática en comidas'],
+    ['supplementTime','Hora automática en suplementos'],
+  ]],
+  ['Protección', [['lockUsedFoods','Bloquear fichas usadas en días anteriores']]],
 ] as const
 
 function IndicatorEditor({ indicator, limit, update, onClose }: {
@@ -107,16 +116,12 @@ export function Profile({ data, update, today, onExport, onRestore }: ProfilePro
         <h2>Configuración</h2>
         <div className="profile-menu">
           <ProfileItem title="Preferencias del Diario" icon={SlidersHorizontal}>
-            <div>
-              <p className="muted goals-note">Con la confirmación activa, las comidas nuevas y futuras quedan pendientes hasta que las marques en el Diario. Desactivarla conserva las pendientes.</p>
-              {DIARY_OPTIONS.map(({ key, label, defaultValue }) => (
-                <label className="profile-preference" key={key}>
-                  <span>{label}</span>
-                  <input className="visually-hidden" type="checkbox" role="switch" checked={data.diaryPreferences?.[key] ?? defaultValue} onChange={(event) => setDiaryPreference(key, event.target.checked)} />
-                  <span className="profile-switch-track" aria-hidden="true" />
-                </label>
-              ))}
-            </div>
+            {groups.map(([heading, options]) => <div key={heading} className="preference-group">
+              <h3>{heading}</h3>
+              {options.map(([key,label]) => key === 'supplementTime' && !supplementsEnabled(data) ? null :
+                <Preference key={key} label={label} checked={key === 'planFuture' ? planningEnabled(data,today) : data.diaryPreferences?.[key] ?? (key === 'lockUsedFoods')}
+                  onChange={enabled => setDiaryPreference(key,enabled)} />)}
+            </div>)}
           </ProfileItem>
           <ProfileItem title="Indicadores nutricionales" icon={ChartNoAxesColumn}>
             <p className="muted goals-note">Elige los nutrientes que quieres seguir y configura un mínimo o máximo diario si lo necesitas.</p>

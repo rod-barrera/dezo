@@ -4,17 +4,17 @@ Una **programación habitual** se aplica desde una fecha a las siguientes. Un **
 
 ### MET-001 Modos y validación
 
-En **Perfil → Calorías y macros**, elegir el tipo de meta antes de completar sus campos.
+En **Perfil → Calorías y macros**, activar **Usar metas nutricionales** y elegir la vigencia y el modo.
 
 | Modo | Datos que pide Perfil | Efecto habitual en el Diario |
 | --- | --- | --- |
 | Meta única | Un conjunto de metas | Se usa cada día con la etiqueta **Meta única**. |
 | Metas por tipo de día | Un conjunto para Entreno y otro para Descanso | Cada fecha toma el conjunto correspondiente a su tipo. Una fecha sin tipo queda sin meta habitual. |
-| Sin meta | Ningún conjunto | Se muestra el consumo. Siguen vigentes los ajustes puntuales. |
+| Desactivado | Ningún conjunto | Se muestra el consumo y se conservan ocultos los ajustes. |
 
 Cada conjunto exige kcal mayores que cero. Proteínas, carbohidratos y grasas se expresan en gramos, admiten cero y son opcionales por separado. Se acepta coma o punto decimal. Los macros nuevos o modificados admiten hasta dos decimales. Preservar un valor heredado con más precisión si se dejó intacto. Un macro vacío queda ausente y se muestra como una raya en la tabla de Perfil. El cero explícito se conserva y solo los objetivos positivos generan barras.
 
-Al pasar de Meta única a Metas por tipo de día, el editor propone los valores guardados en ambos conjuntos. Al pasar en sentido inverso propone los del primer conjunto disponible. Elegir un modo vuelve a preparar los campos desde los valores guardados. Dos conjuntos iguales pueden seguir perteneciendo al modo por tipo de día.
+La tabla muestra los valores de la fecha elegida. El lápiz de cada columna abre sus cuatro campos. Una pareja nueva se guarda en conjunto al completar ambas columnas. La primera queda como borrador hasta completar la segunda. Cerrar, cambiar fecha o modo descarta ese borrador. Una vez configurada la pareja, guardar una columna mantiene los valores de la otra.
 
 ### MET-002 Vigencias y próximas programaciones
 
@@ -29,7 +29,7 @@ Por ejemplo, guardar una meta de 2.100 kcal desde el lunes y cambiar solo la pau
 
 ### MET-003 Entreno y Descanso
 
-La fila **Entreno y Descanso** aparece debajo de **Calorías y macros** si está vigente el modo por tipo de día. Al guardar la pauta se vuelve a comprobar que el modo corresponda a la fecha elegida.
+La fila **Entreno y Descanso** permanece visible y se habilita con metas por tipo de día. Su interruptor permite conservar la semana guardada al dejar de usarla. Al guardar se comprueba otra vez el modo vigente en esa fecha.
 
 | Pauta | Resultado |
 | --- | --- |
@@ -66,9 +66,9 @@ En el [ejemplo de respaldo v18](../../tests/fixtures/backups/v18.json), el 17 de
 
 ### MET-006 Pauta de suplementos
 
-La fila **Suplementos** está disponible en todos los modos nutricionales. Crear un suplemento lo incorpora inmediatamente al catálogo. Guardar la programación fija la frecuencia de cada elemento desde la fecha elegida. Las opciones son Sin programar, Semanal y Meta general, que aquí equivale a todos los días.
+La fila **Suplementos** está disponible en todos los modos nutricionales. Activar el seguimiento permite añadir y programar en un solo paso. Ver [Suplementos](SUPLEMENTOS.md).
 
-El resumen de Perfil cuenta los suplementos con al menos un día programado por semana, aunque hoy descansen. Una pauta semanal vacía figura como **Sin programar** y aporta cero al contador. Una pauta con los siete días marcados se resume como **Todos los días**. El progreso de una fecha depende de sus suplementos previstos y sus tomas según [SUP-004](SUPLEMENTOS.md).
+El resumen de Perfil cuenta los suplementos con al menos un día programado por semana, aunque hoy descansen. Una pauta semanal vacía figura como **Sin programación** y aporta cero al contador. Una pauta con los siete días marcados se resume como **Todos los días**. El progreso de una fecha depende de sus suplementos previstos y sus tomas según [SUP-004](SUPLEMENTOS.md).
 
 ## Verificación
 

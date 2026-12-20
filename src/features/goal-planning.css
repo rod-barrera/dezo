@@ -113,15 +113,20 @@
 .planning-goal-mode:has(input:checked) { background: var(--surface-raised); }
 .planning-goal-mode small { display: block; margin-top: .13rem; }
 
-.planning-nutrition-fields { display: grid; gap: .8rem; }
-.planning-nutrition-fields fieldset { min-inline-size: 0; padding: 0; margin: 0; border: 0; }
-.planning-nutrition-fields legend { padding: 0; margin-bottom: .5rem; font-weight: 650; }
-
-.planning-supplement { border-top: 1px solid var(--border); }
-.planning-supplement summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .28rem; min-height: 2.75rem; list-style: none; cursor: pointer; }
-.planning-supplement summary::-webkit-details-marker { display: none; }
-.planning-supplement summary strong { font-size: .86rem; font-weight: 570; overflow-wrap: anywhere; }
-.planning-supplement summary span { color: var(--muted); font-size: .75rem; }
-.planning-supplement[open] summary svg { rotate: 180deg; }
-.planning-supplement > .stack { gap: .35rem; padding-block-end: .42rem; }
-.planning-new-supplement.stack { gap: .35rem; }
+.nutrition-targets { min-inline-size: 0; padding: 0; margin: 0; border: 0; }
+.nutrition-targets legend { padding: 0; margin-bottom: .5rem; font-weight: 650; }
+.planning-adjustment-row span { overflow-wrap: anywhere; }
+.planning-adjustment-row small { color: var(--muted); }
+.target-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: end;
+  gap: 4px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 40px;
+  font: inherit;
+}
+.target-edit svg { color: #c7c7c7; flex: none; }

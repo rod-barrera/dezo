@@ -134,7 +134,7 @@ test('el toque de Entreno y Descanso guarda hoy y pasa por el borrador en días 
   const switchedToday = changeDiaryDayType(original, today, 'rest', false, now)
   assert.equal(goalStateForDate(switchedToday, today).goal?.targets.calories, 2200)
   assert.equal(switchedToday.dayOverrides?.[today], 'training')
-  assert.throws(() => changeDiaryDayType(original, date, 'rest', false, now), /registros de Hoy y Mañana/)
+  assert.throws(() => changeDiaryDayType(original, date, 'rest', false, now), /fecha está bloqueada/)
   assert.throws(() => changeDiaryDayType(switchedToday, today, 'rest', false, now), /cambió/)
 
   const draft = changeDiaryDayType(original, date, 'rest', true, now)
