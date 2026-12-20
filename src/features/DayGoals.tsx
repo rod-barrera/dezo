@@ -69,7 +69,7 @@ export function DayGoals({ data, date, entries, planned, state, past, editable, 
   const [switchError, setSwitchError] = useState(false)
   const nutrition = calculateNutrition(entries, data.foods)
   const pending = planned.length ? calculateNutrition(planned, data.foods).totals : undefined
-  const { goal, oneDay } = state
+  const { goal } = state
   const correctingType = drafting && data.diaryPreferences?.useNutrition !== false
     && data.diaryPreferences?.useDayType !== false && !!dayTypeAdjustment(data, date)
   const classify = correctingType || classificationEnabled(data, date)
@@ -113,8 +113,7 @@ export function DayGoals({ data, date, entries, planned, state, past, editable, 
           aria-label={`Tipo de día, ${dayTypeLabels[daySwitch.kind]}. Cambiar a ${dayTypeLabels[daySwitch.alternative]}`}
           onClick={() => void toggleDayType()} disabled={switching}>
           {dayTypeLabels[daySwitch.kind]} <ArrowRightLeft size={15} aria-hidden="true" />
-        </button> : dayKind ? <span className="muted diary-caption">{dayTypeLabels[dayKind]}</span>
-          : goal?.preset === 'daily' && <span className="muted diary-caption">{oneDay ? 'Meta del día' : 'Meta única'}</span>}
+        </button> : dayKind ? <span className="muted diary-caption">{dayTypeLabels[dayKind]}</span> : null}
       </div>
       {switchError && <p className="diary-error" role="alert">No se pudo cambiar el tipo de día. Intenta otra vez.</p>}
       <GoalMeter label="Calorías consumidas" consumed={nutrition.totals.calories} target={calorieTarget} planned={pending?.calories ?? 0} />

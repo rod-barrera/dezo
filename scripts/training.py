@@ -72,7 +72,7 @@ def journey(ctx, url):
     with page.expect_download() as download:
         tap('Exportar')
     backup = json.loads(download.value.path().read_text())
-    assert backup['version'] == 21
+    assert backup['version'] == 22
     assert backup['data']['profile']['trainingType'] == 'Fuerza'
     assert backup['data']['training']['sessions']['2026-12-18']['done']
     page.locator('input[type=file]').set_input_files(download.value.path())

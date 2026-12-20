@@ -17,5 +17,7 @@ Este registro documenta criterios vigentes y su contexto. Las referencias histó
 | DEC-011 | Permitir planificar antes de comer sin sumar consumo anticipado. | Confirmación opcional, estado por comida y respaldo v19. Desactivar la opción conserva los pendientes para evitar contabilizarlos por accidente. | COM-007, PER-003, RAC-001, DIA-003 |
 | DEC-012 | Contar entrenamientos reales sin penalizar descansos programados. | Cierre explícito por fecha, rutina por vigencia y racha independiente de las metas nutricionales. Respaldo conjunto v20. | ENT-001 a ENT-004 |
 | DEC-013 | Empezar con registro directo y descubrir las funciones desde Perfil. | Interruptores independientes. Conservar datos al apagar, respetar usos previos, verificar permisos al guardar y confirmar duplicaciones en origen. | PER-006, DIA-002, COM-005, RES-002 |
+| DEC-014 | Recalcular metas solo con consentimiento. | Guardar fórmula, peso de referencia y gramos. Nueva vigencia desde Hoy. | MET-007, MET-008, RES-002 |
+| DEC-015 | Reducir controles y conservar el registro esencial. | Horas independientes y Guardadas opcional. Mantener macros, racha y barras, así como los campos del etiquetado chileno. | PER-007, COM-006, DIA-004 |
 
 Para decidir sobre otro lenguaje, evaluar primero [requisitos y compatibilidad](../reconstruccion/RECONSTRUCCION.md). Las opciones de tecnología y precio siguen abiertas.

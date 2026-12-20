@@ -1,3 +1,4 @@
+import { validFormula } from './macroGoals.ts'
 import { retainPlanning } from './preferences.ts';
 import { trainingSchema } from './training.ts';
 import { z } from "zod";
@@ -187,12 +188,30 @@ const v19Schema = v18Schema.safeExtend({
   diaryPreferences: v18Schema.shape.diaryPreferences.unwrap().extend({ confirmMeals: z.boolean().optional() }).optional(),
 });
 const v20Schema = v19Schema.safeExtend({ training: trainingSchema.optional() });
-const snapshotSchema = v20Schema.safeExtend({
+const v21Schema = v20Schema.safeExtend({
   diaryPreferences: v20Schema.shape.diaryPreferences.unwrap().extend({
     correctPast: z.boolean().optional(), planFuture: z.boolean().optional(),
     useNutrition: z.boolean().optional(), useDayType: z.boolean().optional(), trackSupplements: z.boolean().optional(),
   }).optional(),
 });
+const calculation = z.union([amount, z.literal('remaining')]).optional()
+const configuredTargets = targets.extend({
+  formula: z.strictObject({ weight: amount.gt(0).optional(), protein: calculation, carbs: calculation, fat: calculation }).optional(),
+}).refine(validFormula, { message: 'La fórmula y los gramos de la meta no coinciden.' })
+const configuredRule = z.discriminatedUnion('mode', [
+  z.strictObject({ mode: z.literal('daily'), targets: configuredTargets }),
+  z.strictObject({ mode: z.literal('by-day'), presets: z.strictObject({ training: configuredTargets, rest: configuredTargets }) }),
+])
+const configuredPlan = goalPlan.extend({ nutrition: configuredRule.nullable().optional() })
+const snapshotSchema = v21Schema.safeExtend({
+  goalPlans: z.record(date, z.union([configuredPlan, z.strictObject({
+    changes: configuredPlan.partial().refine(changes => Object.values(changes).some(value => value !== undefined)),
+  })])).optional(),
+  nutritionByDate: z.record(date, configuredTargets).optional(),
+  diaryPreferences: v21Schema.shape.diaryPreferences.unwrap().extend({
+    showMealTime: z.boolean().optional(), showSupplementTime: z.boolean().optional(), showSaved: z.boolean().optional(),
+  }).optional(),
+})
 const legacyCalories = z.record(date, amount.gt(0));
 
 export function migrateDiaryState(value: unknown): unknown {
@@ -222,7 +241,7 @@ const backupFields = z.strictObject({
   app: z.literal("dezo"),
   exportedAt: z.iso.datetime(),
 });
-const backupVersion = 21;
+const backupVersion = 22;
 export const currentBackupSchema = backupFields.extend({ version: z.literal(backupVersion), data: snapshotSchema });
 
 // Keep the original validation boundary for each file version, even when two
@@ -246,6 +265,7 @@ const backupSchema = z.discriminatedUnion("version", [
   backupFields.extend({ version: z.literal(18), data: v18Schema }),
   backupFields.extend({ version: z.literal(19), data: v19Schema }),
   backupFields.extend({ version: z.literal(20), data: v20Schema }),
+  backupFields.extend({ version: z.literal(21), data: v21Schema }),
   currentBackupSchema,
 ]);
 

@@ -1,5 +1,11 @@
 # Cálculos de Alimentación
 
+## Cálculo de metas
+
+Los factores de planificación son 4 kcal por gramo de proteínas o carbohidratos y 9 kcal por gramo de grasa. El consumo registrado sigue usando las kcal de cada ficha. Resolver primero los g/kg a gramos con dos decimales. Restar el aporte de ambos macros conocidos a las kcal objetivo y dividir el saldo por el factor del macro restante. Redondear el resultado a centésimas. Un saldo cero es válido.
+
+Ejemplo de control para [MET-007](../funcionalidad/METAS.md). A 75 kg y 2.000 kcal, 1,6 g/kg de proteína y 0,8 g/kg de grasa producen 120 y 60 g. Quedan (2.000 − 480 − 540) / 4 = 245 g de carbohidratos. Al recalcular con 80 kg se obtienen 128, 64 y 228 g. [Pruebas](../../tests/macroGoals.test.ts).
+
 Esta guía describe las operaciones que debe reproducir otra implementación. Los datos de entrada son las fichas, las porciones, las fechas civiles y la configuración guardada. Se vuelven a calcular los resultados al cambiar esos datos. El [modelo de datos](MODELO_DE_DATOS.md) define las unidades y los campos.
 
 ## Aportes y subtotales

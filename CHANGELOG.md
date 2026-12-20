@@ -1,5 +1,14 @@
 # Cambios de Dezo
 
+## 20 de diciembre de 2026 · Metas por peso, horarios y Guardadas
+
+- El selector horizontal permite combinar gramos, g/kg del peso de Perfil y un macro calculado con las kcal restantes. Funciona en Meta única, Entreno, Descanso y ajustes puntuales. En una corrección pasada se guarda el resultado en gramos.
+- Cambiar el peso permite conservar la referencia anterior o recalcular desde Hoy. Se preservan los días anteriores y las metas fijas.
+- Diario reserva la etiqueta del resumen para Entreno y Descanso. Los subtotales, la racha, las barras con meta, el cálculo del consumo y los campos de las fichas se mantienen.
+- Perfil agrupa preferencias por función. El registro de horas de comidas y suplementos es independiente. Cada uno permite sugerir la hora actual. Ocultarlos conserva los registros.
+- Guardadas tiene tarjetas plegables, acciones desde el nombre y un botón de uso al desplegar. Se puede ocultar la pestaña y recuperar las plantillas desde Preferencias.
+- El respaldo v22 incluye preferencias y fórmulas. Permite importar archivos de v1 a v22. Ver [reglas](docs/funcionalidad/METAS.md), [migraciones](docs/arquitectura/MIGRACIONES.md), [decisiones](docs/decisiones/README.md) y [trazabilidad](docs/calidad/TRAZABILIDAD.md).
+
 ## 20 de diciembre de 2026 · Diario configurable
 
 - Perfil permite activar las metas nutricionales, Entreno y Descanso y los suplementos por separado. La tabla compara ambas metas y cada lápiz abre una columna. El tipo de entrenamiento pasa a Entrenamiento → Perfil.

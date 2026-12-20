@@ -1,8 +1,8 @@
 # Modelo de datos de Alimentación
 
-El archivo de intercambio es un objeto JSON con cuatro propiedades obligatorias. `app` vale `"dezo"`, `version` es el número `21`, `exportedAt` es un instante ISO 8601 en UTC terminado en `Z` y `data` contiene el estado completo. El [esquema v21](../reconstruccion/respaldo-v21.schema.json) describe su estructura. Los controles de referencias, unicidad, fechas y otras relaciones entre campos se aplican además del esquema.
+El archivo de intercambio es un objeto JSON con cuatro propiedades obligatorias. `app` vale `"dezo"`, `version` es el número `22`, `exportedAt` es un instante ISO 8601 en UTC terminado en `Z` y `data` contiene el estado completo. El [esquema v22](../reconstruccion/respaldo-v22.schema.json) describe su estructura. Los controles de referencias, unicidad, fechas y otras relaciones entre campos se aplican además del esquema.
 
-[Ejemplo completo v21](../../tests/fixtures/backups/v21.json) · [Definiciones del dominio](../../src/model.ts) · [Validación efectiva](../../src/backup.ts) · [Migraciones](MIGRACIONES.md)
+[Ejemplo completo v22](../../tests/fixtures/backups/v22.json) · [Definiciones del dominio](../../src/model.ts) · [Validación efectiva](../../src/backup.ts) · [Migraciones](MIGRACIONES.md)
 
 ## Entrenamiento opcional
 
@@ -60,6 +60,8 @@ Valores por 100 g o 100 ml de producto. Un campo ausente significa dato desconoc
 
 Una meta completa contiene `calories` positivas y, opcionalmente, `protein`, `carbs` y `fat` en gramos. Una regla nutricional tiene modo `daily` con `targets` o modo `by-day` con dos metas en `presets.training` y `presets.rest`.
 
+En v22 los objetivos de `goalPlans` y `nutritionByDate` pueden incluir `formula`. Guardar en cada clave de macro el coeficiente numérico para g/kg o el literal `remaining` para el saldo. Omitir las claves fijas. El campo `formula.weight` guarda el peso en kg solo si hay multiplicadores. Validar que los gramos resueltos coincidan al recalcular. Sin fórmula todos los campos presentes son fijos. Las correcciones de una fecha pasada conservan su formato numérico.
+
 | Campo | Significado |
 |---|---|
 | `goalPresets` | Metas heredadas para `training` y `rest`. Cada valor puede ser `null`. |
@@ -80,4 +82,5 @@ El plan completo contiene `dayType` (pauta de tipo de día o `null`), `nutrition
 - `currentWeightKg` contiene un número positivo o `null`. En `profile` son opcionales `name`, `heightCm` positiva, `objective` (`deficit`, `maintenance`, `surplus`) y `trainingType` (`Fuerza`, `Resistencia`, `Mixto`, `Otro`, `Sin entrenamiento`).
 - `diaryPreferences` contiene booleanos opcionales. Por defecto `lockUsedFoods` está activo y `confirmMeals`, `mealTime`, `supplementTime`, `mealsExpanded` y `macroDecimals` están desactivados.
 - Desde v21, `useNutrition`, `useDayType`, `trackSupplements`, `correctPast` y `planFuture` son booleanos opcionales en ese objeto. Véase [migración de preferencias](MIGRACIONES.md).
+- v22 añade `showMealTime`, `showSupplementTime` y `showSaved` como booleanos opcionales en `diaryPreferences`. Las preferencias de sugerencia automática mantienen sus claves.
 - `trackedNutrients` enumera claves del diccionario sin repetir. `nutrientLimits` admite límites opcionales `min` y `max` por nutriente en su unidad. Si ambos están presentes, el mínimo debe ser menor o igual al máximo. Los límites pueden sobrevivir al desactivar un indicador.

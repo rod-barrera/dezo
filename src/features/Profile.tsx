@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppDialog } from './AppDialog'
-import { planningEnabled, supplementsEnabled } from '../preferences'
+import { mealHours, supplementHours, planningEnabled, supplementsEnabled } from '../preferences'
 import { ProfileItem, Preference } from './ProfileMenu'
 import { Download, Upload, SlidersHorizontal, ChartNoAxesColumn, HardDrive } from 'lucide-react'
 import { formatNumberInput, NUTRIENT_FIELDS, parseNumber } from '../model'
@@ -20,18 +20,23 @@ interface ProfileProps {
 
 const INDICATORS = NUTRIENT_FIELDS.filter(({ key }) => !['calories', 'protein', 'carbs', 'fat'].includes(key))
 const groups = [
-  ['Planificación y edición', [
-    ['correctPast','Permitir corregir días anteriores'],
-    ['planFuture','Planificar días futuros'],
-    ['confirmMeals','Confirmar consumo de comidas'],
-  ]],
   ['Visualización', [
-    ['mealsExpanded','Comidas desplegadas por defecto'],
     ['macroDecimals','Mostrar decimales en macros'],
+    ['mealsExpanded','Comidas desplegadas por defecto'],
+    ['showSaved','Mostrar Guardadas en la navegación'],
   ]],
-  ['Registro automático', [
-    ['mealTime','Hora automática en comidas'],
-    ['supplementTime','Hora automática en suplementos'],
+  ['Registro de comidas', [
+    ['confirmMeals','Confirmar consumo de comidas'],
+    ['showMealTime','Registrar hora de las comidas'],
+    ['mealTime','Usar hora actual automáticamente'],
+  ]],
+  ['Registro de suplementos', [
+    ['showSupplementTime','Registrar hora de los suplementos'],
+    ['supplementTime','Usar hora actual automáticamente'],
+  ]],
+  ['Planificación y edición', [
+    ['planFuture','Planificar días futuros'],
+    ['correctPast','Permitir corregir días anteriores'],
   ]],
   ['Protección', [['lockUsedFoods','Bloquear fichas usadas en días anteriores']]],
 ] as const
@@ -88,6 +93,11 @@ export function Profile({ data, update, today, onExport, onRestore }: ProfilePro
   const [editingIndicator, setEditingIndicator] = useState<NutrientKey | null>(null)
   const upload = useRef<HTMLInputElement>(null)
 
+  const checked: DiaryPreferences = {
+    lockUsedFoods: true, showSaved: true, ...data.diaryPreferences,
+    planFuture: planningEnabled(data, today), showMealTime: mealHours(data), showSupplementTime: supplementHours(data),
+  }
+
   function setDiaryPreference(key: keyof DiaryPreferences, enabled: boolean) {
     void update((current) => ({
       ...current,
@@ -116,12 +126,17 @@ export function Profile({ data, update, today, onExport, onRestore }: ProfilePro
         <h2>Configuración</h2>
         <div className="profile-menu">
           <ProfileItem title="Preferencias del Diario" icon={SlidersHorizontal}>
-            {groups.map(([heading, options]) => <div key={heading} className="preference-group">
-              <h3>{heading}</h3>
-              {options.map(([key,label]) => key === 'supplementTime' && !supplementsEnabled(data) ? null :
-                <Preference key={key} label={label} checked={key === 'planFuture' ? planningEnabled(data,today) : data.diaryPreferences?.[key] ?? (key === 'lockUsedFoods')}
-                  onChange={enabled => setDiaryPreference(key,enabled)} />)}
-            </div>)}
+            {groups.map(([heading, options]) => heading === 'Registro de suplementos' && !supplementsEnabled(data) ? null :
+              <section key={heading} className="preference-group" aria-label={heading}>
+                <h3>{heading}</h3>
+                {options.map(([key,label]) => {
+                  const automatic = key === 'mealTime' || key === 'supplementTime'
+                  if ((key === 'mealTime' && !checked.showMealTime) || (key === 'supplementTime' && !checked.showSupplementTime)) return null
+                  return <div key={key} className={automatic ? 'preference-child' : undefined}>
+                    <Preference label={label} checked={!!checked[key]} onChange={enabled => setDiaryPreference(key,enabled)} />
+                  </div>
+                })}
+              </section>)}
           </ProfileItem>
           <ProfileItem title="Indicadores nutricionales" icon={ChartNoAxesColumn}>
             <p className="muted goals-note">Elige los nutrientes que quieres seguir y configura un mínimo o máximo diario si lo necesitas.</p>

@@ -93,6 +93,7 @@ svg { flex-shrink: 0; }
   pointer-events: none;
 }
 
+.app-nav-items:has(> :last-child:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .app-nav-items {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

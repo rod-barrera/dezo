@@ -1,6 +1,8 @@
 # Componentes de Alimentación
 
-En Perfil las filas de Metas muestran el estado a la derecha. Hasta 370 px todos los estados pasan bajo el nombre de la fila. El candado indica un requisito pendiente. La tabla de kcal y macros usa un lápiz gris claro en cada encabezado editable. Preferencias agrupa planificación y edición, visualización, registro automático y protección.
+En Perfil las filas de Metas muestran el estado a la derecha. Hasta 370 px todos los estados pasan bajo el nombre de la fila. El candado indica un requisito pendiente. La tabla de kcal y macros usa un lápiz gris claro en cada encabezado editable. Preferencias agrupa visualización, registro de comidas y suplementos, planificación y edición y protección.
+
+La edición nutricional usa una fila por macro y muestra una sola línea de opciones horizontales con subrayado verde al tocar el macro. Los gramos calculados y el peso de referencia aparecen en gris.
 
 Estas medidas complementan el [sistema visual](SISTEMA_VISUAL.md). Las reglas de negocio se detallan en la documentación de cada área. Las [capturas](REFERENCIAS_VISUALES.md) permiten comprobar el resultado en contexto.
 
@@ -45,7 +47,7 @@ Con el candado abierto aparece **Día desbloqueado** centrado entre dos líneas.
 ## Otras pestañas
 
 - **Alimentos** agrupa fichas activas en una lista con separadores. Nombre, candado si corresponde, marca y base a la izquierda, kcal y flecha a la derecha. Debajo va una fila con las tres cifras. El botón superior de alta mide 44 × 44 px. Los archivados se agrupan aparte.
-- **Guardadas** incluye el botón de alta y una tarjeta por plantilla con nombre, filas, subtotal y acciones de usar, editar y borrar. Las acciones pueden fluir a otra línea.
+- **Guardadas** comparte tarjetas y separadores con Diario. El + está en la cabecera. El nombre abre las acciones y la flecha descubre la lista y Usar comida.
 - **Perfil** usa una tarjeta personal de cabecera con inicial y dos grupos de filas con icono y flecha. **Metas** admite subtítulos de varias líneas. **Configuración** agrupa preferencias, indicadores y respaldos.
 
 ## Formularios y cuadros

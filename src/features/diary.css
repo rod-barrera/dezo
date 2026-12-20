@@ -1,10 +1,12 @@
-.diary-view {
+.diary-view, .diary-meals {
   --diary-logged: #79cfa0;
   --diary-card-inset: .875rem;
   --diary-card-column-gap: .625rem;
   --diary-card-chevron-size: 1.125rem;
   --diary-card-status-size: .9375rem;
   --diary-card-status-width: 1.25rem;
+}
+.diary-view {
   flex: 1;
   align-content: start;
   padding-bottom: calc(6rem + env(safe-area-inset-bottom));

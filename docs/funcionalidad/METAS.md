@@ -8,7 +8,7 @@ En **Perfil → Calorías y macros**, activar **Usar metas nutricionales** y ele
 
 | Modo | Datos que pide Perfil | Efecto habitual en el Diario |
 | --- | --- | --- |
-| Meta única | Un conjunto de metas | Se usa cada día con la etiqueta **Meta única**. |
+| Meta única | Un conjunto de metas | Cada día muestra los valores sin etiqueta adicional. |
 | Metas por tipo de día | Un conjunto para Entreno y otro para Descanso | Cada fecha toma el conjunto correspondiente a su tipo. Una fecha sin tipo queda sin meta habitual. |
 | Desactivado | Ningún conjunto | Se muestra el consumo y se conservan ocultos los ajustes. |
 
@@ -69,6 +69,20 @@ En el [ejemplo de respaldo v18](../../tests/fixtures/backups/v18.json), el 17 de
 La fila **Suplementos** está disponible en todos los modos nutricionales. Activar el seguimiento permite añadir y programar en un solo paso. Ver [Suplementos](SUPLEMENTOS.md).
 
 El resumen de Perfil cuenta los suplementos con al menos un día programado por semana, aunque hoy descansen. Una pauta semanal vacía figura como **Sin programación** y aporta cero al contador. Una pauta con los siete días marcados se resume como **Todos los días**. El progreso de una fecha depende de sus suplementos previstos y sus tomas según [SUP-004](SUPLEMENTOS.md).
+
+### MET-007 Gramos, g/kg y Restante
+
+Tocar el nombre, el valor o la unidad de un macro abre su selector horizontal. Solo se despliega uno a la vez. Las tres modalidades están disponibles por separado para proteínas, carbohidratos y grasas.
+
+- **Gramos** es la opción inicial. Acepta un valor fijo, incluido cero. Vacío permite omitir ese objetivo.
+- **g/kg** multiplica un coeficiente elegido por el usuario por el peso de referencia. Si falta el peso, se solicita completarlo desde Perfil. Se muestra la equivalencia en gramos. Al cambiar de gramos a g/kg se pide el coeficiente para evitar interpretar una cantidad de gramos como un multiplicador.
+- **Restante** exige kcal positivas y los otros dos macros completos. Se puede asignar a un único macro. Se inhabilita en los demás mientras esté en uso. La equivalencia se recalcula en vivo. El exceso de calorías genera una advertencia y bloquea el cálculo de un restante negativo. Sin restante se puede guardar tras la advertencia.
+
+Aplicar en Meta única, ambas columnas, Solo hoy y Solo mañana. Una corrección pasada parte de los gramos históricos y guarda exclusivamente el resultado por campo después de la revisión. Dejar en blanco o pulsar Usar habitual mantiene la lógica de restablecimiento. [Cálculos](../arquitectura/CALCULOS.md).
+
+### MET-008 Cambios de peso
+
+Al guardar un peso distinto en Perfil con metas afectadas, ofrecer conservar las metas o recalcular. Si se conserva, cada meta sigue usando el peso con que se guardó. Si se acepta, actualizar la programación vigente desde Hoy, las siguientes vigencias nutricionales y los objetivos puntuales desde Hoy en una única operación. Conservar la otra columna si es fija, los días anteriores y las secciones independientes. Si algún restante resultaría negativo, permitir guardar el perfil sin recalcular. Quitar el peso conserva las metas guardadas.
 
 ## Verificación
 

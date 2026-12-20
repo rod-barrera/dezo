@@ -11,7 +11,7 @@ function sample(file: string): string {
 test('RES-001 conserva el archivo v18, la identidad de las fichas, ceros, nulos y pautas vacías', () => {
   const text = sample('v18')
   const restored = backup.readBackup(text)
-  assert.deepEqual(restored, { ...JSON.parse(text), version: 21 })
+  assert.deepEqual(restored, { ...JSON.parse(text), version: 22 })
   const exported = backup.createBackup(restored.data, new Date(restored.exportedAt))
   assert.deepEqual(exported, restored)
   const { foods, meals, templates } = restored.data
@@ -20,12 +20,12 @@ test('RES-001 conserva el archivo v18, la identidad de las fichas, ceros, nulos 
   assert.deepEqual(goalStateForDate(restored.data, '2026-12-17').goal?.targets, { calories: 1850, protein: 120, fat: 0 })
 })
 
-test('RES-002 las versiones 1 a 21 se importan y se vuelven a exportar en v21', () => {
-  for (let version = 1; version <= 21; version++) {
+test('RES-002 las versiones 1 a 22 se importan y se vuelven a exportar en v22', () => {
+  for (let version = 1; version <= 22; version++) {
     const restored = backup.readBackup(JSON.stringify({
       app: 'dezo', exportedAt: '2026-12-18T00:00:00.000Z', version, data: emptyData(),
     }))
-    assert.equal(restored.version, 21)
+    assert.equal(restored.version, 22)
     assert.deepEqual(backup.createBackup(restored.data, new Date(restored.exportedAt)), restored)
   }
   for (const name of ['v01', 'v13']) {
@@ -90,7 +90,7 @@ test('COM-007 el respaldo v19 conserva la opción y las comidas pendientes', () 
   const file = backup.readBackup(sample('v19'))
   assert.equal(file.data.diaryPreferences?.confirmMeals, true)
   assert.equal(file.data.meals[0].pending, true)
-  assert.deepEqual(backup.createBackup(file.data, new Date(file.exportedAt)), { ...JSON.parse(sample('v19')), version: 21 })
+  assert.deepEqual(backup.createBackup(file.data, new Date(file.exportedAt)), { ...JSON.parse(sample('v19')), version: 22 })
   assert.throws(() => backup.readBackup(JSON.stringify({ ...file, version: 18 })))
   assert.throws(() => backup.readBackup(sample('v19').replace('"pending": true', '"pending": "sí"')))
   assert.equal(backup.readBackup(sample('v18')).data.meals[0].pending, undefined)

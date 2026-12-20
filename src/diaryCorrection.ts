@@ -3,7 +3,7 @@ import {
   GOAL_TARGET_FIELDS, withDayTypeAdjustment, withNutritionOverrides, withNutritionTarget,
   type AppData, type DiaryChange, type GoalKind, type Meal, type MealEntry, type SupplementIntake,
 } from './model.ts'
-import { requireDiaryAccess } from './preferences.ts'
+import { mealHours, supplementHours, requireDiaryAccess } from './preferences.ts'
 import { foodLabel, mealLabel, mealsForDate } from './meals.ts'
 import { scheduledSupplements, withSupplementScheduleForDate } from './supplements.ts'
 
@@ -74,7 +74,7 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
   const oldGoal = oldState.goal?.targets
   const newGoal = newState.goal?.targets
   function origin(data: AppData) {
-    return data.nutritionByDate?.[date] ? 'Meta del día' : programmedNutritionTargets(data, date) ? 'Meta programada' : 'Sin meta'
+    return data.nutritionByDate?.[date] ? 'Ajuste por fecha' : programmedNutritionTargets(data, date) ? 'Meta programada' : 'Sin meta'
   }
   add('Origen de la meta', origin(original), origin(draft))
   for (const { key, label, unit } of GOAL_TARGET_FIELDS) {
@@ -102,7 +102,7 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
     return entry ? `${formatNumberInput(entry.quantity)} ${entry.unit}` : null
   }
   function mealDescription(meal: Meal) {
-    return [meal.name || 'Sin nombre', ...(meal.pending ? ['Pendiente'] : []), meal.time || 'Sin hora', ...meal.entries.map((entry) => `${foodName(entry)} · ${quantity(entry)}`)].join('\n')
+    return [meal.name || 'Sin nombre', ...(meal.pending ? ['Pendiente'] : []), ...(mealHours(draft) ? [meal.time || 'Sin hora'] : []), ...meal.entries.map((entry) => `${foodName(entry)} · ${quantity(entry)}`)].join('\n')
   }
   const beforeMeals = mealsForDate(original.meals, date)
   const afterMeals = mealsForDate(draft.meals, date)
@@ -135,7 +135,7 @@ export function reviewDiaryCorrection(original: AppData, draft: AppData, date: s
 
   const supplementNames = new Map(draft.supplements?.catalog.map(({ id, name }) => [id, name]))
   function intakeValue(intake?: SupplementIntake) {
-    return intake ? intake.time ?? 'Sin hora' : null
+    return intake ? (supplementHours(draft) ? intake.time ?? 'Sin hora' : 'Registrada') : null
   }
   forEachPair(byDate(original.supplements?.intakes ?? [], date), byDate(draft.supplements?.intakes ?? [], date), (before, after) => {
     const name = supplementNames.get((before ?? after!).supplementId) ?? 'Suplemento'

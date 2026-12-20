@@ -4,12 +4,13 @@ import { Preference, NutritionObjective, ProfileItem } from './ProfileMenu'
 import { Target, Dumbbell, Pill, CalendarClock, Pencil, ChevronRight, Plus } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { dayTypeAdjustment, formatNumber, formatNumberInput, goalStateForDate, habitualDayType, isCivilDate, isNutritionAdjustmentDate, parseMacroNumber, parseNumber, programmedNutritionTargets, searchableName, setDayTypeAdjustment, setGoalPlan, setNutritionForDate, GOAL_TARGET_FIELDS, WEEKDAYS } from '../model'
-import type { AppData, DaySchedule, GoalKind, GoalPlan, GoalRule, GoalTargets, Supplement, UpdateData, Weekday } from '../model'
+import { dayTypeAdjustment, formatNumber, goalStateForDate, habitualDayType, isCivilDate, isNutritionAdjustmentDate, programmedNutritionTargets, searchableName, setDayTypeAdjustment, setGoalPlan, setNutritionForDate, GOAL_TARGET_FIELDS, WEEKDAYS } from '../model'
+import type { AppData, ConfiguredTargets, DaySchedule, GoalKind, GoalPlan, GoalRule, Supplement, UpdateData, Weekday } from '../model'
 import { addSupplementToCatalog } from '../supplements'
 import { civilDateAsUTC, shiftCivilDate } from '../calendar'
 import { AppDialog } from './AppDialog'
-import { NutritionTargetField } from './NutritionTargetField'
+import { calculateGoal, makeDraft } from '../macroGoals'
+import { MacroInputs } from './MacroInputs'
 import './goal-planning.css'
 
 const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -19,7 +20,6 @@ const adjustmentDate = new Intl.DateTimeFormat('es-CL', { weekday: 'short', day:
 const singleGoalLabel = 'Meta única'
 const dayTypeLabels = { training: 'Entreno', rest: 'Descanso' }
 const fields = GOAL_TARGET_FIELDS
-const macroFields = fields.slice(1)
 
 type PlanningProps = { data: AppData; update: UpdateData; today: string }
 type PlanningSection = keyof GoalPlan
@@ -29,9 +29,8 @@ const sectionNames: Record<PlanningSection, string> = { dayType: 'Entreno', nutr
 const sectionOrder = ['nutrition', 'dayType', 'supplements'] as const
 type NutritionMode = GoalRule['mode']
 type NutritionTiming = 'today' | 'tomorrow'
-type Profile = { label: string; targets?: Partial<GoalTargets> | null }
-type NutritionDraft = Record<keyof GoalTargets, string>
-type PlanningChange = { changes: Partial<GoalPlan> } | { nutritionForDate: GoalTargets | null }
+type Profile = { label: string; targets?: Partial<ConfiguredTargets> | null }
+type PlanningChange = { changes: Partial<GoalPlan> } | { nutritionForDate: ConfiguredTargets | null }
 const oneDayTiming = [
   { value: 'today', label: 'Solo hoy' },
   { value: 'tomorrow', label: 'Solo mañana' },
@@ -91,24 +90,6 @@ function supplementScheduleSummary(schedule?: DaySchedule<true>) {
   const end = selected[selected.length - 1]
   return selected.length > 2 && end - selected[0] + 1 === selected.length
     ? `${shortDays[selected[0]]} a ${shortDays[end]}` : selected.map((index) => shortDays[index]).join(' · ')
-}
-
-function makeNutritionDraft(targets?: Profile['targets']): NutritionDraft {
-  const value = (key: keyof GoalTargets) => targets?.[key] === undefined ? '' : formatNumberInput(targets[key])
-  return { calories: value('calories'), protein: value('protein'), carbs: value('carbs'), fat: value('fat') }
-}
-
-function readNutrition(draft: NutritionDraft, previous?: Profile['targets']): GoalTargets | undefined {
-  const calories = parseNumber(draft.calories)
-  if (calories === null || calories <= 0) return
-  const targets: GoalTargets = { calories }
-  for (const { key } of macroFields) {
-    if (!draft[key].trim()) continue
-    const amount = parseMacroNumber(draft[key], previous?.[key])
-    if (amount === null) return
-    targets[key] = amount
-  }
-  return targets
 }
 
 function AdjustmentList({ entries, label, onOpen }: {
@@ -451,7 +432,7 @@ function TargetTable({ data, update, date }: Pick<PlanningProps, 'data' | 'updat
     ? [profiles.length === 1 ? profiles[0] : { label: singleGoalLabel }]
     : profiles.length === 2 ? profiles : [{ label: 'Entreno' }, { label: 'Descanso' }])
 
-  async function save(i: number, targets: GoalTargets) {
+  async function save(i: number, targets: ConfiguredTargets) {
     const next = shown.map((item, n) => n === i ? { ...item, targets } : item)
     if (next.some(p => !p.targets?.calories)) {
       setStaged(next)
@@ -459,7 +440,7 @@ function TargetTable({ data, update, date }: Pick<PlanningProps, 'data' | 'updat
       return true
     }
     const nutrition: GoalRule = mode === 'daily' ? { mode, targets } : { mode, presets: {
-      training: next[0].targets as GoalTargets, rest: next[1].targets as GoalTargets,
+      training: next[0].targets as ConfiguredTargets, rest: next[1].targets as ConfiguredTargets,
     } }
     const saved = await update(current => {
       if (JSON.stringify(goalStateForDate(current,date).rule) !== JSON.stringify(rule)) throw Error('Las metas cambiaron. Vuelve a abrir la tabla.')
@@ -481,25 +462,24 @@ function TargetTable({ data, update, date }: Pick<PlanningProps, 'data' | 'updat
     <NutritionSummary profiles={shown} open={setIndex} />
     {staged ? <small role="status">Completa {staged.find(p => !p.targets?.calories)?.label} para guardar ambas metas. Cerrar o cambiar de fecha o modo descarta el borrador.</small>
       : !shown[0].targets && <small className="muted">Usa el lápiz para definir {mode === 'daily' ? 'tu meta' : 'ambas metas'}.</small>}
-    {index !== null && <ColumnEditor profile={shown[index]} close={() => setIndex(null)} save={targets => save(index, targets)} />}
+    {index !== null && <ColumnEditor weight={data.currentWeightKg} profile={shown[index]} close={() => setIndex(null)} save={targets => save(index, targets)} />}
   </>
 }
 
-function ColumnEditor({ profile, close, save }: { profile: Profile; close: () => void; save: (targets: GoalTargets) => Promise<boolean> }) {
-  const [draft,setDraft] = useState(() => makeNutritionDraft(profile.targets))
+function ColumnEditor({ profile, weight, close, save }: { weight: number | null; profile: Profile; close: () => void; save: (targets: ConfiguredTargets) => Promise<boolean> }) {
+  const [draft,setDraft] = useState(() => makeDraft(profile.targets))
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   return <AppDialog title={`Editar ${profile.label}`} onClose={close} closeDisabled={busy}>
     <form className="stack" noValidate onSubmit={async event => {
       event.preventDefault()
-      const result = readNutrition(draft, profile.targets)
-      if (!result) return setError('Revisa los macros y escribe calorías mayores que cero.')
+      const { result, error: problem } = calculateGoal(draft, weight, profile.targets)
+      if (!result) return setError(problem ?? 'Revisa la meta.')
       setBusy(true)
       if (!await save(result)) { setError('No se pudo guardar la meta.'); setBusy(false) }
     }}>
       <fieldset className="nutrition-targets" disabled={busy}>
-        {fields.map(field => <NutritionTargetField key={field.key} field={field} value={draft[field.key]}
-          onChange={value => setDraft({ ...draft, [field.key]: value })} />)}
+        <MacroInputs draft={draft} weight={weight} previous={profile.targets} change={value => { setDraft(value); setError('') }} />
       </fieldset>
       <small className="muted">Los macros son opcionales.</small>
       {error && <p role="alert">{error}</p>}
@@ -515,21 +495,21 @@ function NutritionEditor({ data, ...props }: SectionEditorProps) {
   const date = timing === 'today' ? today : tomorrow
   const targets = (day: string) => goalStateForDate(data, day).goal?.targets
   const [drafts, setDrafts] = useState(() => ({
-    today: makeNutritionDraft(targets(today)), tomorrow: makeNutritionDraft(targets(tomorrow)),
+    today: makeDraft(targets(today)), tomorrow: makeDraft(targets(tomorrow)),
   }))
   const programmed = programmedNutritionTargets(data,date)
   const draft = drafts[timing]
   return <SectionDialog {...props} data={data} title="Ajustar calorías y macros"
     timing={{ value: timing, date, canRemove: !!data.nutritionByDate?.[date], onChange: setTiming }}
     readChanges={() => {
-      const nutrition = readNutrition(draft, targets(date))
+      const nutrition = calculateGoal(draft, data.currentWeightKg, targets(date)).result
       return nutrition ? { nutritionForDate: nutrition } : undefined
     }}>
     {() => <>
       <p className="row muted planning-caption"><span>Meta programada</span><strong>{programmed ? `${formatNumber(programmed.calories, 0)} kcal` : 'Sin meta'}</strong></p>
       <fieldset className="nutrition-targets"><legend>Meta del día</legend>
-        {fields.map(field => <NutritionTargetField key={field.key} field={field} value={draft[field.key]}
-          onChange={value => setDrafts({ ...drafts, [timing]: { ...draft, [field.key]: value } })} />)}
+        <MacroInputs key={timing} draft={draft} weight={data.currentWeightKg} previous={targets(date)}
+          change={value => setDrafts({ ...drafts, [timing]: value })} />
       </fieldset>
       <small className="muted">Los macros son opcionales.</small>
     </>}

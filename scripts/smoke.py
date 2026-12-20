@@ -140,6 +140,13 @@ def journey(context, url):
     expect(page.locator('.diary-streak-count strong')).to_have_text('1')
 
     tap('Guardadas')
+    expect(page.locator('.diary-nutrition-line')).to_be_visible()
+    expect(button(page, 'Usar comida')).to_be_hidden()
+    tap('Colación')
+    expect(button(dialog, 'Editar')).to_be_visible()
+    expect(button(dialog, 'Borrar')).to_be_visible()
+    tap('Cerrar')
+    tap('Alimentos de Colación')
     tap('Usar comida')
     tap('Añadir al diario')
     expect(page.locator('.diary-energy-total strong')).to_have_text('160')
@@ -211,7 +218,7 @@ def journey(context, url):
         tap('Exportar')
     exported = json.loads(download.value.path().read_text())
     data = exported['data']
-    assert exported['version'] == 21
+    assert exported['version'] == 22
     assert data['meals'][0]['entries'][0]['quantity'] == 150
     assert data['templates'][0]['entries'][0]['quantity'] == 200
     assert data['meals'][1]['entries'][0]['id'] != data['templates'][0]['entries'][0]['id']
@@ -255,6 +262,13 @@ def journey(context, url):
     tap('Abrir calendario')
     tap('Ir a Hoy')
     tap('Guardadas')
+    expect(page.locator('.diary-nutrition-line')).to_be_visible()
+    expect(button(page, 'Usar comida')).to_be_hidden()
+    tap('Colación')
+    expect(button(dialog, 'Editar')).to_be_visible()
+    expect(button(dialog, 'Borrar')).to_be_visible()
+    tap('Cerrar')
+    tap('Alimentos de Colación')
     tap('Usar comida')
     tap('Añadir al diario')
     expect(page.locator('.meal-plan-summary')).to_contain_text('160 kcal')

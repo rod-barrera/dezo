@@ -41,7 +41,7 @@ Cada indicador con objetivo positivo usa su propia proporción. El exceso se mid
 
 ### DIA-004 Entreno y Descanso
 
-Con la función activada, tipo asignado y meta alternativa disponible, un toque alterna entre ambos. Al volver al tipo habitual se quita el ajuste puntual. La programación de otras fechas permanece igual. Un objetivo nutricional puntual conserva prioridad aunque cambie el tipo. La etiqueta de una meta común es **Meta única** y la de un ajuste puntual sin tipo es **Meta del día**. Si faltan tanto tipo como objetivo, la etiqueta queda vacía.
+Con la función activada, tipo asignado y meta alternativa disponible, un toque alterna entre ambos. Al volver al tipo habitual se quita el ajuste puntual. La programación de otras fechas permanece igual. Un objetivo nutricional puntual conserva prioridad aunque cambie el tipo. El resumen muestra únicamente Entreno o Descanso cuando existe una clasificación activa. Meta única y los ajustes sin tipo conservan cifras y barras sin etiqueta.
 
 Al desbloquear una fecha con asignación manual anterior, se puede corregir su clasificación incluso si ahora tiene una meta única o carece de meta. El cambio sigue el proceso de revisión. Las metas manuales heredadas requieren especial cuidado cuando faltan valores para el tipo alternativo. Ver [metas](METAS.md).
 

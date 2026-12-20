@@ -7,7 +7,8 @@ import {
 } from '../model'
 import { scheduledSupplements, withSupplementScheduleForDate } from '../supplements'
 import { AppDialog } from './AppDialog'
-import { NutritionTargetField } from './NutritionTargetField'
+import { MacroInputs } from './MacroInputs'
+import { makeDraft, calculateGoal, macros } from '../macroGoals'
 import './diary-corrections.css'
 
 const dateFormatter = new Intl.DateTimeFormat('es-CL', { dateStyle: 'long', timeZone: 'UTC' })
@@ -49,31 +50,44 @@ export function DiaryGoalCorrection({ data, date, update, onClose }: {
   const programmed = programmedNutritionTargets(data, date)
   const exact = data.nutritionByDate?.[date]
   const savedOverrides = data.nutritionOverridesByDate?.[date]
+  // A correction belongs to just this date. Store its resolved values, never a live weight link.
+  const [draft, setDraft] = useState(() => makeDraft({ calories: previous?.calories, protein: previous?.protein, carbs: previous?.carbs, fat: previous?.fat }))
   const [edits, setEdits] = useState<Partial<Record<keyof GoalTargets, string | null>>>({})
   const [error, setError] = useState('')
-
-  function numberInput(value?: number) {
-    return value === undefined ? '' : formatNumberInput(value)
+  const usual = (key: keyof GoalTargets) => programmed?.[key] === undefined ? '' : formatNumberInput(programmed[key])
+  const resolved = { ...draft, calories: draft.calories.trim() || usual('calories'), values: { ...draft.values } }
+  for (const key of macros) {
+    if (draft.modes[key] === 'grams' && !draft.values[key].trim()) resolved.values[key] = usual(key)
   }
+  const computed = calculateGoal(resolved, data.currentWeightKg, previous)
 
-  function targetField(field: (typeof GOAL_TARGET_FIELDS)[number]) {
-    const { key } = field
+  function reset(key: keyof GoalTargets) {
     const edit = edits[key]
-    const usual = numberInput(programmed?.[key])
     const canReset = edit !== null && (edit === undefined
       ? typeof savedOverrides?.[key] === 'number' || (savedOverrides?.[key] === undefined && !!exact && exact[key] !== programmed?.[key])
-      : edit.trim() !== usual)
-    return <NutritionTargetField field={field} key={key}
-      value={edit === null ? usual : edit ?? numberInput(previous?.[key])}
-      onChange={value => setEdits({ ...edits, [key]: value })}
-      onReset={canReset ? () => setEdits({ ...edits, [key]: null }) : undefined} />
+      : edit.trim() !== usual(key))
+    if (!canReset && (key === 'calories' || draft.modes[key] === 'grams')) return null
+    const label = GOAL_TARGET_FIELDS.find(field => field.key === key)!.label
+    return <button type="button" className="macro-reset" aria-label={`Usar meta habitual de ${label.toLowerCase()}`} onClick={() => {
+      setEdits({ ...edits, [key]: null })
+      setDraft(key === 'calories' ? { ...draft, calories: usual(key) } : {
+        ...draft, modes:{...draft.modes,[key]:'grams'}, values:{...draft.values,[key]:usual(key)},
+      })
+    }}>Usar habitual</button>
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const values = { ...edits }
+    for (const key of macros) {
+      if (draft.modes[key] === 'grams') continue
+      const value = computed.result?.[key]
+      if (value === undefined) return setError(computed.error ?? 'Revisa los macros.')
+      values[key] = formatNumberInput(value)
+    }
     const overrides = { ...savedOverrides }
     for (const { key, label } of GOAL_TARGET_FIELDS) {
-      const edit = edits[key]
+      const edit = values[key]
       if (edit === undefined) continue
       const usual = programmed?.[key]
       const baseline = exact ? exact[key] : usual
@@ -96,7 +110,14 @@ export function DiaryGoalCorrection({ data, date, update, onClose }: {
 
   return <AppDialog title="Editar meta nutricional" onClose={onClose}>
     <form className="stack" onSubmit={submit}>
-      <div className="nutrition-targets">{GOAL_TARGET_FIELDS.map(targetField)}</div>
+      <MacroInputs draft={draft} resolved={resolved} previous={previous} weight={data.currentWeightKg} reset={reset} change={next => {
+        const values = { ...edits }
+        if (next.calories !== draft.calories) values.calories = next.calories
+        for (const key of macros) if (draft.values[key] !== next.values[key] || draft.modes[key] !== next.modes[key]) values[key] = next.values[key]
+        setDraft(next)
+        setEdits(values)
+        setError('')
+      }} />
       <p className="muted diary-caption">Deja un campo vacío para usar la meta habitual de esa fecha.</p>
       {error && <p className="diary-error" role="alert">{error}</p>}
       <button className="button primary" type="submit">Listo</button>

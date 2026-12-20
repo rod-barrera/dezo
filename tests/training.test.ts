@@ -43,7 +43,7 @@ test('ENT-003 la racha respeta descansos, ignora el futuro y vence al cerrar el 
 
 test('ENT-004 respaldo conjunto y validación de sesiones', () => {
   const restored = readBackup(file)
-  assert.deepEqual(createBackup(restored.data,new Date(restored.exportedAt)),{...JSON.parse(file), version: 21})
+  assert.deepEqual(createBackup(restored.data,new Date(restored.exportedAt)),{...JSON.parse(file), version: 22})
   assert.throws(() => readBackup(file.replace('"version": 20','"version": 19')))
   assert.equal(trainingSchema.safeParse({...data,catalog:[]}).success,false)
   assert.equal(trainingSchema.safeParse({...data,catalog:[...data.catalog,...data.catalog]}).success,false)

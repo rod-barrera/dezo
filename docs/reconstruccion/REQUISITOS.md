@@ -9,10 +9,10 @@ La [matriz funcional](../calidad/TRAZABILIDAD.md) contiene los identificadores e
 | COM-001 a COM-007 | Separar pendientes y consumidas en totales, barras y racha. Registrar unidades, orden y horas opcionales. Corregir cantidades sin mover filas, copiar porciones elegidas y reutilizar plantillas con referencias independientes. |
 | ALI-001 a ALI-005 | Crear y terminar borradores, buscar, duplicar, archivar, corregir una versión y publicar otra conservando las referencias anteriores. |
 | SUP-001 a SUP-005 | Admitir tomas repetidas y pautas independientes. Contar cumplimiento por suplemento distinto y mostrar ausencia de pauta de manera diferenciada. |
-| MET-001 a MET-006 | Admitir meta única, por tipo y sin meta. Aplicar vigencias parciales y ajustes por fecha respetando las prioridades por campo. |
-| PER-001 a PER-006 | Conservar perfil opcional, preferencias y límites de nutrientes sin imponer cambios en la programación. |
+| MET-001 a MET-008 | Admitir meta única, por tipo y sin meta. Resolver gramos, g/kg y un único restante. Confirmar el recálculo por peso desde Hoy. Aplicar vigencias parciales y ajustes por fecha respetando las prioridades por campo. |
+| PER-001 a PER-007 | Conservar perfil opcional, visibilidad de Guardadas, horas independientes, preferencias y límites de nutrientes sin imponer cambios en la programación. |
 | ENT-001 a ENT-004 | Reproducir rutinas por vigencia, sesiones, comparación, descanso y racha independiente según las [reglas de entrenamiento](../funcionalidad/ENTRENAMIENTO.md). |
-| RES-001 a RES-005 | Importar versiones 1 a 21, validar antes de sustituir, exportar v21 y abortar una operación fallida sin pérdida del estado válido. |
+| RES-001 a RES-005 | Importar versiones 1 a 22, validar antes de sustituir, exportar v22 y abortar una operación fallida sin pérdida del estado válido. |
 
 ## Condiciones transversales
 

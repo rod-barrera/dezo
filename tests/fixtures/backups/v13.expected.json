@@ -1,7 +1,7 @@
 {
   "app": "dezo",
   "exportedAt": "2026-12-13T11:00:00.000Z",
-  "version": 21,
+  "version": 22,
   "data": {
     "goalPresets": {
       "training": null,

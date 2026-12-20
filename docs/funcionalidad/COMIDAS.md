@@ -50,7 +50,9 @@ Desde una fecha en corrección, primero se resuelve la revisión. Una comida nue
 
 **Guardadas** permite crear, editar, borrar con confirmación y usar plantillas. También se puede guardar como plantilla una comida del Diario con porciones. Se propone su título como nombre. La plantilla requiere un nombre y al menos una porción. Puede incluir una hora y mantiene la referencia a cada ficha. Si se corrige esa versión de la ficha, el aporte cambia al volver a consultarla.
 
-**Usar comida** permite elegir Hoy o cualquier día futuro habilitado y modificar nombre, hora, ingredientes o cantidades de la copia. Si la plantilla trae hora, se propone esa hora. Si falta, la preferencia automática puede sugerir la hora actual para Hoy. Al guardar se crean identificadores nuevos y se abre el Diario de destino. Editar o borrar una plantilla conserva las comidas ya registradas con ella.
+El botón + crea plantillas. Las tarjetas siguen el estado inicial de las comidas del Diario y mantienen el subtotal plegadas. La flecha muestra ingredientes y Usar comida. Tocar el nombre abre Editar y Borrar. Desactivar Mostrar Guardadas en la navegación deja tres pestañas y conserva las plantillas.
+
+**Usar comida** permite elegir Hoy o cualquier día futuro habilitado y modificar nombre, hora, ingredientes o cantidades de la copia. Con registro de hora activo, si la plantilla trae hora, se propone esa hora. Si falta, la preferencia automática puede sugerir la hora actual para Hoy. Al guardar se crean identificadores nuevos y se abre el Diario de destino. Editar o borrar una plantilla conserva las comidas ya registradas con ella.
 
 ## Cambios concurrentes
 

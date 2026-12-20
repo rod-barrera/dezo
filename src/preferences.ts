@@ -48,3 +48,13 @@ export function visibleGoals(data: AppData, date: string) {
   if (classificationEnabled(data, date) || state.goal?.preset === 'daily') return state
   return { ...state, goal: state.oneDay && state.goal ? { ...state.goal, preset: 'daily' as const } : undefined }
 }
+
+export function mealHours(data: AppData) {
+  return data.diaryPreferences?.showMealTime ?? Boolean(data.diaryPreferences?.mealTime
+    || data.meals.some(meal => meal.time) || data.templates.some(template => template.time))
+}
+
+export function supplementHours(data: AppData) {
+  return data.diaryPreferences?.showSupplementTime ?? Boolean(data.diaryPreferences?.supplementTime
+    || data.supplements?.intakes.some(intake => intake.time))
+}

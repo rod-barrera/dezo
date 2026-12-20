@@ -238,3 +238,5 @@
 @media (max-width: 370px) {
   .profile-item > span small { flex-basis: 100%; }
 }
+.preference-child { padding-inline-start: 1.1rem; color: var(--muted); }
+.preference-child .profile-preference { font-size: .84rem; }

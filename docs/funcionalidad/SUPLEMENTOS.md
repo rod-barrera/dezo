@@ -24,6 +24,8 @@ Una confirmación múltiple crea una toma por suplemento seleccionado. Comparten
 
 ### SUP-003 Hora y eliminación de tomas
 
+El control independiente de [horas](PERFIL.md) oculta las horas de filas, alta y edición. Sigue siendo posible registrar y eliminar tomas. Se mantiene la hora anterior en los datos.
+
 Se muestran primero los pendientes en el orden del catálogo, con aro gris. Las tomas registradas llevan un check verde y la hora a la derecha si existe. Se ordenan por hora ascendente y después se agrupan las que carecen de hora, preservando el orden de alta en los empates.
 
 La preferencia de hora automática de suplementos se aplica a nuevas tomas de Hoy. Se puede elegir, quitar o cambiar la hora, o usar **Ahora**. Tocar una toma registrada en una fecha editable abre su edición. Eliminarla exige confirmación. Si era la última del suplemento programado para ese día vuelve a quedar pendiente.

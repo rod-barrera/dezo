@@ -17,13 +17,14 @@ type SupplementOverlay =
   | { kind: 'pending'; supplementId: string }
   | { kind: 'edit'; intake: SupplementIntake }
 
-export function SupplementDiary({ editable, log = emptyLog, plan, scheduleOverride, date, today, autoTime, update, drafting }: {
+export function SupplementDiary({ showTime, editable, log = emptyLog, plan, scheduleOverride, date, today, autoTime, update, drafting }: {
   editable: boolean
   log?: SupplementLogData
   plan?: GoalPlan
   scheduleOverride?: string[]
   date: string
   today: string
+  showTime: boolean
   autoTime?: boolean
   update: UpdateData
   drafting: boolean
@@ -81,10 +82,10 @@ export function SupplementDiary({ editable, log = emptyLog, plan, scheduleOverri
               const name = names.get(item.supplementId) ?? 'Suplemento'
               return (
                 <li key={item.id}>
-                  <Row className="supplement-row" {...(editable && { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `${name}, registrado${item.time ? ` a las ${item.time}` : ''}. Editar toma`, onClick: () => setOverlay({ kind: 'edit', intake: item }) })}>
+                  <Row className="supplement-row" {...(editable && { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `${name}, registrado${showTime && item.time ? ` a las ${item.time}` : ''}. Editar toma`, onClick: () => setOverlay({ kind: 'edit', intake: item }) })}>
                     <CircleCheck className="supplement-status supplement-status-logged" size={16} aria-hidden="true" />
                     <span>{name}</span>
-                    {item.time && <time className="diary-entry-time" dateTime={item.time}>{item.time}</time>}
+                    {showTime && item.time && <time className="diary-entry-time" dateTime={item.time}>{item.time}</time>}
                   </Row>
                 </li>
               )
@@ -103,7 +104,7 @@ export function SupplementDiary({ editable, log = emptyLog, plan, scheduleOverri
           log={log}
           date={date}
           today={today}
-          autoTime={autoTime}
+          showTime={showTime} autoTime={showTime && autoTime}
           drafting={drafting}
           update={update}
           supplement={recording}
@@ -114,7 +115,7 @@ export function SupplementDiary({ editable, log = emptyLog, plan, scheduleOverri
       {editable && editing && (
         <EditSupplementIntake
           key={editing.id}
-          intake={editing}
+          showTime={showTime} intake={editing}
           name={names.get(editing.supplementId) ?? 'Suplemento'}
           update={update}
           drafting={drafting}
@@ -126,10 +127,11 @@ export function SupplementDiary({ editable, log = emptyLog, plan, scheduleOverri
   )
 }
 
-function SupplementDialog({ log, date, today, autoTime, update, supplement, onClose, onSaved, drafting }: {
+function SupplementDialog({ showTime, log, date, today, autoTime, update, supplement, onClose, onSaved, drafting }: {
   log: SupplementLogData
   date: string
   today: string
+  showTime: boolean
   autoTime?: boolean
   drafting: boolean
   update: UpdateData
@@ -207,7 +209,7 @@ function SupplementDialog({ log, date, today, autoTime, update, supplement, onCl
               })}
             </ul>
           )}
-          <DiaryTimeField value={time} onChange={setTime} />
+          {showTime && <DiaryTimeField value={time} onChange={setTime} />}
         </fieldset>
         {error && <p className="diary-error" role="alert">{error}</p>}
         <button className="button primary diary-full-width" type="submit" disabled={saving || !selected.length}>
@@ -218,7 +220,8 @@ function SupplementDialog({ log, date, today, autoTime, update, supplement, onCl
   )
 }
 
-function EditSupplementIntake({ intake, name, update, onClose, onRemoved, drafting }: {
+function EditSupplementIntake({ showTime, intake, name, update, onClose, onRemoved, drafting }: {
+  showTime: boolean
   intake: SupplementIntake
   name: string
   update: UpdateData
@@ -260,15 +263,15 @@ function EditSupplementIntake({ intake, name, update, onClose, onRemoved, drafti
   return (
     <AppDialog title={confirmingRemoval ? 'Eliminar toma' : `Toma de ${name}`} className="supplement-dialog" onClose={onClose} closeDisabled={busy}>
       {confirmingRemoval ? (
-        <DeleteDiaryItem message={`¿Quieres eliminar la toma de «${name}»${intake.time ? ` de las ${intake.time}` : ''}?`}
+        <DeleteDiaryItem message={`¿Quieres eliminar la toma de «${name}»${showTime && intake.time ? ` de las ${intake.time}` : ''}?`}
           label="Eliminar toma" onCancel={() => setConfirmingRemoval(false)} onConfirm={() => save(null)} />
       ) : (
         <form className="stack supplement-form" onSubmit={saveHour} noValidate>
-          <fieldset className="supplement-fields" disabled={busy}>
+          {showTime && <fieldset className="supplement-fields" disabled={busy}>
             <DiaryTimeField value={time} onChange={setTime} inline />
-          </fieldset>
+          </fieldset>}
           {error && <p className="diary-error" role="alert">{error}</p>}
-          <button className="button primary" type="submit" disabled={busy}>{busy ? 'Guardando…' : drafting ? 'Listo' : 'Guardar hora'}</button>
+          {showTime && <button className="button primary" type="submit" disabled={busy}>{busy ? 'Guardando…' : drafting ? 'Listo' : 'Guardar hora'}</button>}
           <button className="button danger-outline" type="button" disabled={busy} onClick={() => setConfirmingRemoval(true)}>
             <Trash2 size={15} aria-hidden="true" /> Eliminar toma
           </button>

@@ -32,8 +32,11 @@ Cada interruptor guarda su cambio en `diaryPreferences` de inmediato. Si falta l
 | Confirmar consumo de comidas | `confirmMeals` | Desactivado | [Planificar y confirmar](COMIDAS.md) desde el Diario. |
 | Comidas desplegadas por defecto | `mealsExpanded` | Desactivado | Estado inicial de cada tarjeta. El usuario puede plegarla o desplegarla de forma independiente. |
 | Mostrar decimales en macros | `macroDecimals` | Desactivado | Los resúmenes muestran gramos enteros o hasta un decimal sin cero final. Los datos guardados y los cálculos mantienen su precisión. |
-| Hora automática en comidas | `mealTime` | Desactivado | Sugiere la hora local en una nueva comida de Hoy o al usar una plantilla de Hoy sin hora propia. |
-| Hora automática en suplementos | `supplementTime` | Desactivado | Sugiere la hora local en una nueva toma de Hoy, individual o múltiple. |
+| Mostrar Guardadas en la navegación | `showSaved` | Activado | Mantener todas las plantillas al ocultar la pestaña. |
+| Registrar hora de las comidas | `showMealTime` | Desactivado | Diario, formulario, copias y plantillas. |
+| Registrar hora de los suplementos | `showSupplementTime` | Desactivado | Registro individual, múltiple y tomas. |
+| Usar hora actual automáticamente (comidas) | `mealTime` | Desactivado | Sugiere la hora local en una nueva comida de Hoy o al usar una plantilla de Hoy sin hora propia. |
+| Usar hora actual automáticamente (suplementos) | `supplementTime` | Desactivado | Sugiere la hora local en una nueva toma de Hoy, individual o múltiple. |
 | Bloquear fichas usadas en días anteriores | `lockUsedFoods` | Activado | Protege la edición directa de la ficha vigente si se usó antes de Hoy. Véase [ALI-004](ALIMENTOS.md). |
 
 La hora sugerida se puede cambiar o quitar. Una fecha futura y una fecha pasada desbloqueada abren los registros nuevos sin hora sugerida. El bloqueo de las fichas y el candado de las fechas pasadas son controles independientes. Los cambios de una fecha pasada se revisan en el [Diario](DIARIO.md).
@@ -62,6 +65,12 @@ Las tres filas de Metas están visibles en una instalación nueva y las funcione
 - **Usar Entreno y Descanso** (`useDayType`) requiere metas por tipo de día. Con otro modo la fila queda bloqueada y explica el requisito. Sin tipo asignado se puede registrar igual.
 - **Usar suplementos** (`trackSupplements`) habilita catálogo, programación, hora automática y sección del Diario. Funciona independientemente de las metas.
 - [Migración](../arquitectura/MIGRACIONES.md) describe cómo interpretar preferencias ausentes. Las opciones de edición y confirmación son independientes de las metas y del tipo de entrenamiento.
+
+### PER-007 Visibilidad y horas
+
+Agrupar Visualización, Registro de comidas, Registro de suplementos, Planificación y edición y Protección. Conservar siempre el resumen de macros global y por comida, la racha y las barras para objetivos positivos. El registro de suplementos aparece al activar Suplementos.
+
+Cada interruptor de hora descubre su propia opción automática. Al desactivar el principal se ocultan los controles y se suspende la sugerencia. Los valores anteriores y la preferencia automática se recuperan al reactivar. Una nueva copia o uso de plantilla con la hora oculta empieza sin hora. Una edición conserva el dato previo. Sin preferencia guardada, detectar uso anterior según [migraciones](../arquitectura/MIGRACIONES.md).
 
 ## Verificación
 

@@ -85,9 +85,12 @@ export const GOAL_TARGET_FIELDS = [
   { key: 'fat', label: 'Grasas', unit: 'g' },
 ] as const;
 export type DailyGoal = { preset: GoalKind; targets: GoalTargets; manual?: boolean };
+export type MacroKey = Exclude<keyof GoalTargets, 'calories'>
+export type MacroFormula = Partial<Record<MacroKey, number | 'remaining'>> & { weight?: number }
+export type ConfiguredTargets = GoalTargets & { formula?: MacroFormula }
 export type GoalRule =
-  | { mode: "daily"; targets: GoalTargets }
-  | { mode: "by-day"; presets: Record<GoalKind, GoalTargets> };
+  | { mode: "daily"; targets: ConfiguredTargets }
+  | { mode: "by-day"; presets: Record<GoalKind, ConfiguredTargets> };
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 export type DaySchedule<T> = { mode: 'general'; value: T } | { mode: 'weekly'; days: Partial<Record<Weekday, T>> };
@@ -102,6 +105,9 @@ export const NUTRITION_OBJECTIVES = ["deficit", "maintenance", "surplus"] as con
 export const TRAINING_TYPES = ["Fuerza", "Resistencia", "Mixto", "Otro", "Sin entrenamiento"] as const;
 
 export type DiaryPreferences = {
+  showMealTime?: boolean;
+  showSupplementTime?: boolean;
+  showSaved?: boolean;
   macroDecimals?: boolean;
   mealTime?: boolean;
   supplementTime?: boolean;
@@ -126,7 +132,7 @@ export type AppData = {
   dailyGoals: Record<string, DailyGoal>;
   goalRules?: Record<string, GoalRule>;
   goalPlans?: Record<string, GoalPlanVersion>;
-  nutritionByDate?: Record<string, GoalTargets>;
+  nutritionByDate?: Record<string, ConfiguredTargets>;
   nutritionOverridesByDate?: Record<string, NutritionOverrides>;
   dayOverrides?: Record<string, GoalKind>;
   currentWeightKg: number | null;
@@ -311,12 +317,12 @@ export function goalStateForDate(data: AppData, date: string) {
   };
 }
 
-export function setNutritionForDate(data: AppData, date: string, targets: GoalTargets | null, today = todayKey()): AppData {
+export function setNutritionForDate(data: AppData, date: string, targets: ConfiguredTargets | null, today = todayKey()): AppData {
   requireNutritionAdjustmentDate(date, today);
   return withNutritionTarget(data, date, targets);
 }
 
-export function withNutritionTarget(data: AppData, date: string, targets: GoalTargets | null): AppData {
+export function withNutritionTarget(data: AppData, date: string, targets: ConfiguredTargets | null): AppData {
   const nutritionByDate = { ...data.nutritionByDate };
   if (targets) nutritionByDate[date] = targets;
   else delete nutritionByDate[date];

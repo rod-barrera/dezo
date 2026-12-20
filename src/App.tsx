@@ -84,6 +84,10 @@ export function App() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [backup, setBackup] = useState<Backup | null>(null);
   const [today, setToday] = useState(todayKey);
+  const showSaved = data?.diaryPreferences?.showSaved !== false;
+  useEffect(() => {
+    if (!showSaved && page === 'saved') setPage('diary');
+  }, [showSaved, page]);
   const meals = data?.meals;
   const foods = data?.foods;
   const loggedDates = useMemo(() => new Set(meals?.filter(meal => meal.date <= today && consumedMeal(meal)).map((meal) => meal.date)), [meals, today]);
@@ -284,7 +288,7 @@ export function App() {
       </MacroDecimals>
       {!training && <nav className="app-nav" aria-label="Secciones de Dezo">
         <div className="app-nav-items">
-          {pages.map(({ id, label, icon: Icon }) => (
+          {pages.filter(item => showSaved || item.id !== 'saved').map(({ id, label, icon: Icon }) => (
             <button className="nav-button" key={id} type="button" aria-current={page === id ? "page" : undefined} onClick={() => goTo(id)}>
               <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
               <span>{label}</span>

@@ -29,8 +29,9 @@ export type MealFields = Pick<Meal, 'name' | 'time' | 'entries'>
 export type DraftEntry = Omit<MealEntry, 'quantity'> & { quantity: string }
 
 export function MealComposer({
-  autoTimeDate, foodCatalog, mealDate, initial, appendTo, diaryMeal = false, recentFoods = [], nameOptional = false, allowEmpty = false, canSave = true, onSave, submitLabel,
+  showTime, autoTimeDate, foodCatalog, mealDate, initial, appendTo, diaryMeal = false, recentFoods = [], nameOptional = false, allowEmpty = false, canSave = true, onSave, submitLabel,
 }: {
+  showTime: boolean
   autoTimeDate?: string
   foodCatalog: Food[]
   mealDate?: string
@@ -47,7 +48,7 @@ export function MealComposer({
   const [name, setName] = useState(initial?.name ?? '')
   const [openedAt] = useState(() => new Date())
   const [editedTime, setEditedTime] = useState<string>()
-  const time = editedTime ?? initial?.time ?? (autoTimeDate ? automaticDiaryTime(autoTimeDate, openedAt) : '')
+  const time = editedTime ?? initial?.time ?? (showTime && autoTimeDate ? automaticDiaryTime(autoTimeDate, openedAt) : '')
   const [entries, setEntries] = useState<DraftEntry[]>(() => (
     (initial?.entries ?? []).map((entry) => ({ ...entry, quantity: formatNumberInput(entry.quantity) }))
   ))
@@ -107,7 +108,7 @@ export function MealComposer({
         <input autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
       </label>
     </OptionalField>}
-    <DiaryTimeField value={time} onChange={setEditedTime} />
+    {showTime && <DiaryTimeField value={time} onChange={setEditedTime} />}
   </div>
 
   return (
