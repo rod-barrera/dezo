@@ -15,7 +15,7 @@ En Hoy, abrir Nueva comida. Sin escribir, el buscador de este formulario está v
 
 ## CU-03 Copiar a otra fecha · COM-005
 
-Activar Planificar días futuros. Abrir Copiar día, verificar Mañana, cambiar la copia a 50 g y confirmar. El destino debe mostrar 50 kcal planificadas y 0 consumidas. Volver mediante Calendario e Ir a Hoy. Hoy conserva sus 130 kcal. Como extensión manual, copiar otra vez al destino ocupado, desmarcar una porción y comprobar que las comidas previas permanecen.
+Activar Planificar días futuros. Abrir Copiar día, verificar Mañana, cambiar la copia a 50 g y confirmar. La tarjeta del destino debe mostrar 50 kcal en la cifra principal, sin resumen adicional. La racha se conserva. Volver mediante Calendario e Ir a Hoy. Hoy conserva sus 130 kcal. Como extensión manual, copiar otra vez al destino ocupado, desmarcar una porción y comprobar que las comidas previas permanecen.
 
 ## CU-04 Archivar y restaurar una ficha · ALI-005
 

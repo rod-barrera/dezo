@@ -35,7 +35,11 @@ Calcular el total del día a partir de las porciones consumidas de esa fecha, an
 | 112 de 100 | 88 % verde y 12 % rojo en el extremo derecho |
 | 200 de 100 o más | Todo rojo |
 
-El tramo gris claro corresponde al aporte pendiente hasta completar el objetivo. El gris oscuro representa lo disponible. Los excesos solo se calculan sobre el consumo confirmado. El resumen desplegable muestra las kcal y macros pendientes incluso sin metas.
+La fecha determina qué porciones se muestran en la tarjeta principal. Se omite el resumen adicional bajo los macros, incluso sin metas.
+
+- En fechas futuras, sumar todas las porciones previstas y aplicar a esa suma las mismas barras y colores de exceso. La previsión nunca completa el día ni aumenta la racha.
+- Hoy, mostrar lo consumido. El tramo gris claro anticipa el aporte pendiente hasta completar la meta. El gris oscuro representa lo disponible. Solo el consumo cuenta para los excesos.
+- En fechas anteriores, mostrar únicamente lo consumido, sin tramo de previsión. Mantener las comidas pendientes en sus tarjetas.
 
 Cada indicador con objetivo positivo usa su propia proporción. El exceso se mide respecto de la meta, con umbral de color del 10 % inclusive para ámbar. Se usan los valores calculados antes de redondearlos para la pantalla. Ver [cálculos](../arquitectura/CALCULOS.md).
 

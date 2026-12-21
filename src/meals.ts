@@ -11,6 +11,14 @@ export function consumedMeal(meal: Meal) {
   return !meal.pending && meal.entries.length > 0
 }
 
+// Presentation only. Future portions never mark a meal as consumed.
+export function daySummary(mealsForDay: Meal[], date: string, today: string) {
+  const future = date > today
+  const entries = mealsForDay.flatMap(meal => future || consumedMeal(meal) ? meal.entries : [])
+  const pending = date === today ? mealsForDay.flatMap(meal => meal.pending ? meal.entries : []) : []
+  return { entries, pending, future }
+}
+
 export function setMealPending(meal: Meal, pending: boolean): Meal {
   const next = { ...meal }
   if (pending) next.pending = true

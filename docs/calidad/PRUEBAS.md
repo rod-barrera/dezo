@@ -1,5 +1,7 @@
 # Pruebas y criterios de aceptación
 
+DIA-003 y COM-007 se comprueban en [pruebas de comidas](../../tests/meals.test.ts) y [recorrido del Diario](../../scripts/smoke.py). Al pasar de Mañana a Hoy, las 120 kcal de una comida pendiente pasan de la cifra principal al tramo gris, sin sumar a la racha.
+
 Ejecutar `python3 scripts/macros.py` tras compilar. El [recorrido](../../scripts/macros.py) comprueba el selector a 320, 390 y 1280 px, cambio de peso con ambas decisiones, horas, navegación y una corrección histórica. [Casos de cálculo](../../tests/macroGoals.test.ts).
 
 Tras generar dist, ejecutar `python3 scripts/preferences.py` para verificar el perfil vacío a 320 px, la edición de cada columna, la semana y el catálogo al desactivar y reactivar suplementos. [Pruebas de preferencias y permisos](../../tests/preferences.test.ts) y [recorrido](../../scripts/preferences.py).

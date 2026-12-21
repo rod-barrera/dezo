@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRightLeft } from 'lucide-react'
-import { calculateNutrition, dayTypeAdjustment, todayKey, formatNumber, type goalStateForDate, type AppData, type MealEntry, type UpdateData } from '../model'
+import { calculateNutrition, dayTypeAdjustment, formatNumber, type goalStateForDate, type AppData, type UpdateData } from '../model'
+import type { daySummary } from '../meals'
 import { classificationEnabled } from '../preferences'
 import { goalProgress } from '../goalProgress'
 import { changeDiaryDayType, diaryDayType, diaryDayTypeSwitch, dayTypeLabels } from '../diaryCorrection'
@@ -53,11 +54,10 @@ function useMacroSizing(values: string) {
   return grid
 }
 
-export function DayGoals({ data, date, entries, planned, state, past, editable, drafting, update }: {
+export function DayGoals({ data, date, summary, state, past, editable, drafting, update }: {
   data: AppData
   date: string
-  entries: MealEntry[]
-  planned: MealEntry[]
+  summary: ReturnType<typeof daySummary>
   state: ReturnType<typeof goalStateForDate>
   past: boolean
   editable: boolean
@@ -67,8 +67,8 @@ export function DayGoals({ data, date, entries, planned, state, past, editable, 
   const formatMacro = useMacroDisplay()
   const [switching, setSwitching] = useState(false)
   const [switchError, setSwitchError] = useState(false)
-  const nutrition = calculateNutrition(entries, data.foods)
-  const pending = planned.length ? calculateNutrition(planned, data.foods).totals : undefined
+  const nutrition = calculateNutrition(summary.entries, data.foods)
+  const pending = summary.pending.length ? calculateNutrition(summary.pending, data.foods).totals : undefined
   const { goal } = state
   const correctingType = drafting && data.diaryPreferences?.useNutrition !== false
     && data.diaryPreferences?.useDayType !== false && !!dayTypeAdjustment(data, date)
@@ -116,7 +116,7 @@ export function DayGoals({ data, date, entries, planned, state, past, editable, 
         </button> : dayKind ? <span className="muted diary-caption">{dayTypeLabels[dayKind]}</span> : null}
       </div>
       {switchError && <p className="diary-error" role="alert">No se pudo cambiar el tipo de día. Intenta otra vez.</p>}
-      <GoalMeter label="Calorías consumidas" consumed={nutrition.totals.calories} target={calorieTarget} planned={pending?.calories ?? 0} />
+      <GoalMeter label={summary.future ? 'Calorías previstas' : 'Calorías consumidas'} consumed={nutrition.totals.calories} target={calorieTarget} planned={pending?.calories ?? 0} />
       <dl className="diary-macro-grid" ref={macroGrid}>
         {macros.map(({ key, label, consumed, target, amount, limit }) => (
           <div key={key}>
@@ -130,10 +130,6 @@ export function DayGoals({ data, date, entries, planned, state, past, editable, 
           </div>
         ))}
       </dl>
-      {pending && <details className="meal-plan-summary">
-        <summary>{date > todayKey() ? 'Planificado' : 'Pendiente'} · {formatNumber(pending.calories, 0)} kcal</summary>
-        {MACROS.map(({ key, label }) => <p key={key}>{label} · {formatMacro(pending[key])} g</p>)}
-      </details>}
     </section>
   )
 }

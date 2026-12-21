@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addDiaryMeals, consumedMeal, setMealPending, adjustPortion, freshEntries, mealsForDate, quantityOf, reviseMeal } from '../src/meals.ts'
+import { daySummary, addDiaryMeals, consumedMeal, setMealPending, adjustPortion, freshEntries, mealsForDate, quantityOf, reviseMeal } from '../src/meals.ts'
 import { reviewDiaryCorrection } from "../src/diaryCorrection.ts"
 import { emptyData, type Meal } from '../src/model.ts'
 import { goalProgress } from '../src/goalProgress.ts'
@@ -12,6 +12,18 @@ const cena: Meal = {
     { id: '2', foodId: 'leche', quantity: 125.5, unit: 'ml' },
   ],
 }
+
+test('DIA-003 la tarjeta cambia de previsión a consumo sin alterar los registros', () => {
+  const pending = setMealPending({ ...cena, id: 'b', entries: [cena.entries[0]] }, true)
+  const meals = [cena, pending]
+  assert.deepEqual(daySummary(meals, cena.date, '2026-12-17'),
+    { entries: [...cena.entries, ...pending.entries], pending: [], future: true })
+  assert.deepEqual(daySummary(meals, cena.date, cena.date),
+    { entries: cena.entries, pending: pending.entries, future: false })
+  assert.deepEqual(daySummary(meals, cena.date, '2026-12-19'),
+    { entries: cena.entries, pending: [], future: false })
+  assert.equal(consumedMeal(pending), false)
+})
 
 test('COM-001 el orden visible no altera el registro ni las porciones', () => {
   const mañana = { ...cena, id: 'b', date: '2026-12-19' }

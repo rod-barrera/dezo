@@ -7,7 +7,7 @@ import {
 import type { AppData, Food, Meal, MealEntry, MealTemplate, UpdateData } from '../model'
 import { mealHours, supplementHours, copyDestination, diaryAccess, nutritionEnabled, planningEnabled, requireDiaryAccess, supplementsEnabled, visibleGoals } from '../preferences'
 import { countLoggingStreak, shiftCivilDate } from '../calendar'
-import { addDiaryMeals, consumedMeal, setMealPending, adjustPortion, foodLabel, freshEntries, mealLabel, mealsForDate, quantityOf, reviseMeal } from '../meals'
+import { addDiaryMeals, consumedMeal, daySummary, setMealPending, adjustPortion, foodLabel, freshEntries, mealLabel, mealsForDate, quantityOf, reviseMeal } from '../meals'
 import { MealComposer, NutritionLine, UNIT_LABELS, UNIT_NAMES, type DraftEntry, type MealFields } from './MealComposer'
 import { DayGoals } from './DayGoals'
 import { AppDialog as DiaryDialog } from './AppDialog'
@@ -376,8 +376,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
   const foodsById = useMemo(() => new Map(data.foods.map(food => [food.id, food])), [data.foods])
   const meals = mealsForDate(data.meals, date)
   const mealsWithFood = meals.filter((meal) => meal.entries.length > 0)
-  const entries = meals.filter(meal => date <= today && consumedMeal(meal)).flatMap(meal => meal.entries)
-  const planned = meals.filter(meal => date > today || meal.pending).flatMap(meal => meal.entries)
+  const summary = daySummary(mealsWithFood, date, today)
   const tracking = !!data.diaryPreferences?.confirmMeals
   const dayGoals = visibleGoals(data, date)
   const showTime = mealHours(data)
@@ -556,7 +555,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
           </div>}
         </div>}
 
-        <DayGoals key={`goals-${date}`} data={data} date={date} entries={entries} planned={planned} state={dayGoals} update={update} past={past} editable={editable} drafting={drafting} />
+        <DayGoals key={`goals-${date}`} data={data} date={date} summary={summary} state={dayGoals} update={update} past={past} editable={editable} drafting={drafting} />
         {showSupplements && <SupplementDiary showTime={supplementHours(data)} editable={editable} key={`supplements-${date}`} log={data.supplements} plan={dayGoals.plan} date={date} today={today}
           scheduleOverride={data.supplementScheduleByDate?.[date]} autoTime={data.diaryPreferences?.supplementTime} update={update} drafting={drafting} />}
 
@@ -575,7 +574,7 @@ export function Diary({ data, update, date, today, loggedDates, recentFoods, set
             </div>
           </div>
           {meals.length > 0 ? (
-            <div className="stack diary-meal-list" data-complete={tracking && mealsWithFood.length > 0 && !planned.length}>
+            <div className="stack diary-meal-list" data-complete={tracking && !summary.future && mealsWithFood.length > 0 && mealsWithFood.every(consumedMeal)}>
               {meals.map((meal) => <MealCard showTime={showTime}
                 key={meal.id}
                 meal={meal}

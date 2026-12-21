@@ -1,5 +1,11 @@
 # Cambios de Dezo
 
+## 21 de diciembre de 2026 · Totales en el Diario
+
+- Las fechas futuras muestran las kcal y macros de todas las porciones en la tarjeta principal, con las barras habituales. Desaparece el resumen adicional bajo los macros.
+- Hoy muestra lo consumido y anticipa las porciones pendientes en gris en las barras. En fechas anteriores solo se suma lo consumido.
+- Se mantienen el estado de las comidas, las reglas de confirmación y la racha. Ver [DIA-003](docs/funcionalidad/DIARIO.md) y [COM-007](docs/funcionalidad/COMIDAS.md).
+
 ## 20 de diciembre de 2026 · Metas por peso, horarios y Guardadas
 
 - El selector horizontal permite combinar gramos, g/kg del peso de Perfil y un macro calculado con las kcal restantes. Funciona en Meta única, Entreno, Descanso y ajustes puntuales. En una corrección pasada se guarda el resultado en gramos.
