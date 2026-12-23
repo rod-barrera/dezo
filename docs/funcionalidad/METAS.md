@@ -72,11 +72,11 @@ El resumen de Perfil cuenta los suplementos con al menos un día programado por 
 
 ### MET-007 Gramos, g/kg y Restante
 
-Tocar el nombre, el valor o la unidad de un macro abre su selector horizontal. Solo se despliega uno a la vez. Las tres modalidades están disponibles por separado para proteínas, carbohidratos y grasas.
+Cada campo integra el selector de unidad a la derecha. Tocar el valor permite escribir directamente. Las tres modalidades están disponibles por separado para proteínas, carbohidratos y grasas.
 
 - **Gramos** es la opción inicial. Acepta un valor fijo, incluido cero. Vacío permite omitir ese objetivo.
 - **g/kg** multiplica un coeficiente elegido por el usuario por el peso de referencia. Si falta el peso, se solicita completarlo desde Perfil. Se muestra la equivalencia en gramos. Al cambiar de gramos a g/kg se pide el coeficiente para evitar interpretar una cantidad de gramos como un multiplicador.
-- **Restante** exige kcal positivas y los otros dos macros completos. Se puede asignar a un único macro. Se inhabilita en los demás mientras esté en uso. La equivalencia se recalcula en vivo. El exceso de calorías genera una advertencia y bloquea el cálculo de un restante negativo. Sin restante se puede guardar tras la advertencia.
+- **Restante** exige kcal positivas y los otros dos macros completos. Se puede asignar a un único macro. Sin kcal positivas se deshabilita. Para transferirlo a otro macro debe existir un resultado válido. El diálogo indica qué cantidad quedará fija en gramos y qué macro recibirá el cálculo. Cancelar o cerrar conserva el borrador. Cambiar aplica ambos ajustes juntos al borrador y guardar confirma la meta. La equivalencia se recalcula en vivo. El exceso de calorías genera una advertencia y bloquea el cálculo de un restante negativo. Sin restante se puede guardar tras la advertencia.
 
 Aplicar en Meta única, ambas columnas, Solo hoy y Solo mañana. Una corrección pasada parte de los gramos históricos y guarda exclusivamente el resultado por campo después de la revisión. Dejar en blanco o pulsar Usar habitual mantiene la lógica de restablecimiento. [Cálculos](../arquitectura/CALCULOS.md).
 

@@ -2,7 +2,7 @@
 
 En Perfil las filas de Metas muestran el estado a la derecha. Hasta 370 px todos los estados pasan bajo el nombre de la fila. El candado indica un requisito pendiente. La tabla de kcal y macros usa un lápiz gris claro en cada encabezado editable. Preferencias agrupa visualización, registro de comidas y suplementos, planificación y edición y protección.
 
-La edición nutricional usa una fila por macro y muestra una sola línea de opciones horizontales con subrayado verde al tocar el macro. Los gramos calculados y el peso de referencia aparecen en gris.
+Cada macro muestra su nombre sobre un campo con el valor a la izquierda y el selector de unidad a la derecha. En g/kg, el equivalente diario aparece debajo en gris y el peso de referencia se muestra una vez bajo Calorías. Restante muestra los gramos calculados en el propio campo, de solo lectura.
 
 Estas medidas complementan el [sistema visual](SISTEMA_VISUAL.md). Las reglas de negocio se detallan en la documentación de cada área. Las [capturas](REFERENCIAS_VISUALES.md) permiten comprobar el resultado en contexto.
 

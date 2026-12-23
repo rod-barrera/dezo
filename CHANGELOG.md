@@ -1,5 +1,10 @@
 # Cambios de Dezo
 
+## 23 de diciembre de 2026 · Selector integrado de macros
+
+- Perfil y Diario integran Gramos, g/kg y Restante en cada campo. El modo g/kg muestra la equivalencia diaria y el peso de referencia.
+- Al transferir Restante se pide confirmación para fijar en gramos el resultado anterior. Cancelar conserva el borrador. Se mantienen los cálculos y el formato de respaldo. Ver [MET-007](docs/funcionalidad/METAS.md) y [pruebas](docs/calidad/PRUEBAS.md).
+
 ## 21 de diciembre de 2026 · Totales en el Diario
 
 - Las fechas futuras muestran las kcal y macros de todas las porciones en la tarjeta principal, con las barras habituales. Desaparece el resumen adicional bajo los macros.

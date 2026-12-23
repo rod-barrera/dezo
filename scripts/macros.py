@@ -15,6 +15,9 @@ def journey(ctx, url):
     def tap(name):
         button(modal, name).click()
 
+    def unit(label):
+        return modal.get_by_label('Unidad de ' + label)
+
     def profile_row(name):
         page.locator('.profile-item').filter(has_text=name).click()
 
@@ -28,14 +31,33 @@ def journey(ctx, url):
     profile_row('Calorías y macros')
     modal.get_by_text('Usar metas nutricionales').click()
     tap('Editar Meta única')
+    modal.get_by_label('Calorías (kcal)').fill('')
+    expect(unit('Carbohidratos').locator('[value=remaining]')).to_be_disabled()
     modal.get_by_label('Calorías (kcal)').fill('2000')
     for label, ratio in [('Proteínas','1,6'), ('Grasas','0,8')]:
-        tap(label)
-        modal.locator(".macro-tabs").get_by_text("g/kg").click()
+        unit(label).select_option('kg')
         modal.get_by_label(label + ' (g/kg)').fill(ratio)
-    tap('Carbohidratos')
-    tap('Restante')
+    unit('Carbohidratos').select_option('remaining')
     expect(modal).to_contain_text('245 g')
+    unit('Proteínas').select_option('remaining')
+    expect(modal).to_contain_text('245 g fijos')
+    tap('Cancelar')
+    expect(unit('Proteínas')).to_have_value('kg')
+    expect(modal.get_by_label('Proteínas (g/kg)')).to_have_value('1,6')
+    expect(unit('Carbohidratos')).to_have_value('remaining')
+    unit('Proteínas').select_option('remaining')
+    tap('Cambiar')
+    expect(unit('Carbohidratos')).to_have_value('grams')
+    expect(modal.get_by_label('Carbohidratos (g)')).to_have_value('245')
+    expect(unit('Proteínas')).to_have_value('remaining')
+    expect(modal.locator('output')).to_have_text('120 g')
+    modal.get_by_label('Carbohidratos (g)').fill('246')
+    expect(modal.locator('output')).to_have_text('119 g')
+    modal.get_by_label('Carbohidratos (g)').fill('245')
+    unit('Carbohidratos').select_option('remaining')
+    tap('Cambiar')
+    unit('Proteínas').select_option('kg')
+    modal.get_by_label('Proteínas (g/kg)').fill('1,6')
     for width in (320, 390, 1280):
         page.set_viewport_size({'width':width, 'height':800})
         assert modal.locator('.app-dialog-body').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
@@ -75,8 +97,7 @@ def journey(ctx, url):
     button(page, 'Desbloquear día').click()
     button(page, 'Calorías y macros').click()
     modal.get_by_label('Calorías (kcal)').fill('2000')
-    tap('Proteínas')
-    tap('g/kg')
+    unit('Proteínas').select_option('kg')
     modal.get_by_label('Proteínas (g/kg)').fill('1,6')
     tap('Listo')
     button(page, 'Bloquear día').click()
